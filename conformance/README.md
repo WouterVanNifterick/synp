@@ -23,7 +23,7 @@ Each area has a `cases.json`: `{ "about": "…", "cases": [ … ] }`. Each case 
 ## Where the answers come from
 
 The inputs are written by hand. The answers are what the TypeScript gives: `npm run vectors -- ../conformance` in
-`ts/` fills them in, and `git diff` shows any that changed. `library/` is the exception: it is written by hand, and no
-implementation passes it yet.
+`ts/` fills them in, and `git diff` shows any that changed. `library/` is the exception: it is written by hand, and
+the C++ library is checked against it (`synp_library_conformance`, see [cpp/README.md](../cpp/README.md)).
 
 Every SysEx message here is made up (`F0 7D …`). None of it comes from a synth maker's data.

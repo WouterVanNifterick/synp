@@ -2,9 +2,12 @@
 
 ## Unreleased
 
-- Library interface, draft revision 2: [spec/library.md](spec/library.md), with 21 hand-written cases in
+- Library interface, draft revision 2: [spec/library.md](spec/library.md), with 41 hand-written cases in
   `conformance/library/`.
+- The C++ library (`synp/library.h`) and the `synp` command line pass revision 2's cases.
 - SQLite 3.53.4 in `cpp/third_party/sqlite`, so a build needs no network.
+- Library interface, draft revision 3: colour marks and junk, `step` through a list, `similar`, the `creator` facet;
+  4 cases more. The suggested tag key `feature:`. [spec/browse.md](spec/browse.md): how a browser behaves.
 
 ## Revision 2, 2026-12-10
 
