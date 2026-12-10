@@ -238,15 +238,17 @@ A `key:value` tag maps to CLAP's `extra_info`, and to a VST3 attribute where the
 | --- | --- |
 | `instrument` | VST3's `MusicalInstrument`, `\|` between levels: `Synth Lead\|Analog`, `Piano\|A. Piano` |
 | `style` | VST3's `MusicalStyle`: `Electronica/Dance`, `Ambient/ChillOut`, `Pop` … |
-| `character` | VST3's `MusicalCharacter`: `Analog`, `Digital`, `Bright`, `Dark`, `Warm`, `Percussive`, `Moving`, `Long Release` … |
+| `character` | VST3's `MusicalCharacter`: `Analog`, `Digital`, `Bright`, `Dark`, `Warm`, `Percussive`, `Moving`, `Long Release` …; also `Slow` and `Fast`, how soon it sounds |
+| `feature` | what the patch uses, read from it: `mono`, `poly`, `fseq`, `formant`, `arp`, `sequence` … |
 | `era` | a year or a decade: `1983`, `1990s` |
 | `song`, `artist` | where the sound is known from |
 | `fit` | the analyser a fitted patch came from |
 | `engine` | for a sound one of several engines made |
 
-**Generated tags.** A tool that measures a render of a patch (how fast it starts, how bright it is) writes the tags it
-derives into `meta.analysis.tags`, apart from the creator's. They are written as the creator's are (`character:Bright`).
-A browser shows them apart from the others and lets the user hide them.
+**Generated tags.** A tool that measures a render of a patch (how fast it starts, how bright it is) writes the
+`character:` tags it derives into `meta.analysis.tags`, apart from the creator's; a tool that reads the patch itself
+(whether it plays mono, whether it uses a sequence) writes `feature:` tags there. They are written as the creator's are
+(`character:Bright`, `feature:mono`). A browser shows them apart from the others and lets the user hide them.
 
 **The creator's tags and the user's.**
 - **Creator's tags.** These are `meta.json`'s `tags` (and `pack.json`'s for the pack). They travel with the file, and a
@@ -390,11 +392,15 @@ the catalog, so a rebuild loses nothing, and not in the packs, so a pack update 
 
 ```json
 { "format": "synp-state", "version": 1,
-  "items": { "u:01JF…": { "star": true, "rating": 4, "tags": ["live", "set:gig-2027"], "hidden": ["era:1992"] } } }
+  "items": { "u:01JF…": { "star": true, "rating": 4, "tags": ["live", "set:gig-2027"], "hidden": ["era:1992"],
+                          "mark": 3 },
+             "h:3f2a…": { "junk": true } } }
 ```
 
 - `rating` runs from 0 to 5.
 - `hidden` names creator tags the user does not want to see.
+- `mark` is a colour, 1 to 7 ([browse.md](browse.md) names them); none when missing.
+- `junk` marks an item the user does not want listed. A browser lists it only when asked; no file is removed.
 - A browser loads the user's tags into the catalog's `tags` with source `user`.
 
 ## 9. Versions
