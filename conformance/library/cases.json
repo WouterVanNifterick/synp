@@ -982,6 +982,185 @@
         },
         { "request": { "op": "removePack", "pack": "user/none" }, "expect": { "error": { "code": "not-found", "pack": "user/none" } } }
       ]
+    },
+    {
+      "name": "marks and junk are the user's, and junk is listed only when asked",
+      "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "mark", "keys": ["h:f55e573eb15838bc", "h:e6a09281195f9b9e"], "color": 3 },
+          "expect": { "ok": { "change": { "state": [
+            { "key": "h:f55e573eb15838bc", "member": "mark", "from": 0, "to": 3 },
+            { "key": "h:e6a09281195f9b9e", "member": "mark", "from": 0, "to": 3 }
+          ] } } },
+          "tree": { "userData/library-state.json": { "json": { "format": "synp-state", "version": 1, "items": {
+            "h:f55e573eb15838bc": { "mark": 3 }, "h:e6a09281195f9b9e": { "mark": 3 } } } } }
+        },
+        {
+          "request": { "op": "search", "query": { "marks": [3] } },
+          "expect": { "ok": { "total": 2, "rows": [
+            { "key": "h:f55e573eb15838bc", "mark": 3, "junk": false },
+            { "key": "h:e6a09281195f9b9e", "mark": 3 }
+          ] } }
+        },
+        { "request": { "op": "search", "query": { "marks": [1, 2] } }, "expect": { "ok": { "total": 0 } } },
+        { "request": { "op": "mark", "keys": ["h:f55e573eb15838bc"], "color": 8 }, "expect": { "error": { "code": "bad-request" } } },
+        {
+          "request": { "op": "junk", "keys": ["h:02d36418f92177d9"], "on": true },
+          "expect": { "ok": { "change": { "state": [{ "key": "h:02d36418f92177d9", "member": "junk", "from": false, "to": true }] } } }
+        },
+        {
+          "request": { "op": "search", "query": { "pack": "lib/sounds" } },
+          "expect": { "ok": { "total": 4, "rows": [
+            { "key": "h:f55e573eb15838bc" }, { "key": "h:831c8a2cc0e4fd38" }, { "key": "h:e6a09281195f9b9e" }, { "key": "h:f60b5096b35c424e" }
+          ] } }
+        },
+        { "request": { "op": "search", "query": { "pack": "lib/sounds", "junk": "show" } }, "expect": { "ok": { "total": 5 } } },
+        {
+          "request": { "op": "search", "query": { "junk": "only" } },
+          "expect": { "ok": { "total": 1, "rows": [{ "key": "h:02d36418f92177d9", "name": "Hit", "junk": true }] } }
+        },
+        { "request": { "op": "facets", "facets": ["kind"] }, "expect": { "ok": { "kind": [{ "value": "voice", "count": 5 }] } } },
+        {
+          "request": { "op": "facets", "query": { "junk": "show" }, "facets": ["kind"] },
+          "expect": { "ok": { "kind": [{ "value": "voice", "count": 6 }] } }
+        },
+        {
+          "request": { "op": "tags", "query": { "junk": "only" } },
+          "expect": { "ok": { "tags": [
+            { "source": "generated", "key": "character", "value": "Percussive", "count": 1 },
+            { "source": "generated", "key": "feature", "value": "fseq", "count": 1 }
+          ] } }
+        },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "junk": "only" } }, "expect": { "ok": { "total": 0 } } },
+        { "request": { "op": "mark", "keys": ["h:e6a09281195f9b9e"], "color": 0 }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "search", "query": { "marks": [3] } },
+          "expect": { "ok": { "total": 1, "rows": [{ "key": "h:f55e573eb15838bc" }] } }
+        }
+      ]
+    },
+    {
+      "name": "step moves through a query's rows in search's order, past junk, and stops at the ends",
+      "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "junk", "keys": ["h:02d36418f92177d9"], "on": true }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "step", "query": { "pack": "lib/sounds" }, "key": "h:f55e573eb15838bc" },
+          "expect": { "ok": { "key": "h:831c8a2cc0e4fd38", "row": { "name": "Warm Pad" }, "place": 1, "total": 4 } }
+        },
+        {
+          "request": { "op": "step", "query": { "pack": "lib/sounds" }, "key": "h:831c8a2cc0e4fd38", "by": -1 },
+          "expect": { "ok": { "key": "h:f55e573eb15838bc", "place": 0, "total": 4 } }
+        },
+        {
+          "request": { "op": "step", "query": { "pack": "lib/sounds" }, "key": "h:f55e573eb15838bc", "by": -1 },
+          "expect": { "ok": { "key": null, "row": null, "place": null, "total": 4 } }
+        },
+        {
+          "request": { "op": "step", "query": { "pack": "lib/sounds" }, "key": "h:f55e573eb15838bc", "by": 0 },
+          "expect": { "ok": { "key": "h:f55e573eb15838bc", "place": 0, "total": 4 } }
+        },
+        {
+          "request": { "op": "step", "query": { "pack": "lib/sounds" }, "key": "h:f60b5096b35c424e" },
+          "expect": { "ok": { "key": null, "total": 4 } }
+        },
+        {
+          "request": { "op": "step", "query": { "pack": "lib/sounds", "junk": "show" }, "key": "h:f60b5096b35c424e" },
+          "expect": { "ok": { "key": "h:02d36418f92177d9", "place": 4, "total": 5 } }
+        },
+        {
+          "request": { "op": "step", "query": { "pack": "lib/sounds" }, "key": "h:f55e573eb15838bc", "by": 2 },
+          "expect": { "ok": { "key": "h:e6a09281195f9b9e", "place": 2 } }
+        },
+        {
+          "request": { "op": "step", "query": { "pack": "lib/sounds" }, "key": "h:ce4910c5089dbe78" },
+          "expect": { "error": { "code": "not-in-view", "key": "h:ce4910c5089dbe78" } }
+        },
+        {
+          "request": { "op": "step", "query": { "pack": "lib/sounds" }, "fold": false, "key": "h:f60b5096b35c424e" },
+          "expect": { "ok": { "key": "h:ce4910c5089dbe78", "row": { "name": "Glass Pad B" }, "place": 4, "total": 5 } }
+        },
+        {
+          "request": { "op": "step", "query": { "text": "pad" }, "key": "h:831c8a2cc0e4fd38" },
+          "expect": { "ok": { "key": "h:e6a09281195f9b9e", "place": 2, "total": 3 } }
+        },
+        {
+          "request": { "op": "step", "query": { "text": "pad" }, "key": "h:e6a09281195f9b9e" },
+          "expect": { "ok": { "key": null, "total": 3 } }
+        },
+        {
+          "request": { "op": "step", "query": { "text": "pad" }, "key": "h:f60b5096b35c424e" },
+          "expect": { "error": { "code": "not-in-view" } }
+        },
+        { "request": { "op": "step", "query": { "pack": "lib/sounds" } }, "expect": { "error": { "code": "bad-request" } } }
+      ]
+    },
+    {
+      "name": "similar ranks items by the character and feature tags they share, then category and synth",
+      "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "similar", "key": "h:831c8a2cc0e4fd38" },
+          "expect": { "ok": { "rows": [{ "key": "h:e6a09281195f9b9e", "score": 6 }, { "key": "h:f55e573eb15838bc", "score": 4 }] } }
+        },
+        {
+          "request": { "op": "similar", "key": "h:f55e573eb15838bc" },
+          "expect": { "ok": { "rows": [
+            { "key": "h:831c8a2cc0e4fd38", "score": 4 }, { "key": "h:e6a09281195f9b9e", "score": 4 }, { "key": "h:f60b5096b35c424e", "score": 3 }
+          ] } }
+        },
+        {
+          "request": { "op": "similar", "key": "h:f55e573eb15838bc", "limit": 1 },
+          "expect": { "ok": { "rows": [{ "key": "h:831c8a2cc0e4fd38", "score": 4 }] } }
+        },
+        {
+          "request": { "op": "similar", "key": "h:f55e573eb15838bc", "query": { "category": "SynPad" } },
+          "expect": { "ok": { "rows": [{ "key": "h:831c8a2cc0e4fd38" }, { "key": "h:e6a09281195f9b9e" }] } }
+        },
+        {
+          "request": { "op": "similar", "key": "h:f60b5096b35c424e" },
+          "expect": { "ok": { "rows": [{ "key": "h:f55e573eb15838bc", "score": 3 }] } }
+        },
+        {
+          "request": { "op": "similar", "key": "h:f60b5096b35c424e", "fold": false },
+          "expect": { "ok": { "rows": [{ "key": "h:f55e573eb15838bc", "score": 3 }, { "key": "h:ce4910c5089dbe78", "score": 3 }] } }
+        },
+        { "request": { "op": "junk", "keys": ["h:e6a09281195f9b9e"], "on": true }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "similar", "key": "h:831c8a2cc0e4fd38" },
+          "expect": { "ok": { "rows": [{ "key": "h:f55e573eb15838bc", "score": 4 }] } }
+        },
+        {
+          "request": { "op": "similar", "key": "h:831c8a2cc0e4fd38", "query": { "junk": "show" } },
+          "expect": { "ok": { "rows": [{ "key": "h:e6a09281195f9b9e", "score": 6 }, { "key": "h:f55e573eb15838bc", "score": 4 }] } }
+        },
+        { "request": { "op": "similar", "key": "h:0000000000000000" }, "expect": { "error": { "code": "not-found" } } }
+      ]
+    },
+    {
+      "name": "the creator facet counts each creator of an item, junk left out",
+      "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "facets", "facets": ["creator"] },
+          "expect": { "ok": { "creator": [{ "value": "Ann", "count": 4 }, { "value": "Bo", "count": 2 }, { "value": "Cy", "count": 1 }] } }
+        },
+        {
+          "request": { "op": "facets", "query": { "category": "SynPad" }, "facets": ["creator"] },
+          "expect": { "ok": { "creator": [{ "value": "Ann", "count": 3 }, { "value": "Bo", "count": 1 }] } }
+        },
+        { "request": { "op": "junk", "keys": ["h:02d36418f92177d9"], "on": true }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "facets", "facets": ["creator"] },
+          "expect": { "ok": { "creator": [{ "value": "Ann", "count": 4 }, { "value": "Bo", "count": 1 }, { "value": "Cy", "count": 1 }] } }
+        }
+      ]
     }
   ]
 }

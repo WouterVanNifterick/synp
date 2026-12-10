@@ -1,0 +1,250 @@
+{
+  "format": "synpack-index",
+  "version": 1,
+  "stamp": "browse-1",
+  "pack": {
+    "schema": 2,
+    "id": "sounds",
+    "title": "Sounds",
+    "owner": "third-party",
+    "items": 6
+  },
+  "files": [
+    [
+      "Glass Pad.syx",
+      "syx",
+      5,
+      "f55e573eb15838bc489711623b60a83c350d861014db7606b1115be3240de2b7",
+      null
+    ],
+    [
+      "Warm Pad.syx",
+      "syx",
+      5,
+      "831c8a2cc0e4fd38100317f6555465106c8980400f8ded85cbdba124c7e555c2",
+      null
+    ],
+    [
+      "Dark Pad.syx",
+      "syx",
+      5,
+      "e6a09281195f9b9e75e673ff8dffcd27374d2390cf7e3e513045ba79e3f471c2",
+      null
+    ],
+    [
+      "Bright Lead.syx",
+      "syx",
+      5,
+      "f60b5096b35c424ee94e29346a9a7270bfce08087106e2d778c0931271826b45",
+      null
+    ],
+    [
+      "Glass Pad B.syx",
+      "syx",
+      5,
+      "ce4910c5089dbe78a4b95da68405aec314aedb58e94ff2c40259500b503bc977",
+      null
+    ],
+    [
+      "Hit.syx",
+      "syx",
+      5,
+      "02d36418f92177d9b51f50b581bdb6ab9e2ce04d67b346af67ac61616f1f4fb1",
+      null
+    ]
+  ],
+  "columns": [
+    "key",
+    "file",
+    "entry",
+    "parent",
+    "section",
+    "name",
+    "kind",
+    "synth",
+    "category",
+    "categoryNative",
+    "creators",
+    "tags",
+    "group",
+    "variant",
+    "primary",
+    "program",
+    "flags",
+    "preview",
+    "generated"
+  ],
+  "items": [
+    [
+      "h:f55e573eb15838bc",
+      0,
+      null,
+      null,
+      "",
+      "Glass Pad",
+      "voice",
+      "fs1r",
+      [
+        "SynPad"
+      ],
+      null,
+      [
+        "Ann"
+      ],
+      [],
+      "glass",
+      null,
+      1,
+      null,
+      1,
+      0,
+      [
+        "character:Bright",
+        "feature:formant"
+      ]
+    ],
+    [
+      "h:831c8a2cc0e4fd38",
+      1,
+      null,
+      null,
+      "",
+      "Warm Pad",
+      "voice",
+      "fs1r",
+      [
+        "SynPad"
+      ],
+      null,
+      [
+        "Bo"
+      ],
+      [],
+      null,
+      null,
+      0,
+      null,
+      1,
+      0,
+      [
+        "character:Warm",
+        "character:Slow",
+        "feature:formant"
+      ]
+    ],
+    [
+      "h:e6a09281195f9b9e",
+      2,
+      null,
+      null,
+      "",
+      "Dark Pad",
+      "voice",
+      "fs1r",
+      [
+        "SynPad"
+      ],
+      null,
+      [
+        "Ann"
+      ],
+      [
+        "character:Dark"
+      ],
+      null,
+      null,
+      0,
+      null,
+      1,
+      0,
+      [
+        "character:Slow",
+        "feature:formant"
+      ]
+    ],
+    [
+      "h:f60b5096b35c424e",
+      3,
+      null,
+      null,
+      "",
+      "Bright Lead",
+      "voice",
+      "fs1r",
+      [
+        "SynLead"
+      ],
+      null,
+      [
+        "Ann",
+        "Cy"
+      ],
+      [],
+      null,
+      null,
+      0,
+      null,
+      1,
+      0,
+      [
+        "character:Bright"
+      ]
+    ],
+    [
+      "h:ce4910c5089dbe78",
+      4,
+      null,
+      null,
+      "",
+      "Glass Pad B",
+      "voice",
+      "fs1r",
+      [
+        "SynPad"
+      ],
+      null,
+      [
+        "Ann"
+      ],
+      [],
+      "glass",
+      "B",
+      0,
+      null,
+      1,
+      0,
+      [
+        "character:Bright",
+        "feature:formant"
+      ]
+    ],
+    [
+      "h:02d36418f92177d9",
+      5,
+      null,
+      null,
+      "",
+      "Hit",
+      "voice",
+      "fs1r",
+      [
+        "Percussion"
+      ],
+      null,
+      [
+        "Bo"
+      ],
+      [],
+      null,
+      null,
+      0,
+      null,
+      1,
+      0,
+      [
+        "character:Percussive",
+        "feature:fseq"
+      ]
+    ]
+  ]
+}
