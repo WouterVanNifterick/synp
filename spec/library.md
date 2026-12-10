@@ -1,0 +1,539 @@
+# synp library, interface version 1 (draft)
+
+This document defines the **library**: the part of synp an app opens and talks to. The library finds the packs in the
+folders an app gives it, indexes them into the catalog ([catalog.md](catalog.md)), keeps the user's state, and makes
+every change to the files: saves, moves, copies, removals, history, undo, and the management tools. An app asks it for
+these through one interface of JSON requests and answers, and knows nothing of how they are done.
+
+The files it reads and writes are those of [format.md](format.md). "MUST", "SHOULD" and "MAY" are used as in RFC 2119.
+
+This is a draft: no implementation has it yet. It becomes version 1 when the C++ implementation passes
+`conformance/library/`. Revision 2 of the draft took in FSVR's review of the first (47 points, 2026-12-10).
+
+## 1. What an app gives and what it gets
+
+```
+app ──config──▶ library ◀──requests── the app's browser (a web page over a bridge, a native UI, a console)
+     sources        │    ──answers, events──▶
+     adapters       ├─ finds packs, reads patches, keeps the catalog current
+     services       ├─ keeps library-state.json (stars, ratings, the user's tags)
+                    ├─ writes: save, move, copy, remove, history, trash, journal (undo)
+                    └─ management: bulk edits, rename, validate, dedupe, import, export
+```
+
+| The app gives | |
+| --- | --- |
+| **Sources** (section 2) | The folders that hold packs, and which of them the user may change |
+| **Adapters** (section 11) | For each synth, what only the app knows about its data: what a raw file holds, how a name is written inside its SysEx. All optional |
+| **Services** (section 11) | Rendering a patch to sound, fetching from the network. Optional |
+
+The app keeps: its UI; loading a patch into its engine or onto the instrument; converting between synths; its own
+numbering and grouping of what the library lists (an app MAY import through its own writes, with `createPack` and a
+`batch` of `save`s); moving its own older state into the library once (it reads its old stars and sends `star`).
+
+## 2. The config
+
+A library is opened with a config. In a program it is the binding's own structure (section 13); on the command line
+it is a JSON file:
+
+```json
+{ "format": "synp-library", "version": 1,
+  "userData": "C:/Users/me/AppData/Roaming/FS1x/library",
+  "builder": "fs1x 1.4.0",
+  "sources": [
+    { "id": "user", "label": "My library", "path": "C:/Users/me/Documents/FSVR/Library", "root": "user",
+      "writable": true, "ignore": ["Deleted"] },
+    { "id": "factory", "label": "Factory", "root": "library", "index": ["factory.index.json"] },
+    { "id": "added", "label": "Added packs", "path": "C:/Users/me/AppData/Roaming/FS1x/packs", "root": "added",
+      "prefix": "" } ] }
+```
+
+| Member | |
+| --- | --- |
+| `userData` | the library's own folder (2.1), on a local disk. Required |
+| `builder` | the catalog's `builder` (catalog.md, section 1) |
+| `history` | how many earlier versions of a patch are kept (8.3); default 20 |
+| `journal` | how many journal entries are kept (section 9); default 500 |
+| `watch` | how often, in milliseconds, the library looks at its sources by itself (section 5); default 1000; 0 never |
+| `raw` | the extensions of raw patch files, in lower case, without the dot; adapters add theirs (11.1). Default `["syx"]` |
+| `sources` | in the order the library lists them |
+| `test` | for conformance only: `{ "now": <ms since 1970>, "random": "<hex>" }`. The clock stays at `now`. The random part of each uid takes, in turn, the bytes the hex digits of `random` spell, from the start again when they run out. So a run's answers are the same each time |
+
+A **source**:
+
+| Member | |
+| --- | --- |
+| `id` | lower-case letters, digits and hyphens; unique among the sources |
+| `label` | what a browser calls it |
+| `path` | its folder |
+| `root` | the catalog's `root` for its packs: `packs`, `added`, `library` or `user` |
+| `writable` | whether the user may change its packs (3.4); default false |
+| `layout` | `packs` (default): each folder and pack file in it is a pack (3.1). `pack`: the folder itself is one pack |
+| `reserved` | names of folders in it that are not the user's packs: listed read-only, never written, and no new pack may take them |
+| `ignore` | names of files and folders at its top that are not listed at all, as names starting with `.` are not |
+| `prefix` | put before a pack's id to make its slug; default `<id>/`. `""` where ids are unique by the app's own rule |
+| `index` | `index.json` documents (format.md, 7.4) describing packs of this source whose files the library cannot read alone. In a program, their bytes; in a JSON config, their paths |
+| `files` | for a source with no `path`: the names of its files, read through `read` and the adapters as files on disk are |
+| `read` | in a program only: the app's reader for a file of this source that is not on disk. Called on the library's thread |
+
+A source with no `path` is read-only, and is described by its `index`, its `files` or both.
+
+### 2.1 The library's own folder
+
+| File | |
+| --- | --- |
+| `catalog-<schema>.sqlite` | the catalog (section 5): `catalog-2.sqlite` for catalog.md's schema 2. A library never changes a catalog of another schema, so two versions of an app keep a catalog each |
+| `library-state.json` | the user's state (format.md, section 8) |
+| `library-journal.jsonl` | the journal (section 9) |
+| `library.lock` | the lock between processes (2.2) |
+| `cache/` | what the library worked out for files it may not write, by content hash and the adapter's `id` and `version` |
+
+### 2.2 Several processes, and several opens in one
+
+**In one process** there is one library for a `userData`. Opening it again, as each instance of a plug-in in a host
+does, gives the library already open, counted, and closing it lets go of one count. The config of the first open holds.
+
+**Between processes**, several MAY open one library at once: an app, its plug-in in a host, its command line.
+
+- **The lock.** `library.lock` is locked by the operating system (`LockFileEx`, `flock`), so a process that ends
+  without letting go lets go. A write holds it while it changes files, the state or the journal, and waits for it.
+  A long write, such as an import, takes it for one file at a time and is still one journal entry.
+- **Read, then change.** Under the lock, a write reads `library-state.json` and the journal again and changes what it
+  read, never writing back an older copy of its own.
+- **The catalog** is opened in WAL mode with a busy timeout, and changed in place, a pack at a time, in a transaction
+  each. It is never replaced by another file: on Windows a file another process has open cannot be replaced. Inside a
+  pack's transaction the pack's stamp is read again, so two processes that both saw a change put the pack in once.
+- **Seeing each other's writes.** A library looks at its sources every `watch` milliseconds (section 5), and so sees
+  what another process wrote.
+- **One journal.** The journal is the library's, not a process's: `undo` in one process undoes the newest write,
+  whichever process made it. A browser shows what `journal` says it will undo.
+
+## 3. Packs
+
+### 3.1 Finding them
+
+In a source of layout `packs`, looked through when the library opens and at each look (section 5):
+
+- **A folder** is a pack. Its manifest is its `pack.json`, else its `collection.json`, else FSVR's `bank.json`, read as
+  schema 2 (format.md, 7.1). A folder with none has a manifest made from its name: `title` its name, `id` derived from
+  it (3.2).
+- **A `.synpack`**, and a `.fs1xpack` (its older name), is a pack, read-only.
+- **The source's loose patches**, the raw files and the `.synp` and `.fsvr` patches at its top, exploded ones among
+  them, are one pack when there are any (3.2).
+- **Not listed:** names starting with `.` (so `.synp-trash/` and `.synp-history/`), and the source's `ignore`.
+- **Reserved folders** are packs like the others, read-only (3.4).
+
+Inside a pack:
+
+- every folder is a section, listed even when it is empty, except an exploded patch (format.md, section 3), which is
+  one patch;
+- a `pack.json` in a section is not read: packs do not nest;
+- a pack file inside a pack is not a patch, and is listed in the look's `problems`;
+- links (symbolic links, junctions) are not followed, and folders are looked into 16 deep at most.
+
+A **patch** in a pack is a `.synp` (a zip, or an exploded folder), a `.fsvr` (format.md, 3.4), or a raw file: a file
+whose extension is in `raw`, or that the pack's `items.json`, an `index` or a source's `files` names. Any other file (a
+cover, a README, a clip) is not a patch.
+
+**Order.** A source's packs are listed with its loose patches' pack first, then by name. Inside a pack, sections and
+patches are listed by name. Names are compared with A to Z folded to lower case, then, where they are still equal, by
+UTF-16 code unit. A listing is stable: the same files give the same order every time.
+
+### 3.2 Ids and slugs
+
+- **A derived id** is the name with A to Z made lower case, each run of characters other than `a`–`z` and `0`–`9`
+  made one `-`, and no `-` at either end; `pack` when nothing is left. When two packs of a source derive the same id,
+  the later in listing order takes `<id>-2`, then `<id>-3` and so on, past every id the source's manifests give.
+- **The loose patches' pack** has the source's id, and the slug of the source's `prefix` without its `/` (or the
+  source's id when `prefix` is `""`). Its title is the source's label.
+- **A slug** is the source's `prefix` followed by the pack's id. A slug never holds `:`.
+- **A clash.** Two manifests that give the same slug are an error of the library's files: the second pack is left out,
+  and the look lists it in `problems`.
+
+### 3.3 What a look answers
+
+Each look (the first, a `refresh`, or one by `watch`) works out `changed`, the slugs of the packs put in again or
+taken out. `problems` lists, each as `{ pack, path, problem }`, everything the library could not take as the packs now
+stand, not only what this look found: a damaged file, a clash, a pack file in a pack, a duplicate uid (section 4).
+
+### 3.4 Which packs may change
+
+A pack may change when all of these hold; otherwise it is read-only, for the first reason that fails:
+
+| Reason | Holds when |
+| --- | --- |
+| `source` | its source is `writable` |
+| `synpack` | it is a folder, not a pack file |
+| `reserved` | its folder is not one of the source's `reserved` |
+| `owner` | its manifest has no `owner`, or `own` |
+| `factory` | its manifest's `flags` do not hold `factory` |
+
+A write to a read-only pack is refused with error `read-only` and that reason (6.2). Two writes are let through:
+
+- `editPack` may set `owner` to `own` on a pack read-only only for `owner`, and nothing else in the same request: the
+  user takes the pack over;
+- the user's state (8.4) is not a write to a pack: a read-only pack's items can be starred, rated and tagged.
+
+## 4. Items
+
+The items of a pack are its patches and their entries (format.md, section 1), worked out in this order, the first that
+applies:
+
+1. **An `index`** of the source that describes this pack: its rows, as they are.
+2. **A pack file's `index.json`**, the one of a `.synpack`. A folder's `index.json` is not read: its files are.
+3. **Each patch's own:**
+   - a `.synp` or `.fsvr`: its `meta.json` (name, kind, synth, category, creators, tags, group, variant, primary) and
+     an entry for each of its `contents`; generated tags from `meta.analysis.tags`; where it has no `contents` and an
+     adapter reads its payload, the adapter's entries;
+   - a raw file: what the pack's `items.json` says of it and of `<file>#<n>`, over what the adapter that claims the
+     file gives (11.1);
+   - a raw file neither describes: one item, named after the file without its extension, of kind `file`.
+
+**One item.** A raw file whose adapter gives one item lists as that item, a patch with no entries.
+
+**Keys** are format.md's (section 2), in this order:
+
+| An item | Its key |
+| --- | --- |
+| a `.synp` with a uid, and its entries | `u:<uid>`, `u:<uid>/<n>` |
+| an entry an adapter gives the bytes of (of a raw file, or of a `.synp` or `.fsvr` with no uid) | `h:<hash>` of those bytes |
+| a raw file that is one item, from an adapter | its item's `h:` key |
+| a raw file that no adapter reads | `h:<hash>` of the whole file's bytes; its entries from `items.json`, `<that key>#<n>` |
+| a `.synp` or `.fsvr` with no uid | `pack:<slug>:<path>`; its entries without an adapter `pack:<slug>:<path>#<n>` |
+| a row of an `index` | the key it gives, an app's own keys among them |
+
+A `pack:` key names the pack by its slug, so that two sources' packs of one id do not share keys.
+
+**Duplicate uids.** Two `.synp` files with one uid (one copied outside the library) are listed so: the first in
+listing order keeps `u:<uid>`; a later one is keyed as a `.synp` with no uid, and the look lists it in `problems`.
+`validate` with `fix` gives it a uid of its own.
+
+**Keys that change.** A write can give an item a new key: a patch saved with a uid where it had none, a moved file's
+`pack:` key, a raw file's `h:` key when its bytes change. The library then carries what the user's state held under
+the old key over to the new one, and lists both in the change's `keys` (8.1):
+
+- it **moves** the state when no other item still has the old key;
+- it **copies** it when another does, as an `h:` key's other copies do: a star stays on the same voice in every other
+  bank.
+
+**Keys that name several items.** An `h:` key is shared by every copy of the same bytes. A request that acts on files
+(`remove`, `move`, `copy`, `duplicate`, `save` with `replace`, `restore`) takes either `keys`, each naming one file, or
+`items`, each `{ pack, path }`. A key that names several files is refused with `ambiguous`, which lists them.
+
+## 5. The catalog
+
+The library keeps one catalog in its folder (2.1), built as catalog.md says, with the packs at places in the order of
+the sources and of the packs in each.
+
+- **Stamps.** Each pack has a stamp, kept in `packs.stamp`: a hash of its files' paths, sizes and times, and of the
+  `id` and `version` of each adapter (11.1), since what an adapter reads is part of the rows; of an `index`, its own
+  `stamp`.
+- **Looks.** When the library opens, every `watch` milliseconds, and at each `refresh`, it looks at its sources. It
+  puts in again every pack whose stamp changed, takes out every pack that is gone, and puts the new ones in at the first
+  free places. A new pack's place is chosen inside the transaction that puts it in. A look that changed something sends
+  `changed` with `why: refresh`.
+- **The user's tags** go into `tags` with source `user`, from the state, and are put in again when the state changes.
+- **Ready.** Until the first look at every source is done, answers to reads come from the catalog as it stands and say
+  `"ready": false`. The library sends `ready` when it is done (section 12).
+
+## 6. Requests and answers
+
+A request is a JSON object with `op` and the op's members, and MAY have an `id`, which the answer repeats:
+
+```json
+{ "id": 7, "op": "star", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D"], "on": true }
+{ "id": 7, "ok": { "change": { "state": [ { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "member": "star", "from": false, "to": true } ] } } }
+```
+
+- **One at a time.** A library answers requests in the order they came, one at a time, so a read sees every write
+  asked for before it.
+- **Bytes** travel as base64 (RFC 4648, with padding), in members named `bytes`, except through a binding that passes
+  them as they are (section 13).
+- **Places** in requests and answers are a pack's slug and a path in the pack, with `/` between parts. Answers also
+  give `file` (and for a pack `dir`), the absolute path on disk, where there is one.
+- **Answers grow.** A reader of an answer ignores members it does not know; a later version adds members, never
+  changes one.
+
+### 6.1 The answer
+
+Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message", … } }`.
+
+### 6.2 Errors
+
+| `code` | |
+| --- | --- |
+| `bad-request` | a member missing or of the wrong type; `message` names it |
+| `unknown-op` | an `op` this library does not know |
+| `unsupported` | an op this version names but this library does not do yet |
+| `not-found` | a key, a pack, a path or a version that is not there; `key`, `pack` or `path` names it |
+| `ambiguous` | a key that names several files where one is needed; `items` lists them |
+| `read-only` | a write to a pack that may not change; `reason` is one of 3.4's, `pack` names it |
+| `exists` | a pack id, a section or a path that is taken, where the request asked not to make it unique |
+| `conflict` | `ifContent` did not match (8.1); or an undo would put back over a file that changed since, or at a path taken since (section 9); `path` names it |
+| `no-adapter` | the op needs an adapter call that no adapter for the kind gives; `kind` and `call` name them |
+| `no-service` | the op needs a service the app did not give; `service` names it |
+| `gone` | an undo or redo whose entry left the journal, or whose files were emptied from the trash |
+| `limits` | more than the library takes at once: an import of more than 2,000 files, a patch over format.md's limits |
+| `io` | the disk refused, after retrying for up to 2 seconds where another process held the file; `message` says what the system said |
+| `closed` | the library was closed while the request waited |
+
+## 7. Reads
+
+| `op` | Members | `ok` |
+| --- | --- | --- |
+| `search` | `query`, `offset`, `limit` (at most 10,000), `fold` (default true) | `total`, `rows`, `ready` |
+| `facets` | `query`, `facets` (any of `kind`, `synth`, `category`, `pack`) | a member for each facet asked, an array of `{ value, count }` |
+| `tags` | `query`, `limit` (default 200) | `tags`: `{ source, key, value, count }` |
+| `packs` | | `packs`: `{ slug, id, source, root, title, items, writable, reason, stamp, dir }` |
+| `pack` | `pack` | `pack`: the manifest as read, its `sections` (paths, the empty ones too), its counts, `writable`, `reason`, `dir` |
+| `group` | `pack`, `group` | `rows`: the patches of a group, in place order |
+| `entries` | `key` | `rows`: a patch's entries, in place order |
+| `get` | `key`, or `keys` (several); `file` (bool), `loads` (bool) | for one key, as below; for `keys`, `items`, one for each key in the order given, a key not found as `{ "key", "error" }` |
+| `history` | `key` | `versions`: `{ n, modified, size, content }`, newest first (8.3) |
+| `diff` | `a`, `b`: each `{ key, version }` (`version` optional) | `meta`: `{ member, a, b }` for each member that differs; `entries`: `{ name, a, b }` with `size` and `sha256` each; `params` when an adapter gives them (11.1) |
+
+`get` gives, for a key: `row`, `pack`, `path`, `entry`, `file`; `meta` for a `.synp`; with `loads`, each load's `type`,
+`files` and `bytes` (format.md, 3.1); with `file`, the patch file's `bytes` (an exploded patch zipped, stored).
+
+A `query` is catalog.md's (section 3), with three members more, which the library turns into `keys`:
+
+| Member | |
+| --- | --- |
+| `starred` | only the items the user starred |
+| `rating` | only the items the user rated this many stars or more |
+| `userTags` | the user's tags each item must have |
+
+Each row is catalog.md's, with the user's `star` (false when not), `rating` (0 when none) and `userTags` (`[]` when
+none) always present.
+
+## 8. Writes
+
+### 8.1 What every write does
+
+- **Only writable packs.** Every file a write touches is in a pack that may change (3.4).
+- **`dryRun`.** A write with `"dryRun": true` works out its change and answers it, and touches nothing.
+- **The change.** Every write answers `change`. Paths in `files` are in the pack; `to` for the trash and the history
+  is a path in the source:
+
+  ```json
+  { "files": [ { "do": "write", "pack": "user/pads", "path": "Glass.synp", "content": "…", "size": 2412 },
+               { "do": "history", "pack": "user/pads", "path": "Glass.synp", "to": ".synp-history/01JF…/3.synp" },
+               { "do": "move", "pack": "user/pads", "path": "Old.synp", "toPack": "user/leads", "toPath": "Old.synp" },
+               { "do": "trash", "pack": "user/pads", "path": "Gone.synp", "to": ".synp-trash/12/pads/Gone.synp" },
+               { "do": "mkdir", "pack": "user/pads", "path": "Warm" } ],
+    "meta":  [ { "key": "u:01JF…", "member": "creators", "from": ["A"], "to": ["B"] } ],
+    "state": [ { "key": "u:01JF…", "member": "star", "from": false, "to": true } ],
+    "keys":  [ { "from": "pack:user/pads:Glass.synp", "to": "u:01JF…" } ],
+    "packs": ["user/pads"],
+    "journal": 12 }
+  ```
+
+- **`ifContent`.** A write to one patch MAY give the content it expects the file to have: a `.synp`'s content hash
+  (format.md, 3.5), a raw file's SHA-256. If the file's differs, the write is refused with `conflict`, so a browser does
+  not overwrite what another changed.
+- **Whole or nothing.** A file is written under a temporary name starting with `.` in its folder, and renamed into
+  place, retrying for up to 2 seconds while another process holds the file. A write that fails part way puts back what
+  it had done and answers the error.
+- **Never lost.** The library never deletes a file of a pack. What a write replaces or removes goes to the source's
+  trash, `<source>/.synp-trash/<journal id>/<path in the source>`. Only `emptyTrash` deletes, when the user asks.
+- **Unchanged is not written.** A write first makes what the file would hold with the dates it holds now (`created`,
+  `modified`). If that is what the file holds (the same content for a patch, the same bytes for a JSON file), nothing
+  is written: its `files` entry has `"do": "same"`, and the dates stay. Otherwise it is written, with `modified` today.
+- **Uids.** A `.synp` the library writes that has no uid, or whose uid another file of the library has, is given a new
+  one (section 4, keys that change).
+- **No renames of the library's own.** A file keeps its name through every write unless the request gives a new `path`.
+  The library makes a name only for a new file the request gives no path for (8.2).
+- **Journal.** Every write that changes something is a journal entry (section 9), and its id is `change.journal`.
+
+**File names.** Where the library makes a file name from a patch's name or a pack's title:
+
+- the characters a file system refuses (`< > : " / \ | ? *` and controls) become `_`, and dots and spaces at the end
+  go;
+- a name Windows keeps for a device (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, with any extension)
+  takes `_` after it;
+- an empty name becomes `Untitled`;
+- a name is cut to 100 characters, before its extension;
+- a name taken in its folder, compared with A to Z folded, takes ` 2`, ` 3` … before its extension.
+
+### 8.2 The writes
+
+Every write takes `dryRun`. Those on one patch take `ifContent`.
+
+| `op` | Members | What it does |
+| --- | --- | --- |
+| `save` | `pack`, `section`, `path`, `replace` or `item`, `meta`, `payloads`, `media` | Writes a `.synp`. `payloads` are `{ file, type, holds, bytes }` (`patch.syx`, `data/voice-1.syx`, `fs1x.json`, …), written as `meta.payload` lists them; `media` are `{ file, bytes }`. With `replace` (a key) or `item` (`{ pack, path }`) of a `.synp` in a writable pack, it writes over that patch, keeping its `uid` and `created`, at its path unless `path` gives another. Otherwise it makes a new patch with a new uid at `path`, else at `<name>.synp` in `section` (the pack's top when none), its name made as 8.1 says. A new patch's `created` and `modified` are today's date in UTC (`yyyy-mm-dd`). Answers `key`, `pack`, `path`, `content`, `written` |
+| `put` | `pack`, `section`, `files`: `{ path, bytes }`, `unique` (default true) | Puts files into a pack as they are, raw files or `.synp` made elsewhere, but for a `.synp`'s uid (8.1). A taken path is made unique, or with `"unique": false` refused with `exists` |
+| `describe` | `pack`, `path`, `item`, `entries` | Writes what an app knows of a raw file into the pack's `items.json`: `item` for `<file>`, `entries` for `<file>#<n>`, each any members of format.md section 4. An app that reads a raw file the library cannot sends this once, and the file lists as it describes |
+| `editPatch` | `key` or `item`, `set`, `remove` | Changes members of a patch's `meta.json` (not `format`, `version`, `uid`, `payload`); for a raw file, of its `items.json` members. A `name` or `category` goes through the adapter's `apply` (11.1) where there is one, so the payload says the same; `meta.json` takes what `apply` answers |
+| `createPack` | `source`, `id`, `manifest` | Makes a folder with a `pack.json` of schema 2: `owner` `own`, a new `uid`, the `manifest` members given. Refused with `exists` for an id taken in the source or `reserved` |
+| `editPack` | `pack`, `set`, `remove`, `cover` (`{ file, bytes }`) | Changes members of `pack.json` (written as format.md 7.1 orders them), and writes the cover. A new `id` is refused: that is `renamePack` |
+| `renamePack` | `pack`, `id`, `title` | Renames the pack's folder to `id` and gives `pack.json` that id (and the title, if given). Its slug changes, and with it every `pack:` key under it (section 4) |
+| `removePack` | `pack` | The pack's folder goes to the trash |
+| `copyPack` | `pack`, `source`, `id` | Copies any pack, a pack file's too, into a writable source as the user's own: `owner` `own`, a new pack `uid`; the patches keep their uids, which then name two files until the copies are given new ones (`validate` with `fix`) |
+| `createSection` | `pack`, `path` | Makes an empty folder in the pack |
+| `renameSection` | `pack`, `path`, `to` | Renames a folder of the pack; the `pack:` keys under it change |
+| `removeSection` | `pack`, `path` | The folder and what it holds go to the trash |
+| `move` | `keys` or `items`; `to`: `{ pack, section, path }` | Moves the files of these patches: to `path` (one file only), else into `section` under their names. Uids go with them. Between volumes, a copy and then the trash. An entry alone is refused with `bad-request` |
+| `copy` | `keys` or `items`; `to` | Copies them. A copied `.synp` takes a new uid, `created` today and a link `derived-from` the original's uid; a raw file is copied as it is |
+| `duplicate` | `keys` or `items` | A copy beside each, named as 8.1 makes a taken name unique |
+| `remove` | `keys` or `items` | Their files go to the trash. An entry alone is refused with `bad-request` |
+| `restore` | `key` or `item`, `version` | Puts an earlier version back as a save does: the current one goes to history |
+| `emptyTrash` | `before` (a journal id, optional) | Deletes the trash of those journal entries. Their undo answers `gone` after |
+| `refresh` | `force` | Looks at every source now (section 5); with `force`, puts every pack in again. Answers `changed` and `problems` (3.3). Not a journal entry |
+| `batch` | `requests` | Runs writes in order as one: one change, one journal entry, all done or none. A request in it may not be a `batch`, `undo`, `redo` or `emptyTrash`. Answers `results` (each request's `ok`) and the one `change`; an error answers the failing request's place, from 0, as `at` |
+
+### 8.3 History
+
+Before a write replaces a `.synp` of a writable pack (a save, `restore`, `editPatch`), the file as it was goes to
+`<source>/.synp-history/<uid>/<n>.synp`, stored, an exploded patch zipped. `n` counts up from 1 and is never used
+again: the next is one more than the highest held. History follows the uid, wherever the patch moves in its source.
+
+The newest versions are kept, as many as the config's `history`; an older one is deleted, being a copy of a copy.
+`history` lists them, with `modified` from each version's `meta.json`; `diff` compares any two; `restore` puts one back.
+
+### 8.4 The user's state
+
+| `op` | Members | |
+| --- | --- | --- |
+| `star` | `keys`, `on` | |
+| `rate` | `keys`, `rating` (0 to 5; 0 clears it) | |
+| `tag` | `keys`, `add`, `remove` | the user's own tags |
+| `hide` | `keys`, `tags`, `on` | creator tags the user does not want to see |
+
+These change `library-state.json` (format.md, section 8), never a pack, and are journal entries like the writes. A key
+no item has is taken as given: the state outlives packs.
+
+## 9. The journal
+
+`library-journal.jsonl` holds a line for each entry: `{ "id", "at", "request", "change", "undoes" }`, `id` counting up
+from 1, `at` an ISO 8601 time. The request is kept with each `bytes` member replaced by the SHA-256 of its bytes: what
+an undo needs is in the change, the trash and the history. The newest `journal` entries are kept; older lines go, and
+undoing them answers `gone`.
+
+| `op` | Members | |
+| --- | --- | --- |
+| `undo` | | Undoes the newest write that is not undone, passing over the entries of undos: the files it replaced or removed come back from the trash and the history, the files it wrote go to the trash, the state goes back. It is an entry of its own, with `undoes` the entry it undid. Refused with `conflict` when a file it wrote has changed since, or a path it would put a file back at is taken |
+| `redo` | | Undoes the newest undo, while nothing was written after it, so the write is done again |
+| `journal` | `limit` (default 50) | `entries`: `{ id, at, op, summary, undone }`, newest first |
+
+So `save`, `undo`, `undo` undoes the save and then the write before it; `save`, `undo`, `redo` leaves the save done.
+
+## 10. Management
+
+These act on many items at once. Each takes `dryRun`, answers a `change` and is one journal entry.
+
+| `op` | Members | What it does |
+| --- | --- | --- |
+| `bulk` | `keys` or `query`; `set` (`creators`, `category`, …), `addTags`, `removeTags` | In a writable pack, edits each patch as `editPatch` does. In a read-only pack, tags go to the user's own (`tag`) and anything else is not done: listed in `skipped` with its reason |
+| `rename` | `keys`; `names`, or `find` and `replace` (a regular expression when `regex` is true); `paths` | Renames each patch as `editPatch` with `name` does, through the adapter's `apply`. Files keep their names unless `paths` gives new ones |
+| `validate` | `pack` or `keys`; `fix` | Lists `problems`, `{ key, path, problem, fix }`: a damaged file, `meta.json` problems, a missing or duplicate uid, `kind` against what the adapter sniffs, `contents` against what the adapter reads. With `fix`, writes the fixes |
+| `dedupe` | `pack` or none | `groups` of items that hold the same: the same `content`, or the same `h:` key. Removes nothing |
+| `import` | `pack`, `section`; `files` (`{ name, bytes }`) or `paths`; `as` (`raw` or `synp`) | Brings files in, one patch file each. `raw` puts them as they are. `synp` makes a `.synp` of each patch an adapter finds in them, the original kept in its `origin`; a file no adapter claims is listed in `skipped` with `no-adapter` |
+| `export` | `keys` or `pack`; `to`: `synpack` or `bank`; `kind` | `synpack`: the pack or the patches as a `.synpack` (format.md, 7.2), answered as `bytes`. `bank`: the patches as one bank file through the adapter's `toBank` |
+
+**Later versions** define `normalize` (levels, through the `render` service), `analyse` (generated tags), `feed`,
+`install`, `update` and `uninstall`. A library of this version answers them `unsupported`.
+
+## 11. Adapters and services
+
+### 11.1 Adapters
+
+An adapter is what an app knows about one synth's data, given to the library by kind. It has an `id` and a `version`,
+which change when what it reads changes, so that the library reads its files again (section 5). Every call is
+optional; an op that needs a call no adapter gives is refused with `no-adapter`.
+
+| Call | Takes | Gives |
+| --- | --- | --- |
+| `extensions` | | the raw extensions it reads (added to `raw`) |
+| `sniff` | a file's name and bytes | whether it reads it, and its `kind` and `synth` |
+| `contents` | a raw file's bytes, or a patch's payload | its items: for each, `name`, `kind`, `synth`, `category`, `categoryNative`, `program`, and the bytes its `h:` key hashes |
+| `split` | a patch's SysEx | the files of format.md 3.1 (`data/performance.syx`, `data/voice-1.syx` …), with `holds` |
+| `apply` | a patch's payloads; `name`, `category` | the payloads with the name and category written in them, and the `name` and `category` as written (a name cut to the instrument's length, a category it has) |
+| `params` | a payload | `{ path, label, value, display }` for each parameter, for `diff` |
+| `toBank` | payloads of one kind | one bank file of the instrument's |
+| `levels`, `applyGain` | a payload; a gain in dB | for `normalize` (a later version) |
+
+An adapter is the app's code, under the app's licence; synp holds only the interface it implements.
+
+### 11.2 Services
+
+| Service | Takes | Gives |
+| --- | --- | --- |
+| `render` | a payload, notes, a sample rate | sound: for `normalize` and `analyse` (later versions) |
+| `fetch` | a URL | bytes: for the feed (a later version) |
+
+## 12. Events
+
+A library sends events through the binding, apart from answers:
+
+| `event` | Members | |
+| --- | --- | --- |
+| `indexing` | `done`, `total` | while it looks through the sources |
+| `ready` | | the first look is done |
+| `changed` | `packs`, `keys`, `why` (`write`, `refresh`, `state`) | something a browser shows changed |
+| `progress` | `id`, `done`, `total` | for a long request, by its `id` |
+
+## 13. Bindings
+
+**C++** (`cpp/include/synp/library.h`). Requests, answers and events are `synp::json::Value`s, whose `bytes` members
+hold bytes as they are; the JSON text form, with base64, is for the command line and for bridges.
+
+```cpp
+synp::LibraryConfig config;                      // section 2; a source's index as bytes, its read as a function
+config.adapters.push_back(std::make_shared<MyFs1rAdapter>());
+std::string err;
+auto lib = synp::Library::open(config, err);     // the library already open for config.userData, if there is one
+lib->call(request, [](synp::json::Value answer) { … });   // answered on the library's thread
+synp::json::Value answer = lib->callNow(request);         // waits
+lib->onEvent([](const synp::json::Value& event) { … });
+```
+
+- **Threads.** The library has its own thread, on which it answers, calls `read`, the adapters and the services, and
+  sends events. `callNow` MUST NOT be called on that thread (from an answer or an event), where it would wait for
+  itself. An app never calls the library from its audio thread.
+- **Closing.** When the last open lets go, the requests still waiting are answered `closed`.
+
+**TypeScript** (`@synp/core/library`): the type of every request, answer and event, and a client over any transport
+that carries JSON text: `client.call({ op: 'search', query })` gives a promise of the answer.
+
+**The command line** (`synp`):
+
+- `synp --library config.json <op> [request JSON]` answers one request.
+- `synp serve --library config.json` reads one request a line from its input and writes each answer and event as a
+  line, an answer with its request's `id`.
+
+An app's bridge (a web view's native functions, an HTTP route) carries the same JSON text.
+
+## 14. Conformance
+
+`conformance/library/cases.json` holds cases of the shape:
+
+```json
+{ "name": "save twice writes once",
+  "sources": [ { "id": "user", "root": "user", "writable": true } ],
+  "tree": { "user/pads/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Pads" } },
+            "user/pads/Glass.synp": { "from": "../synp/voice.synp" } },
+  "steps": [
+    { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+    { "request": { "op": "save", "pack": "user/pads", "replace": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "…": "…" },
+      "expect": { "ok": { "written": false } } } ] }
+```
+
+- **The tree.** A runner makes a new folder for each case, a folder in it for each source (`<folder>/<source id>`,
+  given as the source's `path`) and `<folder>/userData` for `userData`, and writes the `tree`'s files, by their paths
+  from `<folder>`: `json` written as JSON, `text` as UTF-8, `hex` as bytes, or `from` a file of the conformance
+  vectors, by its path from `library/`.
+- **The config** is the case's `sources`, with `"watch": 0` and `"test": { "now": 1765400000000, "random":
+  "0123456789abcdef" }` unless the case gives its own. So the first uid a case makes is `01KC50MDG004HMASW9NF6YY093`,
+  the second `01KC50MDG08NKRKAYDXW0J6HB7`, and today is 2025-12-10.
+- **Steps.** Each `request` is sent with `callNow`, in order, and its answer must match `expect`:
+  - every member `expect` gives must be in the answer, equal, recursively; members the answer has besides are allowed;
+  - an array must have as many elements as `expect`'s, each matching the one at its place in the same way;
+  - an `error`'s `message` is not compared.
+- **After a step,** `tree` names files that must be there: with `from`, `hex` or `text`, holding those bytes; with
+  `json`, JSON that matches it as an answer matches `expect`. `absent` names files that must not be there, and
+  `treeHash: "start"` asks that the sources' files, those under `.synp-trash/` aside, be byte for byte what they were
+  before the first step. Folders count only through their files.
+
+A runner SHOULD run the cases both in the program and through `synp serve`, and SHOULD also open two libraries on one
+`userData` in the same runner, the closest it comes to two processes.
