@@ -1,0 +1,250 @@
+{
+  "about": "Zip archives read and written (format.md, sections 3.2 and 3.3). The binary files are made once from each case's recipe",
+  "cases": [
+    {
+      "name": "stored-one",
+      "file": "stored-one.zip",
+      "entries": [
+        {
+          "name": "a.txt",
+          "text": "hello"
+        }
+      ],
+      "write": true,
+      "expect": {
+        "entries": [
+          {
+            "name": "a.txt",
+            "size": 5,
+            "crc32": 907060870,
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          }
+        ],
+        "bytes": {
+          "file": "stored-one.written.zip",
+          "size": 113,
+          "sha256": "70c7e2fab2e88a4cbcb9c89994b39789369b049ee01f8f25ebccc0be21020cc6"
+        }
+      }
+    },
+    {
+      "name": "stored-empty-entry",
+      "file": "stored-empty-entry.zip",
+      "entries": [
+        {
+          "name": "empty.txt",
+          "text": ""
+        },
+        {
+          "name": "b.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7"
+        }
+      ],
+      "write": true,
+      "expect": {
+        "entries": [
+          {
+            "name": "empty.txt",
+            "size": 0,
+            "crc32": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "name": "b.syx",
+            "size": 64,
+            "crc32": 1260284246,
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+          }
+        ],
+        "bytes": {
+          "file": "stored-empty-entry.written.zip",
+          "size": 266,
+          "sha256": "a747f9842bdd72f8eff0444cf0f1054d14814e1489fadfb6f11d744fb972e1d0"
+        }
+      }
+    },
+    {
+      "name": "stored-utf8-names",
+      "file": "stored-utf8-names.zip",
+      "entries": [
+        {
+          "name": "données/é.txt",
+          "text": "x"
+        },
+        {
+          "name": "b.txt",
+          "text": "y"
+        }
+      ],
+      "write": true,
+      "expect": {
+        "entries": [
+          {
+            "name": "données/é.txt",
+            "size": 1,
+            "crc32": 2363233923,
+            "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+          },
+          {
+            "name": "b.txt",
+            "size": 1,
+            "crc32": 4225443349,
+            "sha256": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa"
+          }
+        ],
+        "bytes": {
+          "file": "stored-utf8-names.written.zip",
+          "size": 216,
+          "sha256": "9b065127942dca353b7a40851e8cbaeb1433bd0e1171507474b037785846582d"
+        }
+      }
+    },
+    {
+      "name": "deflated",
+      "file": "deflated.zip",
+      "deflate": true,
+      "entries": [
+        {
+          "name": "meta.json",
+          "text": "meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta "
+        },
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7"
+        }
+      ],
+      "expect": {
+        "entries": [
+          {
+            "name": "meta.json",
+            "size": 1000,
+            "crc32": 3608588962,
+            "sha256": "86258d76a1483799a2ee3feb43c347201d0bd751638c8e8d537b024f18692899"
+          },
+          {
+            "name": "patch.syx",
+            "size": 64,
+            "crc32": 1260284246,
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+          }
+        ]
+      }
+    },
+    {
+      "name": "deflated-empty",
+      "file": "deflated-empty.zip",
+      "deflate": true,
+      "entries": [
+        {
+          "name": "empty.txt",
+          "text": ""
+        }
+      ],
+      "expect": {
+        "entries": [
+          {
+            "name": "empty.txt",
+            "size": 0,
+            "crc32": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      }
+    },
+    {
+      "name": "damaged-crc",
+      "file": "damaged-crc.zip",
+      "entries": [
+        {
+          "name": "a.txt",
+          "text": "hello"
+        }
+      ],
+      "damage": {
+        "kind": "flip-data",
+        "entry": "a.txt"
+      },
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "damaged-deflate",
+      "file": "damaged-deflate.zip",
+      "deflate": true,
+      "entries": [
+        {
+          "name": "meta.json",
+          "text": "meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta "
+        }
+      ],
+      "damage": {
+        "kind": "flip-data",
+        "entry": "meta.json"
+      },
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "truncated",
+      "file": "truncated.zip",
+      "entries": [
+        {
+          "name": "a.txt",
+          "text": "hello"
+        }
+      ],
+      "damage": {
+        "kind": "truncate",
+        "bytes": 10
+      },
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "encrypted",
+      "file": "encrypted.zip",
+      "entries": [
+        {
+          "name": "a.txt",
+          "text": "hello"
+        }
+      ],
+      "damage": {
+        "kind": "encrypt-flag"
+      },
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "unknown-method",
+      "file": "unknown-method.zip",
+      "entries": [
+        {
+          "name": "a.txt",
+          "text": "hello"
+        }
+      ],
+      "damage": {
+        "kind": "method",
+        "value": 12
+      },
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "not-a-zip",
+      "file": "not-a-zip.zip",
+      "raw": {
+        "text": "This is not a zip archive at all, only text."
+      },
+      "expect": {
+        "refused": true
+      }
+    }
+  ]
+}
