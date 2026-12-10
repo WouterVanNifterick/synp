@@ -168,6 +168,11 @@ void indexRows(const Value& doc, CatalogPack& cp) {
         if (r.kind.empty()) r.kind = "patch";
         cp.items.push_back(std::move(r));
     }
+    // An entry the index gives no key keeps none of its own: it is named by its patch's key and #<entry> (section 7),
+    // which the catalog then stores as no key of its own (catalog.md, section 1).
+    for (auto& r : cp.items)
+        if (r.key.empty() && r.entry >= 0 && r.parent >= 0 && (size_t)r.parent < cp.items.size() && !cp.items[(size_t)r.parent].key.empty())
+            r.key = cp.items[(size_t)r.parent].key + "#" + std::to_string(r.entry);
 }
 
 // A pack file's zip: its entries under the folder the pack starts in (format.md 7.2), by their paths there.
