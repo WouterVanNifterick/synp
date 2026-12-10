@@ -1,0 +1,275 @@
+// SPDX-License-Identifier: MIT
+// library_core.h - the library's insides, shared by its sources and not installed: what a look finds (the packs, their
+// files and sections), the file operations a write is made of, and the core that owns the thread, the catalog, the
+// state and the journal (spec/library.md).
+#pragma once
+#include "synp/catalog.h"
+#include "synp/json.h"
+#include "synp/library.h"
+#include "synp/query.h"
+#include "synp/synp.h"
+#include "synp/zip.h"
+#include <condition_variable>
+#include <cstdint>
+#include <deque>
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <mutex>
+#include <optional>
+#include <set>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
+
+struct sqlite3;
+struct sqlite3_stmt;
+
+namespace synp {
+
+namespace lib {
+
+namespace fs = std::filesystem;
+using json::Value;
+
+// An error answer, thrown inside and answered as { "error": { code, message, ... } } (6.2).
+struct Failure {
+    std::string code, message;
+    Value extra = Value::object();
+};
+[[noreturn]] void fail(const std::string& code, const std::string& message, Value extra = Value::object());
+
+// ---- names and paths ------------------------------------------------------------------------------------------
+
+// Names in a listing's order: A to Z folded to lower case, then UTF-16 code units (3.1).
+int compareNames(const std::string& a, const std::string& b);
+std::string lowerAscii(std::string s);
+std::string extOf(const std::string& name);     // lower case, without the dot; "" for none
+std::string stemOf(const std::string& name);    // the name without its extension
+std::string baseOf(const std::string& path);    // the last part
+std::string parentOf(const std::string& path);  // "" at the top
+std::string joinPath(const std::string& a, const std::string& b);
+// A name as 8.1 makes a file's name of it: refused characters as _, no dot or space at its end, a device name with _
+// after it, Untitled for nothing, cut to 100 characters. ext is put after it.
+std::string safeName(const std::string& name);
+fs::path u8(const std::string& s);
+std::string u8s(const fs::path& p);
+
+// ---- files ----------------------------------------------------------------------------------------------------
+
+bool readBytes(const fs::path& p, std::vector<uint8_t>& out);
+// Under a temporary name starting with '.' beside it, then renamed over it: a reader never sees half a file.
+void writeWhole(const fs::path& p, const std::vector<uint8_t>& bytes);
+// Renamed, retrying for up to 2 s while another process holds it; across volumes, copied and then removed.
+void moveRetry(const fs::path& from, const fs::path& to);
+// An exploded patch's files as zip entries, by their paths under it, hidden ones passed over.
+bool folderEntries(const fs::path& dir, std::vector<zip::Entry>& out);
+// What is under a path, file or folder, as one value: paths, sizes and times.
+std::string treeStamp(const fs::path& p);
+std::string sha256Hex(const std::vector<uint8_t>& bytes);
+bool isLink(const fs::directory_entry& e);
+
+// The library's lock between processes (2.2): held by the operating system, so a process that ends lets it go.
+class FileLock {
+public:
+    explicit FileLock(const fs::path& file);
+    ~FileLock();
+    FileLock(const FileLock&) = delete;
+    FileLock& operator=(const FileLock&) = delete;
+private:
+#ifdef _WIN32
+    void* handle_ = nullptr;
+#else
+    int fd_ = -1;
+#endif
+};
+
+// ---- what a look finds ----------------------------------------------------------------------------------------
+
+struct FileInfo {
+    std::string path;      // in the pack, '/' between parts
+    std::string section;   // its folder in the pack, "" at the top
+    enum Kind { Synp, Exploded, Fsvr, Raw } kind = Raw;
+};
+
+struct PackInfo {
+    std::string slug, id, title;
+    int source = -1;
+    enum Kind { Folder, Loose, PackFile, Index, Named } kind = Folder;
+    std::string inSource;          // its folder (or pack file) in the source; "" for the loose patches or a layout pack
+    std::string name;              // its folder's or file's name
+    bool hasManifest = false;
+    Value manifest = Value::object();
+    std::string manifestFile;      // pack.json, collection.json or bank.json; "" for one made from the name
+    bool writable = false;
+    std::string reason;            // why not (3.4)
+    std::vector<std::string> sections;
+    std::vector<FileInfo> files;
+    Value itemsJson = Value::object();   // its items.json
+    bool hasItemsJson = false;
+    std::string stamp;
+    int indexDoc = -1;             // the source's index document describing it
+    std::vector<Value> problems;   // what the walk could not take in it
+};
+
+// A file operation of a write, in the source it is in (8.1). Undone, each becomes another.
+struct Op {
+    std::string op;        // write, history, trash, move, mkdir, rmdir, restore, same
+    int source = -1;
+    std::string path;      // in the source
+    int toSource = -1;     // move: where it went
+    std::string to;        // history, trash, move: where it went, in its source; restore: where it came from
+    std::string content;   // what the file holds after (write, move, restore): a patch's content, else the SHA-256
+    int64_t size = -1;
+    bool copy = false;     // history of an exploded patch: a zip of it, the folder trashed apart
+    bool folder = false;   // the path is a folder (a pack, a section, an exploded patch)
+    // As an answer gives it: the pack and the path in it, and where a move went.
+    std::string pack, inPack, toPack, toInPack;
+};
+
+// A statement of the library's own on the catalog.
+class Stmt {
+public:
+    Stmt(sqlite3* db, const char* sql);
+    ~Stmt();
+    Stmt(const Stmt&) = delete;
+    Stmt& operator=(const Stmt&) = delete;
+    Stmt& text(const std::string& v);
+    Stmt& number(int64_t v);
+    Stmt& null();
+    bool row();                 // the next row; false when done or failed
+    bool run();                 // run to its end; true when it succeeded
+    void reset();
+    int64_t i64(int col) const;
+    std::string str(int col) const;
+    bool isNull(int col) const;
+private:
+    ::sqlite3_stmt* s_ = nullptr;
+    int k_ = 0;
+};
+bool execSql(sqlite3* db, const char* sql, std::string* err = nullptr);
+
+// A file or folder of a pack, in its source.
+struct Place {
+    int source = -1;
+    std::string path;
+    bool operator<(const Place& o) const { return source != o.source ? source < o.source : path < o.path; }
+    bool operator==(const Place& o) const { return source == o.source && path == o.path; }
+};
+
+// Where a key is: a pack, a path in it, and the entry (-1 for the whole file).
+struct Found {
+    std::string slug, path;
+    int entry = -1;
+    int64_t id = 0;
+};
+
+} // namespace lib
+
+struct Library::Core {
+    using Value = json::Value;
+    explicit Core(LibraryConfig c);
+    ~Core();
+
+    LibraryConfig config;
+    std::string registryKey;
+    int opens = 0;
+
+    // ---- the thread
+    struct Job {
+        Value request;
+        std::function<void(Value)> answer;
+    };
+    std::thread thread;
+    std::thread::id threadId;
+    std::mutex m;
+    std::condition_variable cv;
+    std::deque<Job> jobs;
+    bool quit = false;
+    std::mutex listenersLock;
+    std::map<int, std::function<void(const Value&)>> listeners;
+    int nextListener = 0;
+    void run();
+    void serveReads();
+    void post(Job job);
+    void send(const Value& event);
+    Value answer(const Value& request);
+
+    // ---- the catalog and what a look finds (library_look.cpp)
+    sqlite3* db = nullptr;
+    bool ready = false;
+    std::string openError;
+    std::vector<lib::PackInfo> packs;
+    std::map<std::string, size_t> bySlug;
+    std::vector<Value> problems;
+    std::vector<std::vector<Value>> indexDocs;    // each source's index documents, parsed
+    std::vector<std::string> rawExts;
+    bool openCatalog(std::string& err);
+    // { changed, problems }; the packs in again are put in whether their stamps changed or not
+    Value look(bool force, const std::set<std::string>& again = {});
+    void walk(std::vector<lib::PackInfo>& out, std::vector<Value>& walkProblems);
+    void walkFolder(lib::PackInfo& p, const lib::fs::path& dir, const std::string& rel, int depth, std::vector<Value>& walkProblems);
+    void stampOf(lib::PackInfo& p);
+    CatalogPack rowsOf(const lib::PackInfo& p, std::map<std::string, std::string>& claimed, Value& record);
+    void putUserTags();
+    const lib::PackInfo* packOf(const std::string& slug) const;
+    const lib::PackInfo& packAt(const lib::Place& at, std::string& inPack) const;
+    lib::fs::path absolute(int source, const std::string& path) const;
+    std::string inSource(const lib::PackInfo& p, const std::string& path) const;
+    std::vector<lib::Found> find(const std::string& key);
+    lib::Found findOne(const std::string& key);   // not-found, ambiguous
+    lib::Found findItem(const Value& item);        // { pack, path }
+    std::vector<std::pair<int, std::string>> keysAt(const std::string& slug, const std::string& path);
+    bool keyListed(const std::string& key);
+    const Adapter* adapterForFile(const std::string& name, const std::vector<uint8_t>& bytes, Adapter::Sniffed* sniffed) const;
+    const Adapter* adapterForSynth(const std::string& synth) const;
+
+    // ---- the state and the journal (library_writes.cpp)
+    State state;
+    std::string stateStamp;
+    void readState(bool always);
+    void writeState();
+    std::vector<Value> journal;
+    std::string journalStamp;
+    void readJournal(bool always);
+    void writeJournal();
+    int64_t nextJournalId() const;
+    bool undone(int64_t id) const;                // an undo that is not undone itself undid it
+    std::string summaryOf(const Value& entry) const;
+
+    // ---- time and uids
+    size_t randomAt = 0;
+    int64_t nowMs() const;
+    std::string today() const;
+    std::string nowIso() const;
+    std::string newUid();
+
+    // ---- requests (library_reads.cpp, library_writes.cpp)
+    Value reads(const std::string& op, const Value& r, bool& handled);
+    Value writes(const std::string& op, const Value& r, bool& handled);
+    Value rowValue(const CatalogRow& row);
+    void stateQuery(const Value& query, CatalogQuery& q);
+    // A file of a pack: on disk, in a pack file, or through the source's read; an exploded patch zipped, stored.
+    bool fileBytes(const lib::PackInfo& p, const std::string& path, std::vector<uint8_t>& out, bool& folder);
+    std::string fileOnDisk(const lib::PackInfo& p, const std::string& path) const;
+    std::string dirOf(const lib::PackInfo& p) const;
+    std::vector<int> historyOf(int source, const std::string& uid) const;   // the versions held, in order
+
+    struct Tx;
+    const lib::PackInfo& writablePack(const std::string& slug);   // not-found, read-only
+    int sourceIndex(const std::string& id) const;
+    std::string uniqueIn(int source, const std::string& folder, const std::string& name) const;
+    std::vector<lib::Found> targets(const Value& r);              // keys or items, whole files
+    lib::Found target(const Value& r);                            // key or item, a whole file
+    std::vector<uint8_t> ownUid(const std::vector<uint8_t>& bytes, const std::string& slug, const std::string& path);
+    Value doSave(const Value& r, Tx& tx);
+    std::string editOne(const lib::Found& f, const Value* set, const std::vector<std::string>& remove,
+                        const std::vector<std::string>& addTags, const std::vector<std::string>& removeTags,
+                        const std::string& ifContent, Tx& tx);
+    Value doWrite(const std::string& op, const Value& r, Tx& tx);
+    Value undoRedo(bool redo, Tx& tx);
+    Value manage(const std::string& op, const Value& r, Tx& tx);   // library_manage.cpp; null when op is none of its
+};
+
+} // namespace synp
