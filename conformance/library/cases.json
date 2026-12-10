@@ -1,0 +1,451 @@
+{
+  "about": "The library's interface (spec/library.md): each case a tree of files, a config of sources and requests in order, with what each answer and the tree after it must hold. Written by hand from the spec until an implementation is the reference; spec/library.md, section 14, says how a runner reads them.",
+  "cases": [
+    {
+      "name": "packs are found, in order, with why they may not change",
+      "sources": [{ "id": "user", "label": "Mine", "root": "user", "writable": true, "reserved": ["yamaha"] }],
+      "tree": {
+        "user/Loose.syx": { "hex": "F07D00F7" },
+        "user/pads/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Pads" } },
+        "user/factory-set/pack.json": { "json": { "schema": 2, "id": "factory-set", "title": "Factory", "owner": "third-party" } },
+        "user/yamaha/A.syx": { "hex": "F07D01F7" },
+        "user/.synp-trash/1/Old.syx": { "hex": "F07D02F7" }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "packs" },
+          "expect": { "ok": { "packs": [
+            { "slug": "user", "id": "user", "title": "Mine", "writable": true },
+            { "slug": "user/factory-set", "writable": false, "reason": "owner" },
+            { "slug": "user/pads", "writable": true },
+            { "slug": "user/yamaha", "writable": false, "reason": "reserved" }
+          ] } }
+        }
+      ]
+    },
+    {
+      "name": "ignored names are not listed, and a factory pack is read-only",
+      "sources": [{ "id": "user", "root": "user", "writable": true, "ignore": ["Deleted"] }],
+      "tree": {
+        "user/Deleted/Old.syx": { "hex": "F07D00F7" },
+        "user/fac/pack.json": { "json": { "schema": 2, "id": "fac", "title": "Factory", "flags": ["factory"] } },
+        "user/pads/A.syx": { "hex": "F07D01F7" }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "packs" },
+          "expect": { "ok": { "packs": [
+            { "slug": "user/fac", "writable": false, "reason": "factory" },
+            { "slug": "user/pads", "writable": true }
+          ] } }
+        }
+      ]
+    },
+    {
+      "name": "folders whose derived ids clash are both listed",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/My Pads/A.syx": { "hex": "F07D00F7" },
+        "user/my-pads/B.syx": { "hex": "F07D01F7" }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": { "problems": [] } } },
+        {
+          "request": { "op": "packs" },
+          "expect": { "ok": { "packs": [
+            { "slug": "user/my-pads", "title": "My Pads" },
+            { "slug": "user/my-pads-2", "title": "my-pads" }
+          ] } }
+        }
+      ]
+    },
+    {
+      "name": "a raw file nothing describes is one item of kind file, keyed by its bytes",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/Brass.syx": { "hex": "F07D0001F7" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "search", "query": { "pack": "user/pads" } },
+          "expect": { "ok": { "total": 1, "ready": true, "rows": [
+            { "key": "h:03ebfb3f2ac3062b", "pack": "user/pads", "name": "Brass", "kind": "file", "star": false, "rating": 0, "userTags": [] }
+          ] } }
+        }
+      ]
+    },
+    {
+      "name": "a pack of another owner refuses a write, and can be taken over",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/vendor/pack.json": { "json": { "schema": 2, "id": "vendor", "title": "Vendor", "owner": "third-party" } } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "put", "pack": "user/vendor", "files": [{ "path": "X.syx", "bytes": "8H0A9w==" }] },
+          "expect": { "error": { "code": "read-only", "reason": "owner", "pack": "user/vendor" } },
+          "absent": ["user/vendor/X.syx"]
+        },
+        {
+          "request": { "op": "editPack", "pack": "user/vendor", "set": { "owner": "own", "title": "Mine now" } },
+          "expect": { "error": { "code": "read-only", "reason": "owner" } },
+          "treeHash": "start"
+        },
+        {
+          "request": { "op": "editPack", "pack": "user/vendor", "set": { "owner": "own" } },
+          "expect": { "ok": { "change": { "packs": ["user/vendor"] } } },
+          "tree": { "user/vendor/pack.json": { "json": { "schema": 2, "id": "vendor", "title": "Vendor", "owner": "own" } } }
+        },
+        { "request": { "op": "packs" }, "expect": { "ok": { "packs": [{ "slug": "user/vendor", "writable": true }] } } }
+      ]
+    },
+    {
+      "name": "a source that is not writable takes no new pack",
+      "sources": [{ "id": "shipped", "root": "library" }],
+      "tree": { "shipped/pads/A.syx": { "hex": "F07D00F7" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "createPack", "source": "shipped", "id": "new", "manifest": { "title": "New" } },
+          "expect": { "error": { "code": "read-only", "reason": "source" } },
+          "absent": ["shipped/new/pack.json"]
+        }
+      ]
+    },
+    {
+      "name": "a new pack is the user's own, and a reserved name is taken",
+      "sources": [{ "id": "user", "root": "user", "writable": true, "reserved": ["yamaha"] }],
+      "tree": {},
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "createPack", "source": "user", "id": "yamaha", "manifest": { "title": "Y" } },
+          "expect": { "error": { "code": "exists" } },
+          "absent": ["user/yamaha/pack.json"]
+        },
+        {
+          "request": { "op": "createPack", "source": "user", "id": "pads", "manifest": { "title": "Pads" } },
+          "expect": { "ok": { "change": { "packs": ["user/pads"] } } },
+          "tree": { "user/pads/pack.json": { "json": { "schema": 2, "id": "pads", "uid": "01KC50MDG004HMASW9NF6YY093", "title": "Pads", "owner": "own" } } }
+        },
+        {
+          "request": { "op": "packs" },
+          "expect": { "ok": { "packs": [{ "slug": "user/pads", "writable": true }] } }
+        }
+      ]
+    },
+    {
+      "name": "saving the same patch twice writes it once",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Pads" } } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "save", "pack": "user/pads", "meta": { "name": "Glass", "kind": "voice", "synth": "dx7" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+          "expect": { "ok": { "key": "u:01KC50MDG004HMASW9NF6YY093", "pack": "user/pads", "path": "Glass.synp", "written": true,
+            "change": { "files": [{ "do": "write", "pack": "user/pads", "path": "Glass.synp" }], "journal": 1 } } }
+        },
+        {
+          "request": { "op": "get", "key": "u:01KC50MDG004HMASW9NF6YY093", "loads": true },
+          "expect": { "ok": { "pack": "user/pads", "path": "Glass.synp",
+            "meta": { "format": "synp", "version": 1, "uid": "01KC50MDG004HMASW9NF6YY093", "name": "Glass", "kind": "voice", "synth": "dx7", "created": "2025-12-10", "modified": "2025-12-10" },
+            "loads": [{ "type": "sysex", "files": ["patch.syx"], "bytes": "8H0A9w==" }] } }
+        },
+        {
+          "request": { "op": "save", "pack": "user/pads", "replace": "u:01KC50MDG004HMASW9NF6YY093",
+            "meta": { "name": "Glass", "kind": "voice", "synth": "dx7" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+          "expect": { "ok": { "key": "u:01KC50MDG004HMASW9NF6YY093", "path": "Glass.synp", "written": false,
+            "change": { "files": [{ "do": "same", "pack": "user/pads", "path": "Glass.synp" }] } } },
+          "absent": ["user/.synp-history/01KC50MDG004HMASW9NF6YY093/1.synp"]
+        },
+        {
+          "request": { "op": "journal" },
+          "expect": { "ok": { "entries": [{ "id": 1, "op": "save", "undone": false }] } }
+        }
+      ]
+    },
+    {
+      "name": "saving over a patch keeps the old one in its history, and undo puts it back",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/Glass.synp": { "from": "../synp/voice.synp" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "save", "pack": "user/pads", "replace": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            "meta": { "name": "Soft Pad 2", "kind": "voice", "synth": "dx7" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+          "expect": { "ok": { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "path": "Glass.synp", "written": true,
+            "change": { "files": [
+              { "do": "history", "pack": "user/pads", "path": "Glass.synp", "to": ".synp-history/01JF6Y8Q4ZKQ7M0F3V9X2B5C1D/1.synp" },
+              { "do": "write", "pack": "user/pads", "path": "Glass.synp" }
+            ] } } },
+          "tree": { "user/.synp-history/01JF6Y8Q4ZKQ7M0F3V9X2B5C1D/1.synp": { "from": "../synp/voice.synp" } }
+        },
+        {
+          "request": { "op": "history", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D" },
+          "expect": { "ok": { "versions": [{ "n": 1 }] } }
+        },
+        {
+          "request": { "op": "diff", "a": { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "version": 1 }, "b": { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D" } },
+          "expect": { "ok": {} }
+        },
+        { "request": { "op": "undo" }, "expect": { "ok": {} }, "treeHash": "start" },
+        {
+          "request": { "op": "get", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D" },
+          "expect": { "ok": { "meta": { "name": "Soft Pad" } } }
+        }
+      ]
+    },
+    {
+      "name": "a dry run touches nothing; a removal goes to the trash and undo brings it back",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/Glass.synp": { "from": "../synp/voice.synp" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "remove", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D"], "dryRun": true },
+          "expect": { "ok": { "change": { "files": [{ "do": "trash", "pack": "user/pads", "path": "Glass.synp" }] } } },
+          "treeHash": "start"
+        },
+        { "request": { "op": "journal" }, "expect": { "ok": { "entries": [] } } },
+        {
+          "request": { "op": "remove", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D"] },
+          "expect": { "ok": { "change": { "files": [{ "do": "trash", "pack": "user/pads", "path": "Glass.synp", "to": ".synp-trash/1/pads/Glass.synp" }], "journal": 1 } } },
+          "absent": ["user/pads/Glass.synp"],
+          "tree": { "user/.synp-trash/1/pads/Glass.synp": { "from": "../synp/voice.synp" } }
+        },
+        { "request": { "op": "search", "query": { "pack": "user/pads" } }, "expect": { "ok": { "total": 0 } } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} }, "treeHash": "start" },
+        { "request": { "op": "search", "query": { "pack": "user/pads" } }, "expect": { "ok": { "total": 1 } } }
+      ]
+    },
+    {
+      "name": "a second undo undoes the write before; redo undoes the newest undo",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Pads" } } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "save", "pack": "user/pads", "meta": { "name": "Glass", "kind": "voice", "synth": "dx7" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+          "expect": { "ok": { "path": "Glass.synp", "change": { "journal": 1 } } }
+        },
+        {
+          "request": { "op": "save", "pack": "user/pads", "meta": { "name": "Warm", "kind": "voice", "synth": "dx7" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0AAfc=" }] },
+          "expect": { "ok": { "key": "u:01KC50MDG08NKRKAYDXW0J6HB7", "path": "Warm.synp", "change": { "journal": 2 } } }
+        },
+        { "request": { "op": "undo" }, "expect": { "ok": { "change": { "journal": 3 } } }, "absent": ["user/pads/Warm.synp"] },
+        { "request": { "op": "undo" }, "expect": { "ok": { "change": { "journal": 4 } } }, "absent": ["user/pads/Glass.synp", "user/pads/Warm.synp"] },
+        { "request": { "op": "redo" }, "expect": { "ok": {} }, "absent": ["user/pads/Warm.synp"] },
+        {
+          "request": { "op": "search", "query": { "pack": "user/pads" } },
+          "expect": { "ok": { "total": 1, "rows": [{ "key": "u:01KC50MDG004HMASW9NF6YY093", "name": "Glass" }] } }
+        },
+        {
+          "request": { "op": "journal" },
+          "expect": { "ok": { "entries": [
+            { "id": 5 }, { "id": 4, "op": "undo" }, { "id": 3, "op": "undo" }, { "id": 2, "op": "save", "undone": true }, { "id": 1, "op": "save", "undone": false }
+          ] } }
+        }
+      ]
+    },
+    {
+      "name": "a batch is one journal entry, and a batch that fails changes nothing",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/Old.synp": { "from": "../synp/voice.synp" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "batch", "requests": [
+            { "op": "save", "pack": "user/pads", "meta": { "name": "X", "kind": "voice", "synth": "dx7" },
+              "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+            { "op": "remove", "keys": ["u:01KC50MDG08NKRKAYDXW0J6HB7"] }
+          ] },
+          "expect": { "error": { "code": "not-found", "at": 1 } },
+          "treeHash": "start",
+          "absent": ["user/pads/X.synp"]
+        },
+        { "request": { "op": "journal" }, "expect": { "ok": { "entries": [] } } },
+        {
+          "request": { "op": "batch", "requests": [
+            { "op": "save", "pack": "user/pads", "meta": { "name": "New", "kind": "voice", "synth": "dx7" },
+              "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+            { "op": "remove", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D"] }
+          ] },
+          "expect": { "ok": { "results": [{ "path": "New.synp", "written": true }, {}], "change": { "journal": 1 } } },
+          "absent": ["user/pads/Old.synp"]
+        },
+        { "request": { "op": "journal" }, "expect": { "ok": { "entries": [{ "id": 1, "op": "batch" }] } } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} }, "treeHash": "start" }
+      ]
+    },
+    {
+      "name": "an entry alone cannot be removed",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/pads/Bank.syx": { "hex": "F07D00F7" },
+        "user/pads/items.json": { "json": { "Bank.syx#0": { "name": "One", "kind": "voice" } } }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "remove", "keys": ["h:47258023bb0a54ae#0"] }, "expect": { "error": { "code": "bad-request" } }, "treeHash": "start" }
+      ]
+    },
+    {
+      "name": "a key two files share names neither for a write, but takes a star",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/a/X.syx": { "hex": "F07D00F7" },
+        "user/b/Y.syx": { "hex": "F07D00F7" }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "remove", "keys": ["h:47258023bb0a54ae"] },
+          "expect": { "error": { "code": "ambiguous", "items": [{ "pack": "user/a", "path": "X.syx" }, { "pack": "user/b", "path": "Y.syx" }] } },
+          "treeHash": "start"
+        },
+        { "request": { "op": "star", "keys": ["h:47258023bb0a54ae"], "on": true }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "starred": true }, "fold": false }, "expect": { "ok": { "total": 2 } } },
+        {
+          "request": { "op": "remove", "items": [{ "pack": "user/b", "path": "Y.syx" }] },
+          "expect": { "ok": { "change": { "files": [{ "do": "trash", "pack": "user/b", "path": "Y.syx", "to": ".synp-trash/2/b/Y.syx" }] } } },
+          "absent": ["user/b/Y.syx"]
+        }
+      ]
+    },
+    {
+      "name": "a read-only item can be starred, and the star is the user's",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/vendor/pack.json": { "json": { "schema": 2, "id": "vendor", "title": "Vendor", "owner": "third-party" } },
+        "user/vendor/Brass.syx": { "hex": "F07D0001F7" }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "star", "keys": ["h:03ebfb3f2ac3062b"], "on": true },
+          "expect": { "ok": { "change": { "state": [{ "key": "h:03ebfb3f2ac3062b", "member": "star", "from": false, "to": true }] } } },
+          "treeHash": "start",
+          "tree": { "userData/library-state.json": { "json": { "format": "synp-state", "version": 1, "items": { "h:03ebfb3f2ac3062b": { "star": true } } } } }
+        },
+        {
+          "request": { "op": "search", "query": { "starred": true } },
+          "expect": { "ok": { "total": 1, "rows": [{ "key": "h:03ebfb3f2ac3062b", "star": true }] } }
+        },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "starred": true } }, "expect": { "ok": { "total": 0 } } }
+      ]
+    },
+    {
+      "name": "a patch saved with a uid takes its star with it",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/Plain.synp": { "from": "../synp/no-meta.synp" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "star", "keys": ["pack:user/pads:Plain.synp"], "on": true }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "save", "item": { "pack": "user/pads", "path": "Plain.synp" },
+            "meta": { "name": "Plain", "kind": "voice", "synth": "dx7" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+          "expect": { "ok": { "key": "u:01KC50MDG004HMASW9NF6YY093", "path": "Plain.synp", "written": true,
+            "change": { "keys": [{ "from": "pack:user/pads:Plain.synp", "to": "u:01KC50MDG004HMASW9NF6YY093" }] } } },
+          "tree": { "userData/library-state.json": { "json": { "items": { "u:01KC50MDG004HMASW9NF6YY093": { "star": true } } } } }
+        },
+        {
+          "request": { "op": "search", "query": { "starred": true } },
+          "expect": { "ok": { "total": 1, "rows": [{ "key": "u:01KC50MDG004HMASW9NF6YY093" }] } }
+        }
+      ]
+    },
+    {
+      "name": "two files with one uid: the first keeps it",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/pads/A.synp": { "from": "../synp/voice.synp" },
+        "user/pads/B.synp": { "from": "../synp/voice.synp" }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": { "problems": [{ "pack": "user/pads", "path": "B.synp" }] } } },
+        { "request": { "op": "get", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D" }, "expect": { "ok": { "pack": "user/pads", "path": "A.synp" } } },
+        { "request": { "op": "get", "key": "pack:user/pads:B.synp" }, "expect": { "ok": { "path": "B.synp" } } }
+      ]
+    },
+    {
+      "name": "describe lists a raw file's entries from items.json",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/Bank.syx": { "hex": "F07D0001F7" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "describe", "pack": "user/pads", "path": "Bank.syx", "item": { "creators": ["Ann"] },
+            "entries": [{ "name": "One", "kind": "voice", "synth": "dx7" }, { "name": "Two", "kind": "voice", "synth": "dx7" }] },
+          "expect": { "ok": { "change": { "packs": ["user/pads"] } } },
+          "tree": { "user/pads/items.json": { "json": {
+            "Bank.syx": { "creators": ["Ann"] },
+            "Bank.syx#0": { "name": "One", "kind": "voice", "synth": "dx7" },
+            "Bank.syx#1": { "name": "Two", "kind": "voice", "synth": "dx7" }
+          } } }
+        },
+        {
+          "request": { "op": "entries", "key": "h:03ebfb3f2ac3062b" },
+          "expect": { "ok": { "rows": [
+            { "key": "h:03ebfb3f2ac3062b#0", "entry": 0, "name": "One", "kind": "voice", "creators": ["Ann"] },
+            { "key": "h:03ebfb3f2ac3062b#1", "entry": 1, "name": "Two", "kind": "voice", "creators": ["Ann"] }
+          ] } }
+        }
+      ]
+    },
+    {
+      "name": "a move keeps the patch's bytes and its key",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/pads/Glass.synp": { "from": "../synp/voice.synp" },
+        "user/leads/pack.json": { "json": { "schema": 2, "id": "leads", "title": "Leads" } }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "move", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D"], "to": { "pack": "user/leads" } },
+          "expect": { "ok": { "change": { "files": [{ "do": "move", "pack": "user/pads", "path": "Glass.synp", "toPack": "user/leads", "toPath": "Glass.synp" }] } } },
+          "absent": ["user/pads/Glass.synp"],
+          "tree": { "user/leads/Glass.synp": { "from": "../synp/voice.synp" } }
+        },
+        {
+          "request": { "op": "get", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D" },
+          "expect": { "ok": { "pack": "user/leads", "path": "Glass.synp" } }
+        }
+      ]
+    },
+    {
+      "name": "a save that expects other content is refused",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/Glass.synp": { "from": "../synp/voice.synp" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "save", "pack": "user/pads", "replace": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            "ifContent": "0000000000000000000000000000000000000000000000000000000000000000",
+            "meta": { "name": "Other", "kind": "voice", "synth": "dx7" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+          "expect": { "error": { "code": "conflict" } },
+          "treeHash": "start"
+        }
+      ]
+    },
+    {
+      "name": "requests the library does not take",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {},
+      "steps": [
+        { "request": { "op": "fly" }, "expect": { "error": { "code": "unknown-op" } } },
+        { "request": { "id": 3, "op": "star", "on": true }, "expect": { "id": 3, "error": { "code": "bad-request" } } },
+        { "request": { "op": "normalize", "keys": [] }, "expect": { "error": { "code": "unsupported" } } },
+        { "request": { "op": "get", "key": "u:01KC50MDG004HMASW9NF6YY093" }, "expect": { "error": { "code": "not-found" } } }
+      ]
+    }
+  ]
+}
