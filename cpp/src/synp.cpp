@@ -722,12 +722,12 @@ std::vector<std::string> State::hidden(const std::string& key) const {
     return h ? h->stringList() : std::vector<std::string>{};
 }
 
-bool State::move(const std::string& from, const std::string& to) {
+bool State::move(const std::string& from, const std::string& to, bool keep) {
     if (from == to) return false;
     const Value* was = items_.get(from);
     if (!was) return false;
     const Value moving = *was;
-    items_.erase(from);
+    if (!keep) items_.erase(from);
     Value* now = item(to, true);
     for (auto& m : moving.members)
         if (!now->get(m.first)) now->set(m.first, m.second);   // what the new key held already stays
@@ -735,5 +735,19 @@ bool State::move(const std::string& from, const std::string& to) {
 }
 
 bool State::empty() const { return items_.members.empty(); }
+
+const Value* State::member(const std::string& key, const std::string& name) const {
+    const Value* it = items_.get(key);
+    return it ? it->get(name) : nullptr;
+}
+
+void State::setMember(const std::string& key, const std::string& name, const Value* value) {
+    if (!value) {
+        if (Value* it = item(key, false)) it->erase(name);
+        tidy(key);
+        return;
+    }
+    item(key, true)->set(name, *value);
+}
 
 } // namespace synp

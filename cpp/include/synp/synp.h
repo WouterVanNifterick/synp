@@ -152,7 +152,14 @@ public:
     std::vector<std::string> tags(const std::string& key) const;
     void setTags(const std::string& key, const std::vector<std::string>& tags);
     std::vector<std::string> hidden(const std::string& key) const;
-    bool move(const std::string& from, const std::string& to);       // what an item's key held, under another
+    // What an item's key held, carried to another key (spec/library.md, section 4, keys that change): moved, or with
+    // keep copied, as when another item still has the old key (an h: key's other copies). What the new key held
+    // already stays.
+    bool move(const std::string& from, const std::string& to, bool keep = false);
+    // One member of a key's item (star, rating, tags, hidden or another), nullptr when it has none; and set, or with
+    // nullptr taken away. An item left with nothing goes.
+    const json::Value* member(const std::string& key, const std::string& name) const;
+    void setMember(const std::string& key, const std::string& name, const json::Value* value);
     bool empty() const;
     const json::Value& items() const { return items_; }
 private:
