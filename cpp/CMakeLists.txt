@@ -7,7 +7,8 @@
 #                     history, trash and the journal, answered on a thread of its own; needs synp_catalog
 #   synp_cli          the command line, synp(.exe): one request, or `synp serve` (cli/synp.cpp)
 #   synp_conformance  the conformance runner (test/conformance.cpp), and the test "synp" that runs it on the folder
-#                     this cpp/ is in
+#                     this cpp/ is in; synp_library_conformance runs conformance/library in the program
+#                     ("library") and through synp serve ("library-serve")
 #
 # Options, set before add_subdirectory or with -D:
 #   SYNP_CATALOG        build synp_catalog (ON)
@@ -97,4 +98,12 @@ if(SYNP_TESTS)
   endif()
   enable_testing()
   add_test(NAME synp COMMAND synp_conformance "${SYNP_ROOT}")
+  if(SYNP_CATALOG)
+    add_executable(synp_library_conformance test/library_conformance.cpp)
+    target_link_libraries(synp_library_conformance PRIVATE synp_library)
+    synp_flags(synp_library_conformance)
+    add_test(NAME library COMMAND synp_library_conformance "${SYNP_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/library-cases")
+    add_test(NAME library-serve COMMAND synp_library_conformance "${SYNP_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/library-serve-cases"
+             --serve $<TARGET_FILE:synp_cli>)
+  endif()
 endif()
