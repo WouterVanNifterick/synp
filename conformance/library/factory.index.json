@@ -1,0 +1,69 @@
+{
+  "format": "synpack-index",
+  "version": 1,
+  "stamp": "factory-1",
+  "pack": {
+    "schema": 2,
+    "id": "strings",
+    "title": "Strings",
+    "owner": "third-party",
+    "items": 1
+  },
+  "files": [
+    [
+      "Violin.syx",
+      "syx",
+      5,
+      "03ebfb3f2ac3062b91613f90a93be863ea64c579fc4569cafe3f3475ee0ec56b",
+      null
+    ]
+  ],
+  "columns": [
+    "key",
+    "file",
+    "entry",
+    "parent",
+    "section",
+    "name",
+    "kind",
+    "synth",
+    "category",
+    "categoryNative",
+    "creators",
+    "tags",
+    "group",
+    "variant",
+    "primary",
+    "program",
+    "flags",
+    "preview",
+    "generated"
+  ],
+  "items": [
+    [
+      "h:03ebfb3f2ac3062b",
+      0,
+      null,
+      null,
+      "",
+      "Violin",
+      "voice",
+      "dx7",
+      [
+        "Strings"
+      ],
+      null,
+      [
+        "Ann"
+      ],
+      [],
+      null,
+      null,
+      0,
+      null,
+      1,
+      0,
+      []
+    ]
+  ]
+}
