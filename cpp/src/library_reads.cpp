@@ -88,12 +88,26 @@ Value Library::Core::rowValue(const CatalogRow& r) {
     v.set("star", Value::boolean(state.star(r.key)));
     v.set("rating", Value::number(state.rating(r.key)));
     v.set("userTags", Value::strings(state.tags(r.key)));
+    v.set("mark", Value::number(markOf(r.key)));
+    v.set("junk", Value::boolean(junkOf(r.key)));
     return v;
 }
 
-// A request's query as the catalog takes it; the user's state turned into the ids it allows.
-void Library::Core::stateQuery(const Value& query, CatalogQuery& q) {
-    if (query.type == Value::Null) return;
+int Library::Core::markOf(const std::string& key) const {
+    const Value* m = state.member(key, "mark");
+    return m && m->type == Value::Number && m->n >= 1 && m->n <= 7 ? (int)m->n : 0;
+}
+
+bool Library::Core::junkOf(const std::string& key) const {
+    const Value* j = state.member(key, "junk");
+    return j && j->type == Value::Bool && j->b;
+}
+
+// A request's query as the catalog takes it; the user's state turned into the ids it allows, and junk left out
+// unless the query asks for it (section 7). A request with no query has junk left out too.
+void Library::Core::stateQuery(const Value* given, CatalogQuery& q) {
+    static const Value none = Value::object();
+    const Value& query = given && given->type != Value::Null ? *given : none;
     if (query.type != Value::Object) fail("bad-request", "query must be an object");
     q.text = optString(query, "text");
     q.kind = optString(query, "kind");
@@ -107,23 +121,39 @@ void Library::Core::stateQuery(const Value& query, CatalogQuery& q) {
     const bool starred = optBool(query, "starred", false);
     const int64_t rating = optNumber(query, "rating", 0);
     const std::vector<std::string> userTags = optStrings(query, "userTags");
-    if (!starred && rating <= 0 && userTags.empty()) return;
-    std::vector<int64_t> ids;
-    for (auto& m : state.items().members) {
-        const std::string& key = m.first;
-        if (starred && !state.star(key)) continue;
-        if (rating > 0 && state.rating(key) < rating) continue;
-        if (!userTags.empty()) {
-            const std::vector<std::string> has = state.tags(key);
-            bool all = true;
-            for (auto& t : userTags) all &= std::find(has.begin(), has.end(), t) != has.end();
-            if (!all) continue;
+    std::vector<int> marks;
+    if (const Value* list = query.get("marks"); list && list->type != Value::Null) {
+        if (list->type != Value::Array) fail("bad-request", "marks must be an array of colours, 1 to 7");
+        for (auto& m : list->items) {
+            if (m.type != Value::Number || m.n < 1 || m.n > 7 || m.n != (double)(int)m.n) fail("bad-request", "marks must be an array of colours, 1 to 7");
+            marks.push_back((int)m.n);
         }
-        for (auto& f : find(key)) ids.push_back(f.id);
     }
-    std::sort(ids.begin(), ids.end());
-    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
-    q.ids = ids;
+    const std::string junk = optString(query, "junk").empty() ? "hide" : optString(query, "junk");
+    if (junk != "hide" && junk != "show" && junk != "only") fail("bad-request", "junk is hide, show or only");
+    auto idsOf = [&](auto&& keep) {
+        std::vector<int64_t> ids;
+        for (auto& m : state.items().members)
+            if (keep(m.first))
+                for (auto& f : find(m.first)) ids.push_back(f.id);
+        std::sort(ids.begin(), ids.end());
+        ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+        return ids;
+    };
+    if (starred || rating > 0 || !userTags.empty() || !marks.empty() || junk == "only")
+        q.ids = idsOf([&](const std::string& key) {
+            if (starred && !state.star(key)) return false;
+            if (rating > 0 && state.rating(key) < rating) return false;
+            if (!userTags.empty()) {
+                const std::vector<std::string> has = state.tags(key);
+                for (auto& t : userTags)
+                    if (std::find(has.begin(), has.end(), t) == has.end()) return false;
+            }
+            if (!marks.empty() && std::find(marks.begin(), marks.end(), markOf(key)) == marks.end()) return false;
+            if (junk == "only" && !junkOf(key)) return false;
+            return true;
+        });
+    if (junk == "hide") q.notIds = idsOf([&](const std::string& key) { return junkOf(key); });
 }
 
 // ---- a pack's files ------------------------------------------------------------------------------------------------
@@ -234,7 +264,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
 
     if (op == "search") {
         CatalogQuery q;
-        if (const Value* query = r.get("query")) stateQuery(*query, q);
+        stateQuery(r.get("query"), q);
         PageOptions page;
         page.offset = std::max<int64_t>(0, optNumber(r, "offset", 0));
         page.limit = std::min<int64_t>(10000, std::max<int64_t>(0, optNumber(r, "limit", 100)));
@@ -250,13 +280,14 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
     }
     if (op == "facets") {
         CatalogQuery q;
-        if (const Value* query = r.get("query")) stateQuery(*query, q);
+        stateQuery(r.get("query"), q);
         for (auto& name : needStrings(r, "facets")) {
             Facet f;
             if (name == "kind") f = Facet::Kind;
             else if (name == "synth") f = Facet::Synth;
             else if (name == "category") f = Facet::Category;
             else if (name == "pack") f = Facet::Pack;
+            else if (name == "creator") f = Facet::Creator;
             else fail("bad-request", "no facet " + name);
             Value list = Value::array();
             for (auto& c : cat.facetCounts(q, f)) {
@@ -273,7 +304,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
     }
     if (op == "tags") {
         CatalogQuery q;
-        if (const Value* query = r.get("query")) stateQuery(*query, q);
+        stateQuery(r.get("query"), q);
         Value list = Value::array();
         for (auto& t : cat.tagCounts(q, (int)optNumber(r, "limit", 200))) {
             Value v = Value::object();

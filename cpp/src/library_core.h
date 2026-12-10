@@ -249,7 +249,9 @@ struct Library::Core {
     Value reads(const std::string& op, const Value& r, bool& handled);
     Value writes(const std::string& op, const Value& r, bool& handled);
     Value rowValue(const CatalogRow& row);
-    void stateQuery(const Value& query, CatalogQuery& q);
+    void stateQuery(const Value* query, CatalogQuery& q);   // null or absent: no conditions but junk left out
+    int markOf(const std::string& key) const;                // the user's colour mark, 0 for none
+    bool junkOf(const std::string& key) const;
     // A file of a pack: on disk, in a pack file, or through the source's read; an exploded patch zipped, stored.
     bool fileBytes(const lib::PackInfo& p, const std::string& path, std::vector<uint8_t>& out, bool& folder);
     std::string fileOnDisk(const lib::PackInfo& p, const std::string& path) const;

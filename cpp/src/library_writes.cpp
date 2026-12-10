@@ -800,13 +800,18 @@ Value Library::Core::doWrite(const std::string& op, const Value& r, Tx& tx) {
         return ok;
     }
 
-    if (op == "star" || op == "rate" || op == "tag" || op == "hide") {
+    if (op == "star" || op == "rate" || op == "tag" || op == "hide" || op == "mark" || op == "junk") {
         const std::vector<std::string> keys = needStrings(r, "keys");
         for (auto& key : keys) {
-            if (op == "star") {
+            if (op == "star" || op == "junk") {
                 const Value* on = r.get("on");
                 if (!on || on->type != Value::Bool) fail("bad-request", "needs on, true or false");
-                tx.setState(key, "star", Value::boolean(on->b));
+                tx.setState(key, op, Value::boolean(on->b));
+            } else if (op == "mark") {
+                const Value* color = r.get("color");
+                if (!color || color->type != Value::Number || color->n < 0 || color->n > 7 || color->n != (double)(int)color->n)
+                    fail("bad-request", "needs color, 1 to 7, or 0 to clear it");
+                tx.setState(key, "mark", Value::number(color->n));
             } else if (op == "rate") {
                 const int64_t rating = optNumber(r, "rating", -1);
                 if (rating < 0 || rating > 5) fail("bad-request", "needs rating, 0 to 5");
@@ -935,7 +940,7 @@ Value Library::Core::undoRedo(bool redo, Tx& tx) {
 Value Library::Core::writes(const std::string& op, const Value& r, bool& handled) {
     static const char* const kWrites[] = {"save", "put", "describe", "editPatch", "createPack", "editPack", "renamePack", "removePack",
                                           "copyPack", "createSection", "renameSection", "removeSection", "move", "copy", "duplicate",
-                                          "remove", "restore", "emptyTrash", "refresh", "batch", "star", "rate", "tag", "hide", "undo",
+                                          "remove", "restore", "emptyTrash", "refresh", "batch", "star", "rate", "tag", "hide", "mark", "junk", "undo",
                                           "redo", "bulk", "rename", "validate", "dedupe", "import", "export"};
     handled = false;
     for (const char* w : kWrites) handled |= op == w;

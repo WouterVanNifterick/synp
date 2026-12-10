@@ -23,7 +23,8 @@ inline bool sameValue(const Value& a, const Value& b) { return json::stringify(a
 // What the user's state holds for a member when it holds nothing.
 inline Value stateDefault(const std::string& member) {
     if (member == "star") return Value::boolean(false);
-    if (member == "rating") return Value::number(0);
+    if (member == "rating" || member == "mark") return Value::number(0);
+    if (member == "junk") return Value::boolean(false);
     if (member == "tags" || member == "hidden") return Value::array();
     return Value();
 }

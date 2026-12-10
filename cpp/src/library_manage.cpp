@@ -82,7 +82,7 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
         std::vector<Found> out;
         if (const Value* q = r.get("query"); allowQuery && q && q->type != Value::Null && !r.get("keys")) {
             CatalogQuery query;
-            stateQuery(*q, query);
+            stateQuery(q, query);
             for (auto& row : cat.rowsOf(cat.hitsOf(query, false))) out.push_back({row.pack, row.file, (int)row.entry, row.id});
             if (!cat.error().empty()) fail("io", "the catalog: " + cat.error());
             return out;
