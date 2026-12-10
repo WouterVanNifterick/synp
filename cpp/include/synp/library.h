@@ -91,6 +91,7 @@ struct LibrarySource {
     std::string prefix;
     std::vector<std::vector<uint8_t>> index;   // index.json documents describing its packs
     std::vector<std::string> files;         // with no path: its files' names, read through read
+    // A file of it that is not on disk: one files names, by that name; one of an index's pack, by the index's path.
     std::function<bool(const std::string& name, std::vector<uint8_t>& out)> read;
 };
 
@@ -108,8 +109,8 @@ struct LibraryConfig {
     int64_t testNow = 0;
     std::vector<uint8_t> testRandom;
 
-    // The command line's JSON config. Its relative paths (userData, a source's path and index) are read from base,
-    // the config file's folder.
+    // The command line's JSON config. Its relative paths (userData, a source's path, index and read folder) are read
+    // from base, the config file's folder. A source's read is a folder there, its files read by their names in it.
     static bool fromJson(const json::Value& v, const std::string& base, LibraryConfig& out, std::string& err);
 };
 

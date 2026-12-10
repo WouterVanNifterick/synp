@@ -271,6 +271,22 @@ bool LibraryConfig::fromJson(const json::Value& v, const std::string& base, Libr
                 src.prefix = p->s;
             }
             if (const Value* files = s.get("files")) src.files = files->stringList();
+            if (const Value* r = s.get("read"); r && r->type != Value::Null) {
+                // A folder the source's files are read from by their names; a name that would leave it is not read.
+                if (r->type != Value::String || r->s.empty()) {
+                    err = "a source's read must be a folder";
+                    return false;
+                }
+                std::error_code ec;
+                const fs::path folder = fs::absolute(u8(pathOf(r->s)), ec).lexically_normal();
+                src.read = [folder](const std::string& name, std::vector<uint8_t>& bytes) {
+                    const fs::path rel = u8(name);
+                    if (name.empty() || rel.has_root_name() || rel.has_root_directory()) return false;
+                    for (const fs::path& part : rel)
+                        if (part == "..") return false;
+                    return readBytes(folder / rel, bytes);
+                };
+            }
             if (const Value* index = s.get("index"))
                 for (auto& file : index->stringList()) {
                     std::vector<uint8_t> bytes;
