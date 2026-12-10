@@ -1,0 +1,79 @@
+{
+  "about": "uids, and h: keys (format.md, section 2)",
+  "cases": [
+    {
+      "name": "uid-epoch",
+      "uid": {
+        "now": 0,
+        "random": "00000000000000000000"
+      },
+      "expect": "00000000000000000000000000"
+    },
+    {
+      "name": "uid-ones",
+      "uid": {
+        "now": 1,
+        "random": "ffffffffffffffffffff"
+      },
+      "expect": "0000000001ZZZZZZZZZZZZZZZZ"
+    },
+    {
+      "name": "uid-2026",
+      "uid": {
+        "now": 1797465600123,
+        "random": "0123456789abcdef0123"
+      },
+      "expect": "01MA0MRW3V04HMASW9NF6YY093"
+    },
+    {
+      "name": "uid-max-time",
+      "uid": {
+        "now": 281474976710655,
+        "random": "a5a5a5a5a5a5a5a5a5a5"
+      },
+      "expect": "7ZZZZZZZZZMPJTB9D5MPJTB9D5"
+    },
+    {
+      "name": "is-uid",
+      "isUid": {
+        "value": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1D"
+      },
+      "expect": true
+    },
+    {
+      "name": "is-uid-lower",
+      "isUid": {
+        "value": "01jf6y8q4zkq7m0f3v9x2b5c1d"
+      },
+      "expect": false
+    },
+    {
+      "name": "is-uid-short",
+      "isUid": {
+        "value": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1"
+      },
+      "expect": false
+    },
+    {
+      "name": "is-uid-letter-u",
+      "isUid": {
+        "value": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1U"
+      },
+      "expect": false
+    },
+    {
+      "name": "hash-empty",
+      "hash": {
+        "hex": ""
+      },
+      "expect": "h:e3b0c44298fc1c14"
+    },
+    {
+      "name": "hash-sysex",
+      "hash": {
+        "hex": "f07d0102030405f7"
+      },
+      "expect": "h:93b64e413faf61d3"
+    }
+  ]
+}

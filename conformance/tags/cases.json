@@ -1,0 +1,95 @@
+{
+  "about": "Tags split at the first colon (format.md, section 5)",
+  "cases": [
+    {
+      "name": "tag-0",
+      "input": "stab",
+      "expect": {
+        "key": "",
+        "value": "stab",
+        "tag": "stab"
+      }
+    },
+    {
+      "name": "tag-1",
+      "input": "character:Warm",
+      "expect": {
+        "key": "character",
+        "value": "Warm",
+        "tag": "character:Warm"
+      }
+    },
+    {
+      "name": "tag-2",
+      "input": "Character:Warm",
+      "expect": {
+        "key": "character",
+        "value": "Warm",
+        "tag": "character:Warm"
+      }
+    },
+    {
+      "name": "tag-3",
+      "input": " era : 1992 ",
+      "expect": {
+        "key": "era",
+        "value": "1992",
+        "tag": "era:1992"
+      }
+    },
+    {
+      "name": "tag-4",
+      "input": ":leading",
+      "expect": {
+        "key": "",
+        "value": ":leading",
+        "tag": ":leading"
+      }
+    },
+    {
+      "name": "tag-5",
+      "input": "trailing:",
+      "expect": {
+        "key": "trailing",
+        "value": "",
+        "tag": "trailing:"
+      }
+    },
+    {
+      "name": "tag-6",
+      "input": "a:b:c",
+      "expect": {
+        "key": "a",
+        "value": "b:c",
+        "tag": "a:b:c"
+      }
+    },
+    {
+      "name": "tag-7",
+      "input": "instrument:Synth Lead|Analog",
+      "expect": {
+        "key": "instrument",
+        "value": "Synth Lead|Analog",
+        "tag": "instrument:Synth Lead|Analog"
+      }
+    },
+    {
+      "name": "tag-8",
+      "input": "",
+      "expect": {
+        "key": "",
+        "value": "",
+        "tag": ""
+      }
+    },
+    {
+      "name": "tag-9",
+      "input": "  spaced word  ",
+      "expect": {
+        "key": "",
+        "value": "spaced word",
+        "tag": "spaced word"
+      }
+    }
+  ]
+}
