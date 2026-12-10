@@ -8,6 +8,7 @@
 - SQLite 3.53.4 in `cpp/third_party/sqlite`, so a build needs no network.
 - Library interface, draft revision 3: colour marks and junk, `step` through a list, `similar`, the `creator` facet;
   4 cases more. The suggested tag key `feature:`. [spec/browse.md](spec/browse.md): how a browser behaves.
+- `@synp/core`: a typed client of the library (`library.ts`), over HTTP or `synp serve` (`nodeServe.ts`).
 
 ## Revision 2, 2026-12-10
 
