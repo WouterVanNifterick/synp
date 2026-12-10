@@ -317,7 +317,9 @@ The `creator` facet counts each creator of an item (`items.creators`, a line eac
 counts the others.
 
 Each row is catalog.md's, with the user's `star` (false when not), `rating` (0 when none), `userTags` (`[]` when
-none), `mark` (0 when none) and `junk` (false when not) always present.
+none), `mark` (0 when none) and `junk` (false when not) always present. A row's `key` is never empty: an entry that
+keeps no key of its own (catalog.md, section 1) is given its patch's key followed by `#<entry>`, the key a request
+names it by.
 
 ### 7.1 Stepping
 
