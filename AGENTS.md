@@ -14,6 +14,7 @@ C++ in `cpp/` and TypeScript in `ts/`. `spec/` says what is right; `conformance/
 | `spec/format.md` | Patches, packs, `meta.json`, tags, keys. Normative |
 | `spec/catalog.md` | The catalog's tables and queries. Normative |
 | `spec/library.md` | The library interface: JSON requests for finding, searching, saving, undo. A draft |
+| `spec/browse.md` | How a browser behaves: the patch bar, quick and full forms, views, marks. A draft |
 | `sql/` | `schema.sql` and `catalog.sql`, run as is by both implementations |
 | `conformance/<area>/cases.json` | Inputs and the answers every implementation must give |
 | `ts/src/` | TypeScript; `index.ts` exports everything. The reference implementation |

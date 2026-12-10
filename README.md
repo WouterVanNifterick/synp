@@ -94,7 +94,7 @@ No runtime dependencies. In a web page, give it sqlite-wasm instead of `node:sql
 
 | Folder | |
 | --- | --- |
-| [spec/](spec) | The format, the catalog, and the library interface (a draft) |
+| [spec/](spec) | The format, the catalog, the library interface and how a browser behaves (drafts) |
 | [sql/](sql) | The catalog's SQL, run as is by both implementations |
 | [cpp/](cpp) | The C++17 implementation, with SQLite |
 | [ts/](ts) | The TypeScript implementation, `@synp/core` |
@@ -104,7 +104,8 @@ No runtime dependencies. In a web page, give it sqlite-wasm instead of `node:sql
 
 The format and the catalog are at revision 2, and both implementations pass every test case. The library interface
 ([spec/library.md](spec/library.md)), which finds packs, keeps the catalog current and handles stars, saves, history and
-undo, is a draft being built in C++.
+undo, is a draft with a C++ implementation and a `synp` command line. [spec/browse.md](spec/browse.md) says how a
+browser built on it behaves.
 
 synp is used by FS1x and [FSVR](https://github.com/WouterVanNifterick/FSVR).
 

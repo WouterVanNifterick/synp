@@ -1,0 +1,96 @@
+# synp browser, version 1 (draft)
+
+How a browser of synp patches behaves, so that a user finds the same things in every app that uses synp. It says what
+a browser does, not how it looks: each app draws its own. Everything it shows comes from the library
+([library.md](library.md)). "SHOULD" and "MAY" are used as in RFC 2119.
+
+It follows a survey of about thirty plug-in preset browsers (2026-12): what made a patch quick to find, and what got in
+the way.
+
+## 1. The patch bar
+
+The bar that shows the loaded patch.
+
+- **The name** is the largest text. Below or beside it, smaller: where the patch is from (pack or bank) and its place
+  ("12 of 40", from `step` with `by: 0`).
+- **◀ ▶** sit side by side, to the right of the name, each at least 32 px square at 100 % scale. They are not stacked
+  ▲▼, and not one on each side of the name: a hand steps both ways without moving.
+- **What they step through** is the view the patch was picked from: the browser's search, filters and folder at that
+  moment (`step`, library.md 7.1). A patch that was not picked from a view, or one `step` answers `not-in-view` for,
+  steps through its pack or bank. At an end the button is disabled; stepping does not wrap.
+- **Clicking the name** opens the quick browser (2).
+
+## 2. Two forms
+
+- **Quick.** Opens at once under the name, with the search focused, as tall as the window allows. Typing filters the
+  list; ↑↓ move; Enter loads and closes; Esc or a click outside closes. An expand button opens the full form with the
+  same search.
+- **Full.** The whole window, or a large part of it: folders and views (3), the list (4) and the info panel (5).
+- **Both remember.** Reopened, a form shows the same search, folder, cursor and scroll.
+
+## 3. Folders and views
+
+- **Folders** are the library as it is: sources, their packs, a pack's sections; a bank file and its entries. A pack or
+  bank is one clear thing, with its title, cover or accent colour (format.md 7.1), creators and count. Choosing it
+  shows its banner above the list.
+- **Views** are virtual folders, each a query: Starred, each colour mark (6), and by category, character, feature,
+  creator and synth, each value with its count (`facets`, `tags`); Junk last.
+- **One click.** A folder or a view is a condition of the query; the search narrows within it. There are no nested
+  popup menus: one click shows a folder's contents in the list.
+
+## 4. The list
+
+- **It fills its space.** No empty space beside a list that scrolls, and no fixed number of rows. Rows are dense,
+  about 20 px.
+- **A row** shows the star, the colour mark, the name (the largest), the category, and smaller and muted, the pack or
+  bank and the program number.
+- **Variants** fold into their group's row (`fold`), with their count; opening the row shows them.
+- **Live.** The list follows each key typed; there is no search button.
+
+## 5. Info
+
+For the patch under the cursor (`get`):
+
+- the name, and where it is: source › pack › section;
+- creators;
+- the description, with how to play it;
+- category, the creator's tags, and apart from them the generated `character:` and `feature:` tags (format.md,
+  section 5);
+- controller mappings, where the patch has them;
+- the preview (`preview.ogg`, played with Space) and the image;
+- created and modified.
+
+## 6. Marking
+
+All three are the user's (`library-state.json`): they work on read-only packs too, and `undo` takes them back.
+
+- **One star** (`star`). An app MAY also show `rating`.
+- **Colour marks** (`mark`), to group patches the user's own way: 1 red, 2 orange, 3 yellow, 4 green, 5 cyan, 6 blue,
+  7 purple, drawn as a dot. Each colour is a view.
+- **Junk** (`junk`): hidden everywhere until the user turns on "Show junk", where junk rows are drawn faded. Nothing
+  is deleted.
+
+## 7. Search and filters
+
+- **The search box** takes the catalog's text (catalog.md 3.1): words, `#category`, `@synth`, `key:value`.
+- **Filters** for category, character (Bright, Dark, Slow, Fast …) and feature (mono, poly, fseq, formant …), with the
+  counts of `facets` and `tags`. A filter with no items left is dimmed, not hidden, so the row of filters does not move.
+- **Similar.** Any patch offers "Similar", which shows `similar`'s rows (library.md 7.2) as a view.
+
+## 8. Keys
+
+| Key | Does |
+| --- | --- |
+| ↑ ↓ | move the cursor; with audition on, the patch under it plays |
+| Enter | load |
+| Space | play the preview |
+| Esc | clear the search, then close |
+
+An app gives ◀ and ▶ keys of its own choosing, which work outside text fields.
+
+## 9. What a browser does not do
+
+- Reach a patch through nested popup menus.
+- Leave empty space beside a list that scrolls.
+- Put ◀ and ▶ far apart, or make them small.
+- Make the user press a button to search.
