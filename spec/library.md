@@ -7,8 +7,10 @@ these through one interface of JSON requests and answers, and knows nothing of h
 
 The files it reads and writes are those of [format.md](format.md). "MUST", "SHOULD" and "MAY" are used as in RFC 2119.
 
-This is a draft: no implementation has it yet. It becomes version 1 when the C++ implementation passes
-`conformance/library/`. Revision 2 of the draft took in FSVR's review of the first (47 points, 2026-12-10).
+This is a draft. Revision 2 took in FSVR's review of the first (47 points, 2026-12-10), and the C++ implementation
+passes its cases. Revision 3 adds what a browser needs ([browse.md](browse.md)): colour marks and junk (8.4), stepping
+through a list (7.1), similar items (7.2) and the `creator` facet. It becomes version 1 when the C++ implementation
+passes all of `conformance/library/` and two apps use it.
 
 ## 1. What an app gives and what it gets
 
@@ -266,6 +268,7 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 | `unknown-op` | an `op` this library does not know |
 | `unsupported` | an op this version names but this library does not do yet |
 | `not-found` | a key, a pack, a path or a version that is not there; `key`, `pack` or `path` names it |
+| `not-in-view` | `step` from a key that is not among its query's results; `key` names it |
 | `ambiguous` | a key that names several files where one is needed; `items` lists them |
 | `read-only` | a write to a pack that may not change; `reason` is one of 3.4's, `pack` names it |
 | `exists` | a pack id, a section or a path that is taken, where the request asked not to make it unique |
@@ -282,7 +285,7 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 | `op` | Members | `ok` |
 | --- | --- | --- |
 | `search` | `query`, `offset`, `limit` (at most 10,000), `fold` (default true) | `total`, `rows`, `ready` |
-| `facets` | `query`, `facets` (any of `kind`, `synth`, `category`, `pack`) | a member for each facet asked, an array of `{ value, count }` |
+| `facets` | `query`, `facets` (any of `kind`, `synth`, `category`, `pack`, `creator`) | a member for each facet asked, an array of `{ value, count }` |
 | `tags` | `query`, `limit` (default 200) | `tags`: `{ source, key, value, count }` |
 | `packs` | | `packs`: `{ slug, id, source, root, title, items, writable, reason, stamp, dir }` |
 | `pack` | `pack` | `pack`: the manifest as read, its `sections` (paths, the empty ones too), its counts, `writable`, `reason`, `dir` |
@@ -291,20 +294,54 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 | `get` | `key`, or `keys` (several); `file` (bool), `loads` (bool) | for one key, as below; for `keys`, `items`, one for each key in the order given, a key not found as `{ "key", "error" }` |
 | `history` | `key` | `versions`: `{ n, modified, size, content }`, newest first (8.3) |
 | `diff` | `a`, `b`: each `{ key, version }` (`version` optional) | `meta`: `{ member, a, b }` for each member that differs; `entries`: `{ name, a, b }` with `size` and `sha256` each; `params` when an adapter gives them (11.1) |
+| `step` | `query`, `fold` (default true), `key`, `by` (default 1) | `key`, `row`, `place`, `total` (7.1) |
+| `similar` | `key`, `query` (optional), `fold` (default true), `limit` (default 50) | `rows`, most alike first, each with its `score` (7.2) |
 
 `get` gives, for a key: `row`, `pack`, `path`, `entry`, `file`; `meta` for a `.synp`; with `loads`, each load's `type`,
 `files` and `bytes` (format.md, 3.1); with `file`, the patch file's `bytes` (an exploded patch zipped, stored).
 
-A `query` is catalog.md's (section 3), with three members more, which the library turns into `keys`:
+A `query` is catalog.md's (section 3), with members more, which the library turns into conditions on keys:
 
 | Member | |
 | --- | --- |
 | `starred` | only the items the user starred |
 | `rating` | only the items the user rated this many stars or more |
 | `userTags` | the user's tags each item must have |
+| `marks` | only the items the user marked with one of these colours (8.4) |
+| `junk` | `hide` (the default): no item the user marked as junk; `show`: those too; `only`: only those |
 
-Each row is catalog.md's, with the user's `star` (false when not), `rating` (0 when none) and `userTags` (`[]` when
-none) always present.
+Every query takes `junk` as `hide` unless it says otherwise, in `search`, `facets`, `tags`, `step` and `similar` alike:
+junk is not listed until the user asks for it.
+
+The `creator` facet counts each creator of an item (`items.creators`, a line each) as written, as catalog.md 3.4
+counts the others.
+
+Each row is catalog.md's, with the user's `star` (false when not), `rating` (0 when none), `userTags` (`[]` when
+none), `mark` (0 when none) and `junk` (false when not) always present.
+
+### 7.1 Stepping
+
+`step` is what a browser's previous and next buttons do: it moves through the rows of a query, in the order `search`
+gives them (catalog.md 3.3), so a client need not hold the whole list.
+
+- The answer's `key` is that of the row `by` places after `key` (before it, when `by` is negative), with that `row`.
+  Past either end, `key`, `row` and `place` are null: stepping stops at the ends.
+- `place` is the answer's row's place among the results, from 0, and `total` their number. `by: 0` answers the place
+  of `key` itself, which a browser shows ("12 of 40") and uses to tell whether it can step.
+- A `key` that is not among the results, such as a variant folded into its group's row, is refused with
+  `not-in-view`. A browser then steps through the patch's pack or bank instead (`query: { "pack": … }`).
+
+### 7.2 Similar
+
+`similar` lists the items most like one, by what is known of how each sounds and what it uses:
+
+- **The score** of an item is twice the number of `character:` and `feature:` tags it shares with `key`'s item (format.md,
+  section 5; of the creator's and the generated tags, not the user's; values compared with case ignored), plus 1 when
+  their first categories are the same, plus 1 when their synths are the same.
+- **Listed** are the items that meet `query` and share at least one such tag; `key`'s item and the other items of its
+  group are left out. The rows are folded as `search` folds them (a group's row takes its best score), by score, most
+  first, then in `search`'s order; the first `limit` of them.
+- A later version also weighs `meta.analysis.descriptors`, where both items have them.
 
 ## 8. Writes
 
@@ -399,6 +436,8 @@ The newest versions are kept, as many as the config's `history`; an older one is
 | `rate` | `keys`, `rating` (0 to 5; 0 clears it) | |
 | `tag` | `keys`, `add`, `remove` | the user's own tags |
 | `hide` | `keys`, `tags`, `on` | creator tags the user does not want to see |
+| `mark` | `keys`, `color` (1 to 7; 0 clears it) | a colour mark, the user's way to group items (spec/browse.md names the colours) |
+| `junk` | `keys`, `on` | items the user does not want listed: a soft delete, which removes no file |
 
 These change `library-state.json` (format.md, section 8), never a pack, and are journal entries like the writes. A key
 no item has is taken as given: the state outlives packs.
