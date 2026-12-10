@@ -65,6 +65,15 @@ std::string packStamp(const CatalogPack& p);
 // The catalog's tables made in an empty database, the packs put in at places 1, 2, 3 ... in their order. False, with
 // err saying why (a pack too big for its ids, an error from SQLite).
 bool buildCatalog(sqlite3* db, const CatalogData& data, std::string& err);
+// A catalog kept current a pack at a time (spec/library.md, section 5): its tables made in an empty database, with
+// builder in its meta; a pack's rows put in at a place, or taken out by slug. Rows put in and taken out run inside
+// the caller's transaction (BEGIN with PRAGMA defer_foreign_keys = ON, then COMMIT), so that a caller reads a pack's
+// stamp and chooses its place in the transaction that puts it in. False, with err saying why.
+bool catalogTables(sqlite3* db, const std::string& builder, std::string& err);
+bool catalogPutRows(sqlite3* db, const CatalogPack& pack, int64_t place, std::string& err);
+bool catalogRemoveRows(sqlite3* db, const std::string& slug, std::string& err);
+int64_t catalogPackSpan();   // 2^24: a pack's rows have the ids from place × this
+
 // The stamp the catalog at path was made with; "" when there is none, it cannot be read, or its schema is another.
 std::string catalogStampAt(const std::string& path);
 // Makes the catalog in a file beside path, which then takes its place, so a reader never sees half of one. False,

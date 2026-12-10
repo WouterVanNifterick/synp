@@ -161,8 +161,8 @@ struct Builder {
     bool ok() const { return pack.ok() && file.ok() && item.ok() && tag.ok() && words.ok(); }
 };
 
-// One pack put in at its place, its rows at the ids from place × 2^24 (spec/catalog.md, Putting a pack in).
-bool putPack(sqlite3* db, Builder& put, const Pack& p, int64_t place, std::string& err) {
+// One pack's rows at the ids from place × 2^24 (spec/catalog.md, Putting a pack in), inside the caller's transaction.
+bool putRows(sqlite3* db, Builder& put, const Pack& p, int64_t place, std::string& err) {
     if (place < 1 || place > kMostId / kPackSpan || (int64_t)p.files.size() >= kPackSpan || (int64_t)p.items.size() >= kPackSpan) {
         err = "the pack " + p.slug + " does not fit the catalog's ids";
         return false;
@@ -170,12 +170,8 @@ bool putPack(sqlite3* db, Builder& put, const Pack& p, int64_t place, std::strin
     const int64_t first = place * kPackSpan;
     std::vector<int> head, variants;
     headsOf(p.items, head, variants);
-    // A variant may come before the head it names: the references hold once the pack is in.
-    if (!exec(db, "BEGIN; PRAGMA defer_foreign_keys = ON;", err)) return false;
     auto failed = [&] {
         err = sqlite3_errmsg(db);
-        std::string ignored;
-        exec(db, "ROLLBACK", ignored);
         return false;
     };
     if (!put.pack.number(place).text(p.slug).textOrNull(p.uid).text(p.root).text(p.path).text(p.title).textOrNull(p.vendor)
@@ -212,20 +208,33 @@ bool putPack(sqlite3* db, Builder& put, const Pack& p, int64_t place, std::strin
             }
     }
     if (!put.words.number(first).number(first + kPackSpan).run()) return failed();
-    return exec(db, "COMMIT", err) || failed();
+    return true;
+}
+
+// One pack put in at its place, in a transaction of its own.
+bool putPack(sqlite3* db, Builder& put, const Pack& p, int64_t place, std::string& err) {
+    // A variant may come before the head it names: the references hold once the pack is in.
+    if (!exec(db, "BEGIN; PRAGMA defer_foreign_keys = ON;", err)) return false;
+    if (putRows(db, put, p, place, err) && exec(db, "COMMIT", err)) return true;
+    std::string ignored;
+    exec(db, "ROLLBACK", ignored);
+    return false;
+}
+
+bool makeTables(sqlite3* db, const std::string& builder, const std::string& stamp, std::string& err) {
+    if (!exec(db, sql::kSchema, err)) return false;
+    Statement meta(db, catalogStatements().at("meta_put"));
+    if (!meta.text("schema").text(std::to_string(kCatalogSchema)).run() || !meta.text("builder").text(builder).run() ||
+        (!stamp.empty() && !meta.text("stamp").text(stamp).run())) {
+        err = sqlite3_errmsg(db);
+        return false;
+    }
+    return true;
 }
 
 bool buildIn(sqlite3* db, const CatalogData& data, std::string& err) {
     if (!exec(db, "PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; PRAGMA foreign_keys = ON;", err)) return false;
-    if (!exec(db, sql::kSchema, err)) return false;
-    {
-        Statement meta(db, catalogStatements().at("meta_put"));
-        if (!meta.text("schema").text(std::to_string(kCatalogSchema)).run() || !meta.text("builder").text(data.builder).run() ||
-            (!data.stamp.empty() && !meta.text("stamp").text(data.stamp).run())) {
-            err = sqlite3_errmsg(db);
-            return false;
-        }
-    }
+    if (!makeTables(db, data.builder, data.stamp, err)) return false;
     {
         Builder put(db);
         if (!put.ok()) {
@@ -251,6 +260,43 @@ const std::map<std::string, std::string>& catalogStatements() {
 const char* catalogSchemaSql() { return sql::kSchema; }
 
 bool buildCatalog(sqlite3* db, const CatalogData& data, std::string& err) { return buildIn(db, data, err); }
+
+bool catalogTables(sqlite3* db, const std::string& builder, std::string& err) { return makeTables(db, builder, "", err); }
+
+bool catalogPutRows(sqlite3* db, const CatalogPack& pack, int64_t place, std::string& err) {
+    Builder put(db);
+    if (!put.ok()) {
+        err = sqlite3_errmsg(db);
+        return false;
+    }
+    return putRows(db, put, pack, place, err);
+}
+
+bool catalogRemoveRows(sqlite3* db, const std::string& slug, std::string& err) {
+    Statement id(db, catalogStatements().at("pack_id"));
+    if (!id.ok()) {
+        err = sqlite3_errmsg(db);
+        return false;
+    }
+    const std::string place = id.text(slug).first();
+    if (place.empty()) return true;
+    const int64_t first = std::stoll(place) * kPackSpan, past = first + kPackSpan;
+    for (const char* name : {"remove_words", "remove_tags", "remove_links", "remove_items", "remove_files"}) {
+        Statement s(db, catalogStatements().at(name));
+        if (!s.ok() || !s.number(first).number(past).run()) {
+            err = sqlite3_errmsg(db);
+            return false;
+        }
+    }
+    Statement pack(db, catalogStatements().at("remove_pack"));
+    if (!pack.ok() || !pack.number(std::stoll(place)).run()) {
+        err = sqlite3_errmsg(db);
+        return false;
+    }
+    return true;
+}
+
+int64_t catalogPackSpan() { return kPackSpan; }
 
 std::string packStamp(const Pack& p) {
     std::string s = p.title + "\n";
