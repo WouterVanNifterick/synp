@@ -1,0 +1,261 @@
+{
+  "about": "JSON as JavaScript reads and writes it: a writer of meta.json and of the catalog's json column must match",
+  "cases": [
+    {
+      "name": "zero",
+      "input": "0",
+      "expect": {
+        "compact": "0",
+        "pretty": "0"
+      }
+    },
+    {
+      "name": "minus-zero",
+      "input": "-0",
+      "expect": {
+        "compact": "0",
+        "pretty": "0"
+      }
+    },
+    {
+      "name": "integer",
+      "input": "100",
+      "expect": {
+        "compact": "100",
+        "pretty": "100"
+      }
+    },
+    {
+      "name": "fraction",
+      "input": "1.5",
+      "expect": {
+        "compact": "1.5",
+        "pretty": "1.5"
+      }
+    },
+    {
+      "name": "tenth",
+      "input": "0.1",
+      "expect": {
+        "compact": "0.1",
+        "pretty": "0.1"
+      }
+    },
+    {
+      "name": "big-exponent",
+      "input": "1e21",
+      "expect": {
+        "compact": "1e+21",
+        "pretty": "1e+21"
+      }
+    },
+    {
+      "name": "just-below-exponent",
+      "input": "999999999999999900000",
+      "expect": {
+        "compact": "999999999999999900000",
+        "pretty": "999999999999999900000"
+      }
+    },
+    {
+      "name": "small",
+      "input": "1e-7",
+      "expect": {
+        "compact": "1e-7",
+        "pretty": "1e-7"
+      }
+    },
+    {
+      "name": "just-above-small",
+      "input": "0.000001",
+      "expect": {
+        "compact": "0.000001",
+        "pretty": "0.000001"
+      }
+    },
+    {
+      "name": "long-integer",
+      "input": "123456789012345678901234567890",
+      "expect": {
+        "compact": "1.2345678901234568e+29",
+        "pretty": "1.2345678901234568e+29"
+      }
+    },
+    {
+      "name": "smallest",
+      "input": "5e-324",
+      "expect": {
+        "compact": "5e-324",
+        "pretty": "5e-324"
+      }
+    },
+    {
+      "name": "largest",
+      "input": "1.7976931348623157e308",
+      "expect": {
+        "compact": "1.7976931348623157e+308",
+        "pretty": "1.7976931348623157e+308"
+      }
+    },
+    {
+      "name": "negative-small",
+      "input": "-2.25e-10",
+      "expect": {
+        "compact": "-2.25e-10",
+        "pretty": "-2.25e-10"
+      }
+    },
+    {
+      "name": "int-max-safe",
+      "input": "9007199254740993",
+      "expect": {
+        "compact": "9007199254740992",
+        "pretty": "9007199254740992"
+      }
+    },
+    {
+      "name": "true",
+      "input": "true",
+      "expect": {
+        "compact": "true",
+        "pretty": "true"
+      }
+    },
+    {
+      "name": "false",
+      "input": "false",
+      "expect": {
+        "compact": "false",
+        "pretty": "false"
+      }
+    },
+    {
+      "name": "null",
+      "input": "null",
+      "expect": {
+        "compact": "null",
+        "pretty": "null"
+      }
+    },
+    {
+      "name": "plain-string",
+      "input": "\"Soft Pad\"",
+      "expect": {
+        "compact": "\"Soft Pad\"",
+        "pretty": "\"Soft Pad\""
+      }
+    },
+    {
+      "name": "escapes",
+      "input": "\"quote \\\" backslash \\\\ slash \\/ tab \\t nl \\n cr \\r bs \\b ff \\f\"",
+      "expect": {
+        "compact": "\"quote \\\" backslash \\\\ slash / tab \\t nl \\n cr \\r bs \\b ff \\f\"",
+        "pretty": "\"quote \\\" backslash \\\\ slash / tab \\t nl \\n cr \\r bs \\b ff \\f\""
+      }
+    },
+    {
+      "name": "controls",
+      "input": "\"\\u0000\\u0001\\u001f\\u007f\"",
+      "expect": {
+        "compact": "\"\\u0000\\u0001\\u001f\"",
+        "pretty": "\"\\u0000\\u0001\\u001f\""
+      }
+    },
+    {
+      "name": "line-separators",
+      "input": "\"a\\u2028b\\u2029c\"",
+      "expect": {
+        "compact": "\"a b c\"",
+        "pretty": "\"a b c\""
+      }
+    },
+    {
+      "name": "lone-surrogate",
+      "input": "\"\\ud800 and \\udfff\"",
+      "expect": {
+        "compact": "\"\\ud800 and \\udfff\"",
+        "pretty": "\"\\ud800 and \\udfff\""
+      }
+    },
+    {
+      "name": "astral",
+      "input": "\"\\ud83d\\ude00 \\u00e9\"",
+      "expect": {
+        "compact": "\"😀 é\"",
+        "pretty": "\"😀 é\""
+      }
+    },
+    {
+      "name": "raw-utf8",
+      "input": "\"Café Ω 😀\"",
+      "expect": {
+        "compact": "\"Café Ω 😀\"",
+        "pretty": "\"Café Ω 😀\""
+      }
+    },
+    {
+      "name": "empty-array",
+      "input": "[]",
+      "expect": {
+        "compact": "[]",
+        "pretty": "[]"
+      }
+    },
+    {
+      "name": "empty-object",
+      "input": "{}",
+      "expect": {
+        "compact": "{}",
+        "pretty": "{}"
+      }
+    },
+    {
+      "name": "empties-nested",
+      "input": "[[],{},[[]],{\"a\":{}}]",
+      "expect": {
+        "compact": "[[],{},[[]],{\"a\":{}}]",
+        "pretty": "[\n  [],\n  {},\n  [\n    []\n  ],\n  {\n    \"a\": {}\n  }\n]"
+      }
+    },
+    {
+      "name": "member-order",
+      "input": "{\"b\":1,\"a\":2,\"c\":[3,{\"z\":0,\"y\":1}]}",
+      "expect": {
+        "compact": "{\"b\":1,\"a\":2,\"c\":[3,{\"z\":0,\"y\":1}]}",
+        "pretty": "{\n  \"b\": 1,\n  \"a\": 2,\n  \"c\": [\n    3,\n    {\n      \"z\": 0,\n      \"y\": 1\n    }\n  ]\n}"
+      }
+    },
+    {
+      "name": "duplicate-member",
+      "input": "{\"a\":1,\"b\":2,\"a\":3}",
+      "expect": {
+        "compact": "{\"a\":3,\"b\":2}",
+        "pretty": "{\n  \"a\": 3,\n  \"b\": 2\n}"
+      }
+    },
+    {
+      "name": "integer-keys",
+      "input": "{\"name\":\"x\",\"2\":\"b\",\"1\":\"a\",\"10\":\"c\",\"01\":\"d\",\"-1\":\"e\",\"4294967295\":\"f\",\"4294967294\":\"g\"}",
+      "expect": {
+        "compact": "{\"1\":\"a\",\"2\":\"b\",\"10\":\"c\",\"4294967294\":\"g\",\"name\":\"x\",\"01\":\"d\",\"-1\":\"e\",\"4294967295\":\"f\"}",
+        "pretty": "{\n  \"1\": \"a\",\n  \"2\": \"b\",\n  \"10\": \"c\",\n  \"4294967294\": \"g\",\n  \"name\": \"x\",\n  \"01\": \"d\",\n  \"-1\": \"e\",\n  \"4294967295\": \"f\"\n}"
+      }
+    },
+    {
+      "name": "proto-member",
+      "input": "{\"__proto__\":{\"x\":1},\"constructor\":\"c\",\"toString\":[\"t\"]}",
+      "expect": {
+        "compact": "{\"__proto__\":{\"x\":1},\"constructor\":\"c\",\"toString\":[\"t\"]}",
+        "pretty": "{\n  \"__proto__\": {\n    \"x\": 1\n  },\n  \"constructor\": \"c\",\n  \"toString\": [\n    \"t\"\n  ]\n}"
+      }
+    },
+    {
+      "name": "deep",
+      "input": "{\"tags\":[\"stab\",\"character:Bright\"],\"payload\":[{\"file\":\"patch.syx\",\"type\":\"sysex\",\"holds\":[\"voice\"]}],\"n\":-0.5}",
+      "expect": {
+        "compact": "{\"tags\":[\"stab\",\"character:Bright\"],\"payload\":[{\"file\":\"patch.syx\",\"type\":\"sysex\",\"holds\":[\"voice\"]}],\"n\":-0.5}",
+        "pretty": "{\n  \"tags\": [\n    \"stab\",\n    \"character:Bright\"\n  ],\n  \"payload\": [\n    {\n      \"file\": \"patch.syx\",\n      \"type\": \"sysex\",\n      \"holds\": [\n        \"voice\"\n      ]\n    }\n  ],\n  \"n\": -0.5\n}"
+      }
+    }
+  ]
+}
