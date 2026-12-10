@@ -439,6 +439,7 @@ Where whereOf(Catalog& catalog, const CatalogQuery& query, const Facet* without)
         else add("i.id IN (SELECT item FROM tags WHERE key = ? AND value = ? COLLATE NOCASE AND source = ?)", {t[1], t[2], t[0]});
     }
     if (query.keys) add("i.id IN (SELECT value FROM json_each(?))", {idList(catalog.idsOfKeys(*query.keys))});
+    if (query.ids) add("i.id IN (SELECT value FROM json_each(?))", {idList(*query.ids)});
     return w;
 }
 

@@ -29,6 +29,8 @@ struct CatalogQuery {
     std::vector<std::string> tags;                   // tags each row must have, as written, of any source
     bool entries = false;                            // entries inside patches too, not only patches
     std::optional<std::vector<std::string>> keys;    // only these keys (the starred ones); none for any
+    // Only these items, by id: a library's own choice, such as every copy of a starred h: key, where keys gives one.
+    std::optional<std::vector<int64_t>> ids;
 };
 
 // What the text says, sorted into words and conditions. A tag is [source, key, value], source creator, user or any.
