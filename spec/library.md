@@ -491,7 +491,7 @@ optional; an op that needs a call no adapter gives is refused with `no-adapter`.
 | --- | --- | --- |
 | `extensions` | | the raw extensions it reads (added to `raw`) |
 | `sniff` | a file's name and bytes | whether it reads it, and its `kind` and `synth` |
-| `contents` | a raw file's bytes, or a patch's payload | its items: for each, `name`, `kind`, `synth`, `category`, `categoryNative`, `program`, and the bytes its `h:` key hashes |
+| `contents` | a raw file's bytes, or a patch's payload | its items: for each, `name`, `kind`, `synth`, `category`, `categoryNative`, `program`, the generated tags it reads from the data (format.md, section 5: `feature:fseq`), and the bytes its `h:` key hashes |
 | `split` | a patch's SysEx | the files of format.md 3.1 (`data/performance.syx`, `data/voice-1.syx` …), with `holds` |
 | `apply` | a patch's payloads; `name`, `category` | the payloads with the name and category written in them, and the `name` and `category` as written (a name cut to the instrument's length, a category it has) |
 | `params` | a payload | `{ path, label, value, display }` for each parameter, for `diff` |

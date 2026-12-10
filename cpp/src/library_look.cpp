@@ -111,6 +111,7 @@ void fromAdapter(CatalogItem& r, const Adapter::Item& it) {
     r.category = it.category;
     r.categoryNative = it.categoryNative;
     r.program = it.program;
+    r.generated = it.generated;
 }
 
 // The rows of an index.json (format.md 7.4) as a catalog pack's files and items.

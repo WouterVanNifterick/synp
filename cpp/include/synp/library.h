@@ -46,6 +46,7 @@ public:
         std::vector<std::string> category;
         std::string categoryNative;
         int program = -1;
+        std::vector<std::string> generated;   // generated tags read from its data (format.md, section 5): feature:fseq
         std::vector<uint8_t> bytes;   // what its h: key hashes
     };
     // The items of a raw file, or of a patch's SysEx.
