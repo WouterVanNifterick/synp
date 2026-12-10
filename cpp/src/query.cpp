@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstring>
 #include <map>
+#include <set>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -428,7 +429,8 @@ Where whereOf(Catalog& catalog, const CatalogQuery& query, const Facet* without)
     if (!skip(Facet::Pack))
         for (const std::string& pack : with(parsed.packs, query.pack)) add("i.pack = (SELECT id FROM packs WHERE slug = ?)", {pack});
     if (!query.root.empty()) add("i.pack IN (SELECT id FROM packs WHERE root = ?)", {query.root});
-    for (const std::string& creator : parsed.creators) add("lower(coalesce(i.creators, '')) LIKE '%' || lower(?) || '%'", {creator});
+    if (!skip(Facet::Creator))
+        for (const std::string& creator : parsed.creators) add("lower(coalesce(i.creators, '')) LIKE '%' || lower(?) || '%'", {creator});
     std::vector<std::vector<std::string>> tags = parsed.tags;
     for (const std::string& tag : query.tags) {
         auto [key, value] = splitTag(tag);
@@ -440,6 +442,7 @@ Where whereOf(Catalog& catalog, const CatalogQuery& query, const Facet* without)
     }
     if (query.keys) add("i.id IN (SELECT value FROM json_each(?))", {idList(catalog.idsOfKeys(*query.keys))});
     if (query.ids) add("i.id IN (SELECT value FROM json_each(?))", {idList(*query.ids)});
+    if (query.notIds && !query.notIds->empty()) add("i.id NOT IN (SELECT value FROM json_each(?))", {idList(*query.notIds)});
     return w;
 }
 
@@ -524,6 +527,21 @@ std::vector<CatalogRow> Catalog::entriesOf(const std::string& key) {
 std::vector<FacetCount> Catalog::facetCounts(const CatalogQuery& query, Facet facet) {
     error_.clear();
     const Where w = whereOf(*this, query, &facet);
+    if (facet == Facet::Creator) {
+        // Each creator of an item once, as written; most first, then by value.
+        std::map<std::string, int64_t> counts;
+        Rows r(db_, w.with() + "SELECT i.creators FROM items i " + w.where(), w.all(), error_);
+        while (r.next()) {
+            std::set<std::string> mine;
+            for (const std::string& c : linesOf(r.text(0)))
+                if (!c.empty()) mine.insert(c);
+            for (const std::string& c : mine) ++counts[c];
+        }
+        std::vector<FacetCount> out;
+        for (auto& [value, n] : counts) out.push_back({value, n});
+        std::stable_sort(out.begin(), out.end(), [](const FacetCount& a, const FacetCount& b) { return a.count > b.count; });
+        return out;
+    }
     std::string counted;
     if (facet == Facet::Pack) {
         counted = "SELECT p.slug AS value, c.n FROM (SELECT i.pack, count(*) AS n FROM items i " + w.where() +

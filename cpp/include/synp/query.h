@@ -31,6 +31,8 @@ struct CatalogQuery {
     std::optional<std::vector<std::string>> keys;    // only these keys (the starred ones); none for any
     // Only these items, by id: a library's own choice, such as every copy of a starred h: key, where keys gives one.
     std::optional<std::vector<int64_t>> ids;
+    // None of these items, by id: those a library leaves out, such as the user's junk.
+    std::optional<std::vector<int64_t>> notIds;
 };
 
 // What the text says, sorted into words and conditions. A tag is [source, key, value], source creator, user or any.
@@ -40,7 +42,8 @@ struct ParsedText {
 };
 ParsedText parseText(const std::string& text);
 
-enum class Facet { Kind, Synth, Category, Pack };
+// Creator counts each creator of an item, a line of items.creators each (spec/library.md, section 7).
+enum class Facet { Kind, Synth, Category, Pack, Creator };
 
 // A row as a list shows it: an item, with its pack's and its file's columns (sql/catalog.sql, "rows").
 struct CatalogRow {
