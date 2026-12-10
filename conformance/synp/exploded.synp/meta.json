@@ -1,0 +1,24 @@
+{
+  "format": "synp",
+  "version": 1,
+  "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1E",
+  "name": "Split",
+  "kind": "performance",
+  "synth": "fs1r",
+  "payload": [
+    {
+      "file": "data/performance.syx",
+      "type": "sysex",
+      "holds": [
+        "performance"
+      ]
+    },
+    {
+      "file": "data/voice-1.syx",
+      "type": "sysex",
+      "holds": [
+        "voice"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1137 @@
+{
+  "about": ".synp patches and FSVR's older files read, and written back (format.md, section 3). The binary files are made once from each case's recipe",
+  "cases": [
+    {
+      "name": "voice",
+      "file": "voice.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+        "name": "Soft Pad",
+        "kind": "voice",
+        "synth": "dx7",
+        "category": [
+          "SynPad"
+        ],
+        "creators": [
+          "Ann Example"
+        ],
+        "tags": [
+          "soft",
+          "character:Warm"
+        ],
+        "payload": [
+          {
+            "file": "patch.syx",
+            "type": "sysex",
+            "holds": [
+              "voice"
+            ]
+          }
+        ]
+      },
+      "entries": [
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+          "name": "Soft Pad",
+          "kind": "voice",
+          "synth": "dx7",
+          "category": [
+            "SynPad"
+          ],
+          "creators": [
+            "Ann Example"
+          ],
+          "tags": [
+            "soft",
+            "character:Warm"
+          ],
+          "payload": [
+            {
+              "file": "patch.syx",
+              "type": "sysex",
+              "holds": [
+                "voice"
+              ]
+            }
+          ]
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "patch.syx",
+            "size": 64,
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 657,
+            "sha256": "a0093c13e22dc4a97c3f88a644b12391c86e56683291f5ace60498269efdd6e2"
+          },
+          "content": "f152fcef13bea7e569d9fb24bea94434940299742eefec4d8e3bc28b18693fdd"
+        }
+      }
+    },
+    {
+      "name": "unknown-entries",
+      "file": "unknown-entries.synp",
+      "metaText": "{\"zebra\":{\"a\":1},\"name\":\"Pad\",\"format\":\"synp\",\"version\":1,\"tags\":[\"soft\"],\"kind\":\"voice\"}",
+      "entries": [
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7"
+        },
+        {
+          "name": "params.json",
+          "text": "{}"
+        },
+        {
+          "name": "zz/notes.txt",
+          "text": "kept"
+        },
+        {
+          "name": "preview.png",
+          "hex": "89504e470d0a1a0a"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "zebra": {
+            "a": 1
+          },
+          "name": "Pad",
+          "format": "synp",
+          "version": 1,
+          "tags": [
+            "soft"
+          ],
+          "kind": "voice"
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "params.json",
+            "size": 2,
+            "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+          },
+          {
+            "name": "patch.syx",
+            "size": 64,
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+          },
+          {
+            "name": "preview.png",
+            "size": 8,
+            "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6"
+          },
+          {
+            "name": "zz/notes.txt",
+            "size": 4,
+            "sha256": "79f076abdd19a752db7267bfff2f9022161d120dea919fdaca2ffdfc24ca8c96"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 716,
+            "sha256": "a1e7ff22bc10bf25cce9a02a09611e53c2a80be52e45b2e58c1741ea2d593e45"
+          },
+          "content": "6403c9a7a17b537d33c4e4043941ff88b3e18119a986b59e1e52db30e40786e3"
+        }
+      }
+    },
+    {
+      "name": "deflated",
+      "file": "deflated.synp",
+      "deflate": true,
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+        "name": "Soft Pad",
+        "kind": "voice",
+        "synth": "dx7",
+        "category": [
+          "SynPad"
+        ],
+        "creators": [
+          "Ann Example"
+        ],
+        "tags": [
+          "soft",
+          "character:Warm"
+        ],
+        "payload": [
+          {
+            "file": "patch.syx",
+            "type": "sysex",
+            "holds": [
+              "voice"
+            ]
+          }
+        ]
+      },
+      "entries": [
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7"
+        },
+        {
+          "name": "notes.txt",
+          "text": "meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta meta "
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+          "name": "Soft Pad",
+          "kind": "voice",
+          "synth": "dx7",
+          "category": [
+            "SynPad"
+          ],
+          "creators": [
+            "Ann Example"
+          ],
+          "tags": [
+            "soft",
+            "character:Warm"
+          ],
+          "payload": [
+            {
+              "file": "patch.syx",
+              "type": "sysex",
+              "holds": [
+                "voice"
+              ]
+            }
+          ]
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "notes.txt",
+            "size": 1000,
+            "sha256": "86258d76a1483799a2ee3feb43c347201d0bd751638c8e8d537b024f18692899"
+          },
+          {
+            "name": "patch.syx",
+            "size": 64,
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 1751,
+            "sha256": "24bb1bf9b661aebd2664cdfe377679a9d81980073cd981b9c747346e82683269"
+          },
+          "content": "e1e245ffe636058e8a8a3d73adb0c658a18ec1189479bddc0650468893465c09"
+        }
+      }
+    },
+    {
+      "name": "fsvr-2",
+      "file": "fsvr-2.fsvr",
+      "metaText": "{\"fsvr\":2,\"kind\":\"performance\",\"name\":\"Solid Bass\",\"category\":\"Bass\",\"author\":\"Someone\",\"tags\":[\"DX7\"]}",
+      "entries": [
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7f07d0100070e151c232a31383f464d545b626970777e050c131a21282f363d444bf7"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "kind": "performance",
+          "name": "Solid Bass",
+          "tags": [
+            "DX7"
+          ],
+          "format": "synp",
+          "version": 0,
+          "creators": [
+            "Someone"
+          ],
+          "categoryNative": "Bass"
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "patch.syx",
+            "size": 98,
+            "sha256": "fbe4cc17e18474f4a07b6e638f5cbaf1b6184166ebdbbfba7ef536a59bebb722"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 486,
+            "sha256": "a3650dcf215d740f711d30470dc11c55850c225219d4037631bb8659fb3a9bb3"
+          },
+          "content": "002b0c5839819721349809e03ac97460af6307abe839acb1f74a0089c4c90c3f"
+        }
+      }
+    },
+    {
+      "name": "fsvr-1",
+      "file": "fsvr-1.fsvr",
+      "raw": {
+        "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<fsvr version=\"1\" type=\"voice\">\n  <name>Glass &amp; Steel</name>\n  <category>Pd</category>\n  <sysex encoding=\"base64\">8H0AAQIDBAX3</sysex>\n</fsvr>\n"
+      },
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 0,
+          "name": "Glass & Steel",
+          "kind": "voice",
+          "categoryNative": "Pd"
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "patch.syx",
+            "size": 9,
+            "sha256": "1500f023efaa37812a26887e96641ee1b9f86ecedd3ae8076acc2d187db2f3a6"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 330,
+            "sha256": "1b554d7f3d5759c96ba055439fa8113810f26f964b1339dc6bd5e7b3db3d7af0"
+          },
+          "content": "22547ac84d64bb0f540bb76bc67d82d2c16a81325483ac6ad84951263ef2dfec"
+        }
+      }
+    },
+    {
+      "name": "no-meta",
+      "file": "no-meta.synp",
+      "entries": [
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 0,
+          "name": ""
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "patch.syx",
+            "size": 64,
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 327,
+            "sha256": "0249039e78eb363b9f0d18d1c398f57635badf810d69c594c3924c59a8161cc2"
+          },
+          "content": "b7c20c32468c37c6758085cf0f88ef5527aefec70394a65ca28ba78d99a79a94"
+        }
+      }
+    },
+    {
+      "name": "fs1x-and-sysex",
+      "file": "fs1x-and-sysex.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "name": "Both"
+      },
+      "entries": [
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7"
+        },
+        {
+          "name": "fs1x.json",
+          "text": "{\"version\":6}"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "Both"
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "fs1x.json",
+            "size": 13,
+            "sha256": "1e1901b2658bbbb3512c4e8867974632a030c38adb83ab4b5e3b0b39e6705ac2"
+          },
+          {
+            "name": "patch.syx",
+            "size": 64,
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+          }
+        ],
+        "loads": [
+          {
+            "type": "fs1x",
+            "files": [
+              "fs1x.json"
+            ]
+          },
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 438,
+            "sha256": "d78743315c754586a8c528d01cd14a02bedf9ef604661a26a34453005a0a3117"
+          },
+          "content": "854173d246f91f9964259774f7921c2467bf481ad56fddc455cd305cdcae13ee"
+        }
+      }
+    },
+    {
+      "name": "data-split",
+      "file": "data-split.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "name": "Split"
+      },
+      "entries": [
+        {
+          "name": "data/voice-1.syx",
+          "hex": "f07d0100070e151c232a31383f464d545b626970777e050c131a21282f363d444bf7"
+        },
+        {
+          "name": "data/performance.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7"
+        },
+        {
+          "name": "data/readme.txt",
+          "text": "not a payload"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "Split"
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "data/performance.syx",
+            "size": 64,
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+          },
+          {
+            "name": "data/readme.txt",
+            "size": 13,
+            "sha256": "f728b345e93b866273df30a22cbbfec5cdbc4173f969c1e61172e14056ee828e"
+          },
+          {
+            "name": "data/voice-1.syx",
+            "size": 34,
+            "sha256": "0254c64d64d9266658981bd544d7ad6f8e9df4bc67e2a31889cbaad4f6e09b96"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "data/performance.syx",
+              "data/voice-1.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 615,
+            "sha256": "55dbb8ab7b24b5105e49a07ba49bc73f24f317511590e1059c9d4d145796057e"
+          },
+          "content": "155eea9dcdfe77355a7e759da760ee6891a51251561bc72f53f3e4bb12076c95"
+        }
+      }
+    },
+    {
+      "name": "payload-listed",
+      "file": "payload-listed.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "name": "Listed",
+        "payload": [
+          {
+            "file": "missing.syx",
+            "type": "sysex"
+          },
+          {
+            "file": "data/voice-1.syx",
+            "type": "sysex",
+            "holds": [
+              "voice"
+            ]
+          },
+          {
+            "file": "fs1x.json",
+            "type": "fs1x"
+          }
+        ]
+      },
+      "entries": [
+        {
+          "name": "data/voice-1.syx",
+          "hex": "f07d0100070e151c232a31383f464d545b626970777e050c131a21282f363d444bf7"
+        },
+        {
+          "name": "fs1x.json",
+          "text": "{}"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "Listed",
+          "payload": [
+            {
+              "file": "missing.syx",
+              "type": "sysex"
+            },
+            {
+              "file": "data/voice-1.syx",
+              "type": "sysex",
+              "holds": [
+                "voice"
+              ]
+            },
+            {
+              "file": "fs1x.json",
+              "type": "fs1x"
+            }
+          ]
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "data/voice-1.syx",
+            "size": 34,
+            "sha256": "0254c64d64d9266658981bd544d7ad6f8e9df4bc67e2a31889cbaad4f6e09b96"
+          },
+          {
+            "name": "fs1x.json",
+            "size": 2,
+            "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "data/voice-1.syx"
+            ]
+          },
+          {
+            "type": "fs1x",
+            "files": [
+              "fs1x.json"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 668,
+            "sha256": "830a89e12d83001fc56d4c59469041aac58a6e068388bc1ec515235c8b011cad"
+          },
+          "content": "4c2c9305ef38d80fa13b2fec4e16630f1148835a487acd75397b7d544f7abc66"
+        }
+      }
+    },
+    {
+      "name": "payload-none-present",
+      "file": "payload-none-present.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "name": "Fallback",
+        "payload": [
+          {
+            "file": "missing.syx",
+            "type": "sysex"
+          }
+        ]
+      },
+      "entries": [
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "Fallback",
+          "payload": [
+            {
+              "file": "missing.syx",
+              "type": "sysex"
+            }
+          ]
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "patch.syx",
+            "size": 64,
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 418,
+            "sha256": "66ebf2c80b16f359c0de5eef5b6b4b4023b339aa50b391688607c126d1d103d3"
+          },
+          "content": "7e4aa3df6c7ba9db4fc685034f723b17c3fb1892aacec32162ae7f4f62dba935"
+        }
+      }
+    },
+    {
+      "name": "newer-version",
+      "file": "newer-version.synp",
+      "metaText": "{\"format\":\"synp\",\"version\":2,\"name\":\"Next\",\"future\":[1]}",
+      "entries": [
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 2,
+          "name": "Next",
+          "future": [
+            1
+          ]
+        },
+        "problems": 1,
+        "entries": [
+          {
+            "name": "patch.syx",
+            "size": 64,
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 356,
+            "sha256": "6e94d5cffed4d9c1fb37144bf25821d8de9cd0a9df0405489ac3b0c2c711935e"
+          },
+          "content": "d045bb63b3e8437dae527a356cd84220e0d973bf5c450c8d642c431ee2689e65"
+        }
+      }
+    },
+    {
+      "name": "not-a-patch",
+      "file": "not-a-patch.synp",
+      "entries": [
+        {
+          "name": "readme.txt",
+          "text": "no meta, no sysex"
+        }
+      ],
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "not-synp-meta",
+      "file": "not-synp-meta.synp",
+      "metaText": "{\"format\":\"other\",\"version\":1}",
+      "entries": [
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3bf7"
+        }
+      ],
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "whole-and-split",
+      "file": "whole-and-split.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1E",
+        "name": "Split",
+        "kind": "performance",
+        "synth": "fs1r",
+        "payload": [
+          {
+            "file": "data/performance.syx",
+            "type": "sysex",
+            "holds": [
+              "performance"
+            ]
+          },
+          {
+            "file": "data/voice-1.syx",
+            "type": "sysex",
+            "holds": [
+              "voice"
+            ]
+          }
+        ]
+      },
+      "entries": [
+        {
+          "name": "data/performance.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0ff7"
+        },
+        {
+          "name": "data/voice-1.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0ff7"
+        },
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0ff7f07d00000102030405060708090a0b0c0d0e0ff7"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1E",
+          "name": "Split",
+          "kind": "performance",
+          "synth": "fs1r",
+          "payload": [
+            {
+              "file": "data/performance.syx",
+              "type": "sysex",
+              "holds": [
+                "performance"
+              ]
+            },
+            {
+              "file": "data/voice-1.syx",
+              "type": "sysex",
+              "holds": [
+                "voice"
+              ]
+            }
+          ]
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "data/performance.syx",
+            "size": 20,
+            "sha256": "81eed3f311aa3dfe10d388a5d2dd0187f579c7e75d2e7f9c2e5865ed114842eb"
+          },
+          {
+            "name": "data/voice-1.syx",
+            "size": 20,
+            "sha256": "81eed3f311aa3dfe10d388a5d2dd0187f579c7e75d2e7f9c2e5865ed114842eb"
+          },
+          {
+            "name": "patch.syx",
+            "size": 40,
+            "sha256": "63351c0cfb6db1a592399401f7d50aa0bc3a8d9428db1c2f8086357d9e2d3cb0"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 906,
+            "sha256": "4fec752b7a84f859758dfaa17dcdcc1d47ad85ab9652abde063251d74489d439"
+          },
+          "content": "9e8701a7ff8a1c36da91bd090d1c3ec8f69ca7de91362637de82fc1089d79ba8"
+        }
+      }
+    },
+    {
+      "name": "loads-by-type",
+      "file": "loads-by-type.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1E",
+        "name": "Split",
+        "kind": "performance",
+        "synth": "fs1r",
+        "payload": [
+          {
+            "file": "data/voice-1.syx",
+            "type": "sysex"
+          },
+          {
+            "file": "fs1x.json",
+            "type": "fs1x"
+          },
+          {
+            "file": "data/performance.syx",
+            "type": "sysex"
+          }
+        ]
+      },
+      "entries": [
+        {
+          "name": "data/performance.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0ff7"
+        },
+        {
+          "name": "data/voice-1.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0ff7"
+        },
+        {
+          "name": "fs1x.json",
+          "text": "{\"name\":\"Split\"}\n"
+        }
+      ],
+      "deflate": true,
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1E",
+          "name": "Split",
+          "kind": "performance",
+          "synth": "fs1r",
+          "payload": [
+            {
+              "file": "data/voice-1.syx",
+              "type": "sysex"
+            },
+            {
+              "file": "fs1x.json",
+              "type": "fs1x"
+            },
+            {
+              "file": "data/performance.syx",
+              "type": "sysex"
+            }
+          ]
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "data/performance.syx",
+            "size": 20,
+            "sha256": "81eed3f311aa3dfe10d388a5d2dd0187f579c7e75d2e7f9c2e5865ed114842eb"
+          },
+          {
+            "name": "data/voice-1.syx",
+            "size": 20,
+            "sha256": "81eed3f311aa3dfe10d388a5d2dd0187f579c7e75d2e7f9c2e5865ed114842eb"
+          },
+          {
+            "name": "fs1x.json",
+            "size": 17,
+            "sha256": "b8df59836f62e41cac7855b65bab23c38ca8a03728fd5a73c070ecb9182fa4de"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "data/voice-1.syx",
+              "data/performance.syx"
+            ]
+          },
+          {
+            "type": "fs1x",
+            "files": [
+              "fs1x.json"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 854,
+            "sha256": "fd4cfe3b4e885e389278f75926b44cbfd2ba851cbceca9efce5d3be00d4a6d8a"
+          },
+          "content": "3ecf6a60fdc1db1d0db171c881a3f8a22a84f5cf55de5f8f72c0696a7faa85d5"
+        }
+      }
+    },
+    {
+      "name": "analysis",
+      "file": "analysis.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1E",
+        "name": "Split",
+        "kind": "voice",
+        "synth": "fs1r",
+        "payload": [
+          {
+            "file": "patch.syx",
+            "type": "sysex"
+          }
+        ],
+        "analysis": {
+          "version": 1,
+          "renderer": "fs1x 2026-12",
+          "descriptors": {
+            "attack": 0.012,
+            "centroid": 2400
+          },
+          "tags": [
+            "character:Bright",
+            7
+          ]
+        }
+      },
+      "entries": [
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0ff7"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1E",
+          "name": "Split",
+          "kind": "voice",
+          "synth": "fs1r",
+          "payload": [
+            {
+              "file": "patch.syx",
+              "type": "sysex"
+            }
+          ],
+          "analysis": {
+            "version": 1,
+            "renderer": "fs1x 2026-12",
+            "descriptors": {
+              "attack": 0.012,
+              "centroid": 2400
+            },
+            "tags": [
+              "character:Bright",
+              7
+            ]
+          }
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "patch.syx",
+            "size": 20,
+            "sha256": "81eed3f311aa3dfe10d388a5d2dd0187f579c7e75d2e7f9c2e5865ed114842eb"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 645,
+            "sha256": "1342b703cf1108da5608c3ac14fa7bd5a023cf3dd54fe5d1de96725d0fb70d3d"
+          },
+          "content": "0579990e117e20928641a5611d364fab7473665a1361a4547c00fec51f494adc"
+        }
+      }
+    },
+    {
+      "name": "exploded",
+      "folder": "exploded.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1E",
+        "name": "Split",
+        "kind": "performance",
+        "synth": "fs1r",
+        "payload": [
+          {
+            "file": "data/performance.syx",
+            "type": "sysex",
+            "holds": [
+              "performance"
+            ]
+          },
+          {
+            "file": "data/voice-1.syx",
+            "type": "sysex",
+            "holds": [
+              "voice"
+            ]
+          }
+        ]
+      },
+      "entries": [
+        {
+          "name": "data/performance.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0ff7"
+        },
+        {
+          "name": "data/voice-1.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0ff7"
+        },
+        {
+          "name": "preview.ogg",
+          "hex": "4f676753"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1E",
+          "name": "Split",
+          "kind": "performance",
+          "synth": "fs1r",
+          "payload": [
+            {
+              "file": "data/performance.syx",
+              "type": "sysex",
+              "holds": [
+                "performance"
+              ]
+            },
+            {
+              "file": "data/voice-1.syx",
+              "type": "sysex",
+              "holds": [
+                "voice"
+              ]
+            }
+          ]
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "data/performance.syx",
+            "size": 20,
+            "sha256": "81eed3f311aa3dfe10d388a5d2dd0187f579c7e75d2e7f9c2e5865ed114842eb"
+          },
+          {
+            "name": "data/voice-1.syx",
+            "size": 20,
+            "sha256": "81eed3f311aa3dfe10d388a5d2dd0187f579c7e75d2e7f9c2e5865ed114842eb"
+          },
+          {
+            "name": "preview.ogg",
+            "size": 4,
+            "sha256": "68d9ed2adb24458ff173db06b41b9d1b6e228764c457030d63fad11b02bfae1e"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "data/performance.syx",
+              "data/voice-1.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 874,
+            "sha256": "0083bf8c1b81dad67e4ee186afcbd7c623d49b3b0f9d88bd1d431b263f39f0ec"
+          },
+          "content": "590f70aa7cc8cefd8ea03c64ea0ebbcb3b9ac2ee016f8f28baba464657f92c8a"
+        }
+      }
+    }
+  ]
+}
