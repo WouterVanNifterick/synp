@@ -293,12 +293,22 @@ bool LibraryConfig::fromJson(const json::Value& v, const std::string& base, Libr
 
 // ---- the handle -----------------------------------------------------------------------------------------------------
 
-std::shared_ptr<Library> Library::open(const LibraryConfig& config, std::string& err) {
-    if (config.userData.empty()) {
+std::shared_ptr<Library> Library::open(const LibraryConfig& given, std::string& err) {
+    if (given.userData.empty()) {
         err = "needs userData";
         return nullptr;
     }
     std::error_code ec;
+    // Every path absolute from here, from the working directory as it is now: the host may change it while the
+    // library runs, and a path's answers (file, dir) are absolute (section 6.1).
+    LibraryConfig config = given;
+    auto whole = [&](std::string& p) {
+        if (p.empty() || u8(p).is_absolute()) return;
+        const fs::path a = fs::absolute(u8(p), ec);
+        if (!ec) p = u8s(a.lexically_normal());
+    };
+    whole(config.userData);
+    for (auto& s : config.sources) whole(s.path);
     fs::create_directories(u8(config.userData), ec);
     if (!fs::is_directory(u8(config.userData), ec)) {
         err = "cannot make " + config.userData;

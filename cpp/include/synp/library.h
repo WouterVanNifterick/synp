@@ -108,14 +108,16 @@ struct LibraryConfig {
     int64_t testNow = 0;
     std::vector<uint8_t> testRandom;
 
-    // The command line's JSON config; a source's index as paths, read from base (the config file's folder).
+    // The command line's JSON config. Its relative paths (userData, a source's path and index) are read from base,
+    // the config file's folder.
     static bool fromJson(const json::Value& v, const std::string& base, LibraryConfig& out, std::string& err);
 };
 
 class Library {
 public:
     // The library for config.userData: the one this process has open already, or a new one, which looks through its
-    // sources on its own thread. Null, with err saying why, when userData is missing or cannot be made.
+    // sources on its own thread. Relative paths in config are taken from the working directory as it is now. Null,
+    // with err saying why, when userData is missing or cannot be made.
     static std::shared_ptr<Library> open(const LibraryConfig& config, std::string& err);
     ~Library();   // lets go of this open; the last one closes the library, answering what still waits "closed"
     Library(const Library&) = delete;
