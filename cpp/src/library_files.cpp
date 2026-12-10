@@ -1,0 +1,265 @@
+// SPDX-License-Identifier: MIT
+// library_files.cpp - names, paths and files as the library handles them (spec/library.md, 3.1 and 8.1): a listing's
+// order, a patch's name made a file's, whole writes, renames that wait out another process, the lock between processes.
+#include "library_core.h"
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstring>
+#include <fstream>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <process.h>
+#else
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+#endif
+
+namespace synp::lib {
+
+void fail(const std::string& code, const std::string& message, Value extra) {
+    throw Failure{code, message, std::move(extra)};
+}
+
+std::string lowerAscii(std::string s) {
+    for (char& c : s)
+        if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+    return s;
+}
+
+int compareNames(const std::string& a, const std::string& b) {
+    const int folded = json::compareUtf16(lowerAscii(a), lowerAscii(b));
+    return folded ? folded : json::compareUtf16(a, b);
+}
+
+std::string extOf(const std::string& name) {
+    const std::string base = baseOf(name);
+    const size_t dot = base.rfind('.');
+    return dot == std::string::npos || dot == 0 ? std::string() : lowerAscii(base.substr(dot + 1));
+}
+
+std::string stemOf(const std::string& name) {
+    const std::string base = baseOf(name);
+    const size_t dot = base.rfind('.');
+    return dot == std::string::npos || dot == 0 ? base : base.substr(0, dot);
+}
+
+std::string baseOf(const std::string& path) {
+    const size_t slash = path.rfind('/');
+    return slash == std::string::npos ? path : path.substr(slash + 1);
+}
+
+std::string parentOf(const std::string& path) {
+    const size_t slash = path.rfind('/');
+    return slash == std::string::npos ? std::string() : path.substr(0, slash);
+}
+
+std::string joinPath(const std::string& a, const std::string& b) {
+    if (a.empty()) return b;
+    if (b.empty()) return a;
+    return a + "/" + b;
+}
+
+// The UTF-8 bytes of the first n code points of s.
+static std::string firstCodePoints(const std::string& s, size_t n) {
+    size_t at = 0, count = 0;
+    while (at < s.size() && count < n) {
+        const unsigned char c = (unsigned char)s[at];
+        at += c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
+        ++count;
+    }
+    return s.substr(0, std::min(at, s.size()));
+}
+
+std::string safeName(const std::string& name) {
+    std::string s;
+    for (char c : name) s += std::strchr("<>:\"/\\|?*", c) || (unsigned char)c < 32 ? '_' : c;
+    s = firstCodePoints(s, 100);
+    while (!s.empty() && (s.back() == ' ' || s.back() == '.')) s.pop_back();
+    if (s.empty()) return "Untitled";
+    // A device name Windows keeps, with any extension.
+    const std::string stem = lowerAscii(s.substr(0, s.find('.')));
+    static const char* const devices[] = {"con", "prn", "aux", "nul"};
+    bool device = false;
+    for (const char* d : devices) device |= stem == d;
+    if (stem.size() == 4 && (stem.rfind("com", 0) == 0 || stem.rfind("lpt", 0) == 0) && stem[3] >= '1' && stem[3] <= '9') device = true;
+    if (device) {
+        const size_t dot = s.find('.');
+        s = dot == std::string::npos ? s + "_" : s.substr(0, dot) + "_" + s.substr(dot);
+    }
+    return s;
+}
+
+fs::path u8(const std::string& s) { return fs::u8path(s); }
+
+std::string u8s(const fs::path& p) { return p.generic_u8string(); }
+
+bool readBytes(const fs::path& p, std::vector<uint8_t>& out) {
+    std::ifstream f(p, std::ios::binary);
+    if (!f) return false;
+    f.seekg(0, std::ios::end);
+    const std::streamoff n = f.tellg();
+    if (n < 0) return false;
+    f.seekg(0);
+    out.resize((size_t)n);
+    if (n && !f.read((char*)out.data(), n)) return false;
+    return true;
+}
+
+static std::atomic<unsigned> temps{0};
+
+static int processId() {
+#ifdef _WIN32
+    return _getpid();
+#else
+    return (int)getpid();
+#endif
+}
+
+static fs::path tempBeside(const fs::path& p) {
+    return p.parent_path() / u8("." + p.filename().u8string() + ".tmp-" + std::to_string(processId()) + "-" + std::to_string(temps++));
+}
+
+// A rename, tried again for up to 2 s while it fails, as when another process has the file open.
+static bool renameRetry(const fs::path& from, const fs::path& to, std::error_code& ec) {
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    for (int wait = 5;; wait = std::min(wait * 2, 200)) {
+        ec.clear();
+        fs::rename(from, to, ec);
+        if (!ec || ec == std::errc::cross_device_link || std::chrono::steady_clock::now() >= until) return !ec;
+        std::this_thread::sleep_for(std::chrono::milliseconds(wait));
+    }
+}
+
+void writeWhole(const fs::path& p, const std::vector<uint8_t>& bytes) {
+    std::error_code ec;
+    fs::create_directories(p.parent_path(), ec);
+    const fs::path temp = tempBeside(p);
+    {
+        std::ofstream f(temp, std::ios::binary | std::ios::trunc);
+        if (!f || (!bytes.empty() && !f.write((const char*)bytes.data(), (std::streamsize)bytes.size())) || !f.flush())
+            fail("io", "cannot write " + u8s(temp));
+    }
+    if (!renameRetry(temp, p, ec)) {
+        std::error_code ignored;
+        fs::remove(temp, ignored);
+        fail("io", "cannot write " + u8s(p) + ": " + ec.message());
+    }
+}
+
+void moveRetry(const fs::path& from, const fs::path& to) {
+    std::error_code ec;
+    fs::create_directories(to.parent_path(), ec);
+    if (fs::exists(fs::symlink_status(to, ec))) fail("io", "cannot move " + u8s(from) + ": " + u8s(to) + " is there");
+    if (renameRetry(from, to, ec)) return;
+    if (ec == std::errc::cross_device_link) {
+        // Across volumes: a copy, then the original removed once the copy is whole.
+        std::error_code copied;
+        fs::copy(from, to, fs::copy_options::recursive, copied);
+        if (!copied) {
+            fs::remove_all(from, copied);
+            if (!copied) return;
+        }
+        fail("io", "cannot move " + u8s(from) + " to " + u8s(to) + ": " + copied.message());
+    }
+    fail("io", "cannot move " + u8s(from) + " to " + u8s(to) + ": " + ec.message());
+}
+
+bool isLink(const fs::directory_entry& e) {
+    std::error_code ec;
+    const fs::file_status s = e.symlink_status(ec);
+    return ec || (s.type() != fs::file_type::regular && s.type() != fs::file_type::directory);
+}
+
+bool folderEntries(const fs::path& dir, std::vector<zip::Entry>& out) {
+    std::error_code ec;
+    size_t bytes = 0;
+    std::vector<fs::path> files;
+    for (fs::recursive_directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        if (it->path().filename().u8string()[0] == '.') {
+            if (it->is_directory(ec)) it.disable_recursion_pending();
+            continue;
+        }
+        if (isLink(*it)) {
+            it.disable_recursion_pending();
+            continue;
+        }
+        if (it->is_regular_file(ec)) files.push_back(it->path());
+    }
+    if (ec) return false;
+    for (auto& f : files) {
+        zip::Entry e;
+        e.name = f.lexically_relative(dir).generic_u8string();
+        if (!readBytes(f, e.data)) return false;
+        if (out.size() >= kMostFiles || (bytes += e.data.size()) > kMostBytes) return false;
+        out.push_back(std::move(e));
+    }
+    return true;
+}
+
+std::string treeStamp(const fs::path& p) {
+    std::error_code ec;
+    std::vector<std::string> lines;
+    auto line = [&](const fs::path& f) {
+        lines.push_back(f.generic_u8string() + "|" + std::to_string(fs::file_size(f, ec)) + "|" +
+                        std::to_string((long long)fs::last_write_time(f, ec).time_since_epoch().count()));
+    };
+    if (fs::is_directory(p, ec)) {
+        for (fs::recursive_directory_iterator it(p, ec), end; !ec && it != end; it.increment(ec)) {
+            if (isLink(*it)) {
+                it.disable_recursion_pending();
+                continue;
+            }
+            if (it->is_regular_file(ec)) line(it->path());
+        }
+    } else if (fs::is_regular_file(p, ec)) {
+        line(p);
+    }
+    std::sort(lines.begin(), lines.end());
+    std::string s;
+    for (auto& l : lines) s += l + "\n";
+    return s;
+}
+
+std::string sha256Hex(const std::vector<uint8_t>& bytes) { return sha256(bytes.data(), bytes.size()); }
+
+FileLock::FileLock(const fs::path& file) {
+    std::error_code ec;
+    fs::create_directories(file.parent_path(), ec);
+#ifdef _WIN32
+    HANDLE h = CreateFileW(file.wstring().c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) fail("io", "cannot open " + u8s(file));
+    OVERLAPPED o{};
+    if (!LockFileEx(h, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &o)) {
+        CloseHandle(h);
+        fail("io", "cannot lock " + u8s(file));
+    }
+    handle_ = h;
+#else
+    fd_ = ::open(file.c_str(), O_RDWR | O_CREAT, 0644);
+    if (fd_ < 0) fail("io", "cannot open " + u8s(file));
+    if (flock(fd_, LOCK_EX) != 0) {
+        ::close(fd_);
+        fail("io", "cannot lock " + u8s(file));
+    }
+#endif
+}
+
+FileLock::~FileLock() {
+#ifdef _WIN32
+    OVERLAPPED o{};
+    UnlockFileEx((HANDLE)handle_, 0, 1, 0, &o);
+    CloseHandle((HANDLE)handle_);
+#else
+    flock(fd_, LOCK_UN);
+    ::close(fd_);
+#endif
+}
+
+} // namespace synp::lib
