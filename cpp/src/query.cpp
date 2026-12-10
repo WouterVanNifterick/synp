@@ -1,0 +1,576 @@
+// SPDX-License-Identifier: MIT
+// synp/query.cpp - the catalog's questions (spec/catalog.md, section 3), as the TypeScript library asks them.
+#include "synp/query.h"
+#include "synp/catalog.h"
+#include "synp/json.h"
+#include "unicode_tables.h"
+#include <sqlite3.h>
+#include <algorithm>
+#include <cstring>
+#include <map>
+#include <unordered_map>
+#include <unordered_set>
+
+namespace synp {
+
+namespace {
+
+// ---- text as JavaScript sees it ----------------------------------------------------------------------------
+
+constexpr uint32_t kBad = 0xFFFFFFFFu;   // a byte that starts no UTF-8 sequence
+
+// The code point at at, and how many bytes it takes; a surrogate written as three bytes (as json.h keeps a lone
+// one) is that surrogate; a byte that starts nothing valid is kBad, one byte long.
+uint32_t decode(const std::string& s, size_t at, size_t& length) {
+    const auto b = [&](size_t k) { return (uint8_t)s[at + k]; };
+    const uint8_t c = b(0);
+    length = 1;
+    if (c < 0x80) return c;
+    size_t n = c >= 0xF0 && c <= 0xF4 ? 4 : c >= 0xE0 ? 3 : c >= 0xC2 && c < 0xE0 ? 2 : 0;
+    if (!n || at + n > s.size()) return kBad;
+    uint32_t cp = c & (n == 2 ? 0x1F : n == 3 ? 0x0F : 0x07);
+    for (size_t k = 1; k < n; ++k) {
+        if ((b(k) & 0xC0) != 0x80) return kBad;
+        cp = cp << 6 | (b(k) & 0x3F);
+    }
+    if ((n == 3 && cp < 0x800) || (n == 4 && (cp < 0x10000 || cp > 0x10FFFF))) return kBad;
+    length = n;
+    return cp;
+}
+
+void encode(uint32_t cp, std::string& out) {
+    if (cp < 0x80) out += (char)cp;
+    else if (cp < 0x800) {
+        out += (char)(0xC0 | cp >> 6);
+        out += (char)(0x80 | (cp & 0x3F));
+    } else if (cp < 0x10000) {
+        out += (char)(0xE0 | cp >> 12);
+        out += (char)(0x80 | (cp >> 6 & 0x3F));
+        out += (char)(0x80 | (cp & 0x3F));
+    } else {
+        out += (char)(0xF0 | cp >> 18);
+        out += (char)(0x80 | (cp >> 12 & 0x3F));
+        out += (char)(0x80 | (cp >> 6 & 0x3F));
+        out += (char)(0x80 | (cp & 0x3F));
+    }
+}
+
+template <size_t N>
+bool in(const unicode::Range (&table)[N], uint32_t cp) {
+    const unicode::Range* r = std::upper_bound(table, table + N, cp, [](uint32_t c, const unicode::Range& x) { return c < x.first; });
+    return r != table && cp <= (r - 1)->last;
+}
+
+bool isSpace(uint32_t cp) { return cp != kBad && in(unicode::kSpace, cp); }
+bool isWordChar(uint32_t cp) { return cp != kBad && in(unicode::kWordChar, cp); }
+
+// JavaScript's toLowerCase: each code point's own lower case, and a capital sigma that ends a word a small final one.
+std::string lower(const std::string& s) {
+    std::vector<std::pair<uint32_t, size_t>> cps;   // code point and where it starts
+    for (size_t at = 0, n; at < s.size(); at += n) cps.push_back({decode(s, at, n), at});
+    std::string out;
+    out.reserve(s.size());
+    const auto cased = [](uint32_t cp) { return cp != kBad && in(unicode::kCased, cp); };
+    const auto ignorable = [](uint32_t cp) { return cp != kBad && in(unicode::kCaseIgnorable, cp); };
+    for (size_t k = 0; k < cps.size(); ++k) {
+        const uint32_t cp = cps[k].first;
+        if (cp == kBad) {
+            out += s[cps[k].second];
+            continue;
+        }
+        if (cp == 0x3A3) {
+            size_t before = k;
+            while (before > 0 && ignorable(cps[before - 1].first)) --before;
+            size_t after = k + 1;
+            while (after < cps.size() && ignorable(cps[after].first)) ++after;
+            const bool final = before > 0 && cased(cps[before - 1].first) && !(after < cps.size() && cased(cps[after].first));
+            encode(final ? 0x3C2 : 0x3C3, out);
+            continue;
+        }
+        const unicode::Lower* l = std::lower_bound(std::begin(unicode::kLower), std::end(unicode::kLower), cp,
+                                                   [](const unicode::Lower& x, uint32_t c) { return x.from < c; });
+        if (l != std::end(unicode::kLower) && l->from == cp) {
+            encode(l->to, out);
+            if (l->to2) encode(l->to2, out);
+        } else {
+            encode(cp, out);
+        }
+    }
+    return out;
+}
+
+// The words of a token: its runs of letters and digits.
+void wordsOf(const std::string& token, std::vector<std::string>& out) {
+    std::string word;
+    for (size_t at = 0, n; at < token.size(); at += n) {
+        const uint32_t cp = decode(token, at, n);
+        if (isWordChar(cp)) word.append(token, at, n);
+        else if (!word.empty()) out.push_back(std::move(word)), word.clear();
+    }
+    if (!word.empty()) out.push_back(std::move(word));
+}
+
+// A tag as the query takes it: split at its first colon when that is not first, the key in lower case.
+std::pair<std::string, std::string> splitTag(const std::string& text) {
+    const size_t colon = text.find(':');
+    if (colon != std::string::npos && colon > 0) return {lower(text.substr(0, colon)), text.substr(colon + 1)};
+    return {"", text};
+}
+
+// ---- statements ------------------------------------------------------------------------------------------------
+
+struct Param {
+    bool isText = true;
+    std::string text;
+    int64_t number = 0;
+    Param(std::string s) : text(std::move(s)) {}
+    Param(const char* s) : text(s) {}
+    Param(int64_t n) : isText(false), number(n) {}
+};
+
+// One statement's rows, each column read by its name.
+class Rows {
+public:
+    Rows(sqlite3* db, const std::string& sql, const std::vector<Param>& params, std::string& error) : error_(error) {
+        if (!db) {
+            error_ = "no catalog is open";
+            return;
+        }
+        if (sqlite3_prepare_v2(db, sql.c_str(), (int)sql.size(), &s_, nullptr) != SQLITE_OK) {
+            error_ = sqlite3_errmsg(db);
+            s_ = nullptr;
+            return;
+        }
+        for (size_t k = 0; k < params.size(); ++k) {
+            const Param& p = params[k];
+            if (p.isText) sqlite3_bind_text(s_, (int)k + 1, p.text.data(), (int)p.text.size(), SQLITE_TRANSIENT);
+            else sqlite3_bind_int64(s_, (int)k + 1, p.number);
+        }
+        for (int c = 0; c < sqlite3_column_count(s_); ++c) columns_[sqlite3_column_name(s_, c)] = c;
+        db_ = db;
+    }
+    ~Rows() { sqlite3_finalize(s_); }
+    Rows(const Rows&) = delete;
+    Rows& operator=(const Rows&) = delete;
+
+    bool next() {
+        if (!s_) return false;
+        const int rc = sqlite3_step(s_);
+        if (rc == SQLITE_ROW) return true;
+        if (rc != SQLITE_DONE) error_ = sqlite3_errmsg(db_);
+        return false;
+    }
+    int column(const char* name) const {
+        auto it = columns_.find(name);
+        return it == columns_.end() ? -1 : it->second;
+    }
+    bool null(const char* name) const {
+        const int c = column(name);
+        return c < 0 || sqlite3_column_type(s_, c) == SQLITE_NULL;
+    }
+    std::string text(const char* name) const {
+        const int c = column(name);
+        if (c < 0 || sqlite3_column_type(s_, c) == SQLITE_NULL) return {};
+        const unsigned char* t = sqlite3_column_text(s_, c);
+        return std::string((const char*)t, (size_t)sqlite3_column_bytes(s_, c));
+    }
+    int64_t number(const char* name, int64_t none = -1) const {
+        const int c = column(name);
+        return c < 0 || sqlite3_column_type(s_, c) == SQLITE_NULL ? none : sqlite3_column_int64(s_, c);
+    }
+    std::string text(int c) const {
+        const unsigned char* t = sqlite3_column_text(s_, c);
+        return t ? std::string((const char*)t, (size_t)sqlite3_column_bytes(s_, c)) : std::string();
+    }
+    int64_t number(int c) const { return sqlite3_column_int64(s_, c); }
+    bool nullAt(int c) const { return sqlite3_column_type(s_, c) == SQLITE_NULL; }
+
+private:
+    sqlite3* db_ = nullptr;
+    sqlite3_stmt* s_ = nullptr;
+    std::map<std::string, int> columns_;
+    std::string& error_;
+};
+
+const std::string& statement(const char* name) { return catalogStatements().at(name); }
+
+// The conditions of a query on items i (section 3.2): sets put before the statement as WITH, worked out once, and
+// clauses all of which must hold.
+struct Where {
+    std::vector<std::string> sets;
+    std::vector<Param> setParams;
+    std::vector<std::string> clauses;
+    std::vector<Param> params;
+
+    std::string with() const {
+        std::string out;
+        for (size_t k = 0; k < sets.size(); ++k) out += (k ? ", " : "WITH ") + sets[k];
+        return out.empty() ? out : out + " ";
+    }
+    std::string where() const {
+        std::string out;
+        for (size_t k = 0; k < clauses.size(); ++k) out += (k ? " AND " : "WHERE ") + clauses[k];
+        return out;
+    }
+    std::vector<Param> all() const {
+        std::vector<Param> out = setParams;
+        out.insert(out.end(), params.begin(), params.end());
+        return out;
+    }
+};
+
+// A word as FTS5 takes it, searched as the start of a word: quoted, its quotes doubled.
+std::string ftsWord(const std::string& word) {
+    std::string out = "\"";
+    for (char c : word) out += c == '"' ? std::string("\"\"") : std::string(1, c);
+    return out + "\"*";
+}
+
+std::vector<std::string> linesOf(const std::string& value) {
+    std::vector<std::string> out;
+    if (value.empty()) return out;
+    size_t at = 0;
+    for (;;) {
+        const size_t end = value.find('\n', at);
+        out.push_back(value.substr(at, end == std::string::npos ? std::string::npos : end - at));
+        if (end == std::string::npos) break;
+        at = end + 1;
+    }
+    return out;
+}
+
+CatalogRow rowOf(const Rows& r) {
+    CatalogRow row;
+    row.id = r.number("id", 0);
+    row.parent = r.text("parent_key");
+    row.entry = r.number("entry");
+    row.key = r.null("key") ? row.parent + "#" + (r.null("entry") ? std::string("null") : std::to_string(row.entry)) : r.text("key");
+    row.pack = r.text("slug");
+    row.packTitle = r.text("title");
+    row.root = r.text("root");
+    row.packPath = r.text("pack_path");
+    row.file = r.text("file_path");
+    row.section = r.text("section");
+    row.name = r.text("name");
+    row.kind = r.text("kind");
+    row.synth = r.text("synth");
+    row.category = linesOf(r.text("category"));
+    row.categoryNative = r.text("category_native");
+    row.creators = linesOf(r.text("creators"));
+    row.group = r.text("grp");
+    row.variant = r.text("variant");
+    row.primary = r.number("is_primary", 0) == 1;
+    row.program = r.number("program");
+    row.flags = (int)r.number("flags", 0);
+    row.preview = r.number("preview", 0) == 1;
+    row.variants = r.number("variants", 1);
+    return row;
+}
+
+std::string idList(const std::vector<int64_t>& ids) {
+    std::string out = "[";
+    for (size_t k = 0; k < ids.size(); ++k) out += (k ? "," : "") + std::to_string(ids[k]);
+    return out + "]";
+}
+
+} // namespace
+
+ParsedText parseText(const std::string& text) {
+    ParsedText out;
+    size_t at = 0;
+    while (at < text.size()) {
+        size_t n;
+        if (isSpace(decode(text, at, n))) {
+            at += n;
+            continue;
+        }
+        // A run between double quotes, else a run of what is not space (which may hold a quote).
+        std::string raw;
+        const size_t close = text[at] == '"' ? text.find('"', at + 1) : std::string::npos;
+        if (close != std::string::npos) {
+            raw = text.substr(at, close + 1 - at);
+            at = close + 1;
+        } else {
+            const size_t from = at;
+            while (at < text.size() && !isSpace(decode(text, at, n))) at += n;
+            raw = text.substr(from, at - from);
+        }
+        const size_t first = raw[0] == '"' ? 1 : 0;
+        size_t end = raw.size();
+        if (end > first && raw[end - 1] == '"') --end;
+        const std::string token = raw.substr(first, end - first);
+        if (token.empty()) continue;
+        if (raw[0] == '#' && token.size() > 1) {
+            out.categories.push_back(token.substr(1));
+            continue;
+        }
+        if (raw[0] == '@' && token.size() > 1) {
+            out.synths.push_back(lower(token.substr(1)));
+            continue;
+        }
+        const size_t colon = token.find(':');
+        if (colon != std::string::npos && colon > 0 && colon < token.size() - 1) {
+            const std::string key = lower(token.substr(0, colon)), value = token.substr(colon + 1);
+            if (key == "kind") out.kinds.push_back(lower(value));
+            else if (key == "synth") out.synths.push_back(lower(value));
+            else if (key == "pack") out.packs.push_back(value);
+            else if (key == "creator") out.creators.push_back(value);
+            else if (key == "cat" || key == "category") out.categories.push_back(value);
+            else if (key == "tag" || key == "mytag") {
+                auto [k, v] = splitTag(value);
+                out.tags.push_back({key == "tag" ? "creator" : "user", k, v});
+            } else {
+                out.tags.push_back({"any", key, value});
+            }
+            continue;
+        }
+        wordsOf(token, out.words);
+    }
+    return out;
+}
+
+Catalog::~Catalog() { close(); }
+
+bool Catalog::open(const std::string& path, std::string& err) {
+    close();
+    if (sqlite3_open_v2(path.c_str(), &db_, SQLITE_OPEN_READONLY, nullptr) != SQLITE_OK) {
+        err = db_ ? sqlite3_errmsg(db_) : "cannot open " + path;
+        sqlite3_close(db_);
+        db_ = nullptr;
+        return false;
+    }
+    owned_ = true;
+    return true;
+}
+
+void Catalog::close() {
+    if (owned_) sqlite3_close(db_);
+    db_ = nullptr;
+    owned_ = false;
+}
+
+std::vector<int64_t> Catalog::idsOfKeys(const std::vector<std::string>& keys) {
+    error_.clear();
+    if (keys.empty()) return {};
+    std::unordered_map<std::string, int64_t> found;
+    {
+        Rows r(db_, "SELECT j.value AS key, (SELECT i.id FROM items i WHERE i.key = j.value LIMIT 1) AS id FROM json_each(?) j",
+               {json::stringify(json::Value::strings(keys), 0)}, error_);
+        while (r.next())
+            if (!r.null("id")) found[r.text("key")] = r.number("id");
+    }
+    // The others that end in #<n>: the entry n of the patch keyed by what comes before, that keeps no key of its own.
+    json::Value entries = json::Value::array();
+    for (const std::string& key : keys) {
+        if (found.count(key)) continue;
+        const size_t hash = key.rfind('#');
+        if (hash == std::string::npos || hash + 1 == key.size() || hash + 1 + 15 < key.size()) continue;
+        if (!std::all_of(key.begin() + (std::ptrdiff_t)hash + 1, key.end(), [](char c) { return c >= '0' && c <= '9'; })) continue;
+        entries.items.push_back(json::Value::array({json::Value::string(key), json::Value::string(key.substr(0, hash)),
+                                                     json::Value::number((double)std::stoll(key.substr(hash + 1)))}));
+    }
+    if (!entries.items.empty()) {
+        Rows r(db_,
+               "SELECT json_extract(j.value, '$[0]') AS key, (SELECT c.id FROM items c WHERE c.parent = "
+               "(SELECT p.id FROM items p WHERE p.key = json_extract(j.value, '$[1]') LIMIT 1) AND c.entry = json_extract(j.value, '$[2]') "
+               "AND c.key IS NULL) AS id FROM json_each(?) j",
+               {json::stringify(entries, 0)}, error_);
+        while (r.next())
+            if (!r.null("id")) found[r.text("key")] = r.number("id");
+    }
+    std::vector<int64_t> out;
+    for (const std::string& key : keys)
+        if (auto it = found.find(key); it != found.end()) out.push_back(it->second);
+    return out;
+}
+
+namespace {
+
+Where whereOf(Catalog& catalog, const CatalogQuery& query, const Facet* without) {
+    Where w;
+    const auto add = [&](std::string clause, std::vector<Param> values) {
+        w.clauses.push_back(std::move(clause));
+        w.params.insert(w.params.end(), values.begin(), values.end());
+    };
+    const auto set = [&](const std::string& name, const std::string& value) {
+        w.sets.push_back(name + " AS MATERIALIZED (" + statement("words_matching") + ")");
+        w.setParams.push_back(value);
+    };
+    const auto skip = [&](Facet f) { return without && *without == f; };
+    ParsedText parsed = parseText(query.text);
+    if (!query.entries) w.clauses.push_back("i.entry IS NULL");
+    if (!parsed.words.empty() && !query.entries) {
+        std::string all;
+        for (size_t k = 0; k < parsed.words.size(); ++k) all += (k ? " " : "") + ftsWord(parsed.words[k]);
+        set("matched", all);
+        add("i.id IN matched", {});
+    } else {
+        // An entry has its own name's words and its patch's: each word in either.
+        for (size_t k = 0; k < parsed.words.size(); ++k) {
+            const std::string name = "word" + std::to_string(k);
+            set(name, ftsWord(parsed.words[k]));
+            add("(i.id IN " + name + " OR i.parent IN " + name + ")", {});
+        }
+    }
+    const auto with = [](std::vector<std::string> list, const std::string& chosen) {
+        if (!chosen.empty()) list.push_back(chosen);
+        return list;
+    };
+    if (!skip(Facet::Kind))
+        for (const std::string& kind : with(parsed.kinds, query.kind)) add("i.kind = ?", {kind});
+    if (!skip(Facet::Synth))
+        for (const std::string& synth : with(parsed.synths, query.synth)) add("i.synth = ?", {synth});
+    if (!skip(Facet::Category))
+        for (const std::string& category : with(parsed.categories, query.category))
+            add("(i.category_native = ? COLLATE NOCASE OR (char(10) || lower(coalesce(i.category, '')) || char(10)) LIKE '%' || char(10) "
+                "|| lower(?) || char(10) || '%')",
+                {category, category});
+    if (!skip(Facet::Pack))
+        for (const std::string& pack : with(parsed.packs, query.pack)) add("i.pack = (SELECT id FROM packs WHERE slug = ?)", {pack});
+    if (!query.root.empty()) add("i.pack IN (SELECT id FROM packs WHERE root = ?)", {query.root});
+    for (const std::string& creator : parsed.creators) add("lower(coalesce(i.creators, '')) LIKE '%' || lower(?) || '%'", {creator});
+    std::vector<std::vector<std::string>> tags = parsed.tags;
+    for (const std::string& tag : query.tags) {
+        auto [key, value] = splitTag(tag);
+        tags.push_back({"any", key, value});
+    }
+    for (const auto& t : tags) {
+        if (t[0] == "any") add("i.id IN (SELECT item FROM tags WHERE key = ? AND value = ? COLLATE NOCASE)", {t[1], t[2]});
+        else add("i.id IN (SELECT item FROM tags WHERE key = ? AND value = ? COLLATE NOCASE AND source = ?)", {t[1], t[2], t[0]});
+    }
+    if (query.keys) add("i.id IN (SELECT value FROM json_each(?))", {idList(catalog.idsOfKeys(*query.keys))});
+    return w;
+}
+
+} // namespace
+
+std::vector<int64_t> Catalog::hitsOf(const CatalogQuery& query, bool fold) {
+    error_.clear();
+    const Where w = whereOf(*this, query, nullptr);
+    std::vector<int64_t> own;
+    std::vector<std::pair<int64_t, int64_t>> folded;   // an item that has a head, and its head
+    {
+        Rows r(db_, w.with() + "SELECT i.id, i.head FROM items i " + w.where(), w.all(), error_);
+        while (r.next()) {
+            if (fold && !r.nullAt(1)) folded.push_back({r.number(0), r.number(1)});
+            else own.push_back(r.number(0));
+        }
+    }
+    std::sort(own.begin(), own.end());
+    if (folded.empty()) return own;
+    // A group whose head matched is shown by it, which is among own; else by the least of its items that matched.
+    std::map<int64_t, int64_t> shown;
+    for (auto [id, head] : folded) {
+        if (std::binary_search(own.begin(), own.end(), head)) continue;
+        auto it = shown.find(head);
+        if (it == shown.end()) shown[head] = id;
+        else if (id < it->second) it->second = id;
+    }
+    for (auto& s : shown) own.push_back(s.second);
+    std::sort(own.begin(), own.end());
+    return own;
+}
+
+std::vector<CatalogRow> Catalog::rowsOf(const std::vector<int64_t>& ids) {
+    error_.clear();
+    if (ids.empty()) return {};
+    std::unordered_map<int64_t, CatalogRow> rows;
+    {
+        Rows r(db_, statement("rows") + " WHERE i.id IN (SELECT value FROM json_each(?))", {idList(ids)}, error_);
+        while (r.next()) {
+            CatalogRow row = rowOf(r);
+            rows.emplace(row.id, std::move(row));
+        }
+    }
+    std::vector<CatalogRow> out;
+    for (int64_t id : ids)
+        if (auto it = rows.find(id); it != rows.end()) out.push_back(it->second);
+    return out;
+}
+
+Page Catalog::search(const CatalogQuery& query, const PageOptions& page) {
+    const std::vector<int64_t> hits = hitsOf(query, page.fold);
+    const int64_t limit = std::max<int64_t>(0, std::min<int64_t>(page.limit, 10000));
+    const int64_t offset = std::max<int64_t>(0, page.offset);
+    Page out;
+    out.total = (int64_t)hits.size();
+    if (offset < out.total) {
+        const auto from = hits.begin() + offset;
+        out.rows = rowsOf(std::vector<int64_t>(from, from + std::min(limit, out.total - offset)));
+    }
+    return out;
+}
+
+std::vector<CatalogRow> Catalog::groupItems(const std::string& pack, const std::string& group) {
+    error_.clear();
+    std::vector<CatalogRow> out;
+    Rows r(db_, statement("rows") + " WHERE i.pack = (SELECT id FROM packs WHERE slug = ?) AND i.grp = ? AND i.entry IS NULL ORDER BY i.id",
+           {pack, group}, error_);
+    while (r.next()) out.push_back(rowOf(r));
+    return out;
+}
+
+std::vector<CatalogRow> Catalog::entriesOf(const std::string& key) {
+    error_.clear();
+    const std::vector<int64_t> id = idsOfKeys({key});
+    if (id.empty()) return {};
+    std::vector<CatalogRow> out;
+    Rows r(db_, statement("rows") + " WHERE i.parent = ? ORDER BY i.id", {id[0]}, error_);
+    while (r.next()) out.push_back(rowOf(r));
+    return out;
+}
+
+std::vector<FacetCount> Catalog::facetCounts(const CatalogQuery& query, Facet facet) {
+    error_.clear();
+    const Where w = whereOf(*this, query, &facet);
+    std::string counted;
+    if (facet == Facet::Pack) {
+        counted = "SELECT p.slug AS value, c.n FROM (SELECT i.pack, count(*) AS n FROM items i " + w.where() +
+                  " GROUP BY i.pack) c JOIN packs p ON p.id = c.pack";
+    } else {
+        const std::string value =
+            facet == Facet::Kind    ? "i.kind"
+            : facet == Facet::Synth ? "i.synth"
+                                    : "CASE WHEN instr(i.category, char(10)) > 0 THEN substr(i.category, 1, instr(i.category, char(10)) - 1) "
+                                      "ELSE i.category END";
+        counted = "SELECT " + value + " AS value, count(*) AS n FROM items i " + w.where() + " GROUP BY value HAVING value IS NOT NULL";
+    }
+    std::vector<FacetCount> out;
+    Rows r(db_, w.with() + counted + " ORDER BY n DESC, value", w.all(), error_);
+    while (r.next()) out.push_back({r.text("value"), r.number("n", 0)});
+    return out;
+}
+
+std::vector<TagCount> Catalog::tagCounts(const CatalogQuery& query, int limit) {
+    error_.clear();
+    const Where w = whereOf(*this, query, nullptr);
+    std::vector<Param> params = w.all();
+    params.push_back((int64_t)limit);
+    std::vector<TagCount> out;
+    Rows r(db_,
+           w.with() + "SELECT t.source, t.key, t.value, count(DISTINCT t.item) AS n FROM tags t JOIN items i ON i.id = t.item " + w.where() +
+               " GROUP BY t.source, t.key, t.value ORDER BY n DESC, t.key, t.value LIMIT ?",
+           params, error_);
+    while (r.next()) out.push_back({r.text("source"), r.text("key"), r.text("value"), r.number("n", 0)});
+    return out;
+}
+
+std::vector<PackListing> Catalog::listPacks() {
+    error_.clear();
+    std::vector<PackListing> out;
+    Rows r(db_, statement("list_packs"), {}, error_);
+    while (r.next())
+        out.push_back({r.number("id", 0), r.text("slug"), r.text("title"), r.text("root"), r.text("owner"), r.number("items", 0), r.text("image"),
+                       r.text("path")});
+    return out;
+}
+
+std::vector<std::pair<std::string, std::string>> Catalog::packStamps() {
+    error_.clear();
+    std::vector<std::pair<std::string, std::string>> out;
+    Rows r(db_, statement("pack_stamps"), {}, error_);
+    while (r.next()) out.push_back({r.text("slug"), r.text("stamp")});
+    return out;
+}
+
+} // namespace synp

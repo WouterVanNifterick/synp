@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MIT
+// sql/schema.sql and sql/catalog.sql as they are, put in by the build (CMakeLists.txt), so the catalog runs synp's
+// own SQL. Generated: edit the SQL files, never this one.
+#pragma once
+
+namespace synp::sql {
+
+inline const char* const kSchema = R"synp-sql(@SYNP_SCHEMA_SQL@)synp-sql";
+inline const char* const kCatalog = R"synp-sql(@SYNP_CATALOG_SQL@)synp-sql";
+
+} // namespace synp::sql
