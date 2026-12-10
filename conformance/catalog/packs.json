@@ -1,0 +1,76 @@
+{
+  "about": "Three packs as their index.json gives them, put in at places 1, 2 and 3 by a builder named \"conformance\" (catalog.md, section 2). An item's file and parent are places in its pack's files and items.",
+  "packs": [
+    {
+      "slug": "rave-stabs",
+      "root": "packs",
+      "path": "rave-stabs",
+      "title": "Rave Stabs",
+      "vendor": "Someone",
+      "owner": "own",
+      "status": "in-progress",
+      "category": ["SynComp"],
+      "image": "cover.jpg",
+      "flags": [],
+      "writable": false,
+      "stamp": "a1",
+      "info": { "id": "rave-stabs", "title": "Rave Stabs", "2": "two", "1": "one" },
+      "files": [
+        { "path": "g7/Chord G7.fs1", "format": "fs1", "size": 2887, "hash": "aa" },
+        { "path": "g7/Chord G7 B.fs1", "format": "fs1", "size": 2887, "hash": "bb" },
+        { "path": "organ/Organ Stab.fs1", "format": "fs1", "size": 2887, "hash": "cc" }
+      ],
+      "items": [
+        { "key": "pack:rave-stabs:g7/Chord G7.fs1", "file": 0, "entry": null, "parent": null, "section": "g7", "name": "Chord G7", "kind": "performance", "synth": "fs1r", "category": ["SynComp"], "categoryNative": "Sc", "creators": [], "tags": ["stab", "character:Bright", "era:1992"], "group": "chord-g7", "variant": null, "primary": true, "program": null, "flags": 0, "preview": true },
+        { "key": "pack:rave-stabs:g7/Chord G7.fs1#0", "file": 0, "entry": 0, "parent": 0, "section": "g7", "name": "Chord G7", "kind": "voice", "synth": "fs1r", "category": [], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 1, "flags": 0, "preview": false },
+        { "key": "pack:rave-stabs:g7/Chord G7 B.fs1", "file": 1, "entry": null, "parent": null, "section": "g7", "name": "Chord G7 B", "kind": "performance", "synth": "dx7", "category": ["SynComp"], "categoryNative": "Sc", "creators": [], "tags": ["stab", "character:Dark"], "group": "chord-g7", "variant": "dark", "primary": false, "program": null, "flags": 0, "preview": false },
+        { "key": "pack:rave-stabs:organ/Organ Stab.fs1", "file": 2, "entry": null, "parent": null, "section": "organ", "name": "Organ Stab", "kind": "performance", "synth": "fs1r", "category": ["Organ"], "categoryNative": "Or", "creators": [], "tags": ["stab", "character:Bright"], "group": "organ", "variant": null, "primary": false, "program": null, "flags": 0, "preview": false }
+      ]
+    },
+    {
+      "slug": "dx7/Factory",
+      "root": "library",
+      "path": "dx7/Factory",
+      "title": "DX7 Factory",
+      "owner": "third-party",
+      "category": [],
+      "image": null,
+      "flags": ["factory"],
+      "writable": false,
+      "stamp": "b1",
+      "info": null,
+      "files": [{ "path": "ROM1A.syx", "format": "syx", "size": 4104, "hash": null }],
+      "items": [
+        { "key": "dx7:Factory/ROM1A.syx", "file": 0, "entry": null, "parent": null, "section": "Cartridges", "name": "ROM1A", "kind": "bank", "synth": "dx7", "category": [], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": null, "flags": 1, "preview": false },
+        { "key": "dx7:Factory/ROM1A.syx#0", "file": 0, "entry": 0, "parent": 0, "section": "Cartridges", "name": "BRASS   1", "kind": "voice", "synth": "dx7", "category": ["Brass"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 1, "flags": 1, "preview": false },
+        { "key": "dx7:Factory/ROM1A.syx#1", "file": 0, "entry": 1, "parent": 0, "section": "Cartridges", "name": "STRINGS 1", "kind": "voice", "synth": "dx7", "category": ["Strings"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 2, "flags": 1, "preview": false }
+      ]
+    },
+    {
+      "slug": "my-sounds",
+      "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1A",
+      "root": "user",
+      "path": "my-sounds",
+      "title": "My Sounds",
+      "owner": "own",
+      "category": ["SynLead", "SynPad"],
+      "image": null,
+      "flags": ["user"],
+      "writable": true,
+      "stamp": "c1",
+      "info": { "id": "my-sounds", "schema": 2, "description": "Café \"quoted\"   line" },
+      "files": [
+        { "path": "Leads/Hoover B.synp", "format": "synp", "size": 900, "hash": "dd", "content": "c0ffee01" },
+        { "path": "Leads/Hoover.synp", "format": "synp", "size": 1200, "hash": "ee", "content": "c0ffee02" },
+        { "path": "Pads/Glass \"Pad\".synp", "format": "synp", "size": 800, "hash": null }
+      ],
+      "items": [
+        { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B", "file": 0, "entry": null, "parent": null, "section": "Leads", "name": "Hoover B", "kind": "performance", "synth": "fs1x", "category": ["SynLead"], "categoryNative": null, "creators": ["Ann Example", "Bo"], "tags": ["rave", "character:Detuned"], "group": "hoover", "variant": "detuned", "primary": false, "program": null, "flags": 2, "preview": false },
+        { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C", "file": 1, "entry": null, "parent": null, "section": "Leads", "name": "Hoover", "kind": "performance", "synth": "fs1x", "category": ["SynLead"], "categoryNative": null, "creators": ["Ann Example"], "tags": ["rave", "era:1991"], "group": "hoover", "variant": null, "primary": true, "program": null, "flags": 2, "preview": true, "generated": ["character:Bright", "noisy"] },
+        { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0", "file": 1, "entry": 0, "parent": 1, "section": "Leads", "name": "Hoover Saw", "kind": "voice", "synth": "anx", "category": [], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": null, "flags": 2, "preview": false },
+        { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1", "file": 1, "entry": 1, "parent": 1, "section": "Leads", "name": "Hoover Formant", "kind": "voice", "synth": "fs1r", "category": [], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": null, "flags": 2, "preview": false },
+        { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "file": 2, "entry": null, "parent": null, "section": "Pads", "name": "Glass \"Pad\" Café", "kind": "voice", "synth": "dx7", "category": ["SynPad"], "categoryNative": "Pd", "creators": ["Bo"], "tags": ["instrument:Synth Pad|Glass", "character:Warm", "soft"], "group": null, "variant": null, "primary": false, "program": null, "flags": 2, "preview": true, "generated": ["character:Dark"] }
+      ]
+    }
+  ]
+}

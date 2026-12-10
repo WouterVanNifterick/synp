@@ -1,0 +1,1731 @@
+{
+  "about": "Questions to the catalog built from packs.json (catalog.md, section 3). search: total, and each row as [id, key, variants]; facets and tags: their counts; entries, group, keys, packs, stamps: what those reads give; parse: the text as sorted.",
+  "cases": [
+    {
+      "name": "everything",
+      "call": "search",
+      "query": {},
+      "expect": {
+        "total": 5,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "everything-unfolded",
+      "call": "search",
+      "query": {},
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 7,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "everything-with-entries",
+      "call": "search",
+      "query": {
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 12,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777217,
+            "pack:rave-stabs:g7/Chord G7.fs1#0",
+            1
+          ],
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331650,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0",
+            1
+          ],
+          [
+            50331651,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "page-two",
+      "call": "search",
+      "query": {
+        "entries": true
+      },
+      "page": {
+        "fold": false,
+        "offset": 2,
+        "limit": 3
+      },
+      "expect": {
+        "total": 12,
+        "rows": [
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "variant-shown-when-primary-misses",
+      "call": "search",
+      "query": {
+        "text": "dark"
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "primary-shown-when-both-match",
+      "call": "search",
+      "query": {
+        "text": "chord"
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "variant-first-group",
+      "call": "search",
+      "query": {
+        "text": "hoover"
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "variant-first-group-detuned",
+      "call": "search",
+      "query": {
+        "text": "detuned"
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "prefix",
+      "call": "search",
+      "query": {
+        "text": "chor"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 2,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "two-words",
+      "call": "search",
+      "query": {
+        "text": "organ stab"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pack-title-word",
+      "call": "search",
+      "query": {
+        "text": "rave org"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "section-word",
+      "call": "search",
+      "query": {
+        "text": "cartridges"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "creator-word",
+      "call": "search",
+      "query": {
+        "text": "ann"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 2,
+        "rows": [
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "diacritics",
+      "call": "search",
+      "query": {
+        "text": "cafe"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "entry-word",
+      "call": "search",
+      "query": {
+        "text": "bras",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "entries-of-a-bank-word",
+      "call": "search",
+      "query": {
+        "text": "rom1a",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "entry-and-its-patch",
+      "call": "search",
+      "query": {
+        "text": "rom1a str",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "no-match",
+      "call": "search",
+      "query": {
+        "text": "zzz"
+      },
+      "expect": {
+        "total": 0,
+        "rows": []
+      }
+    },
+    {
+      "name": "quote-in-word",
+      "call": "search",
+      "query": {
+        "text": "glass\"pad"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "category-native",
+      "call": "search",
+      "query": {
+        "text": "#sc"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 2,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "category-shared",
+      "call": "search",
+      "query": {
+        "text": "#synpad"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "category-second-line",
+      "call": "search",
+      "query": {
+        "category": "SynPad"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "synth-at",
+      "call": "search",
+      "query": {
+        "text": "@dx7"
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "synth-at-entries",
+      "call": "search",
+      "query": {
+        "text": "@DX7",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 5,
+        "rows": [
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "synth-colon",
+      "call": "search",
+      "query": {
+        "text": "synth:fs1x"
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "kind-voice-entries",
+      "call": "search",
+      "query": {
+        "text": "kind:voice",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 6,
+        "rows": [
+          [
+            16777217,
+            "pack:rave-stabs:g7/Chord G7.fs1#0",
+            1
+          ],
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
+          [
+            50331650,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0",
+            1
+          ],
+          [
+            50331651,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "kind-facet",
+      "call": "search",
+      "query": {
+        "kind": "voice",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 6,
+        "rows": [
+          [
+            16777217,
+            "pack:rave-stabs:g7/Chord G7.fs1#0",
+            1
+          ],
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
+          [
+            50331650,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0",
+            1
+          ],
+          [
+            50331651,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pack-colon",
+      "call": "search",
+      "query": {
+        "text": "pack:dx7/Factory",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pack-facet",
+      "call": "search",
+      "query": {
+        "pack": "my-sounds"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "root",
+      "call": "search",
+      "query": {
+        "root": "user"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "creator-colon",
+      "call": "search",
+      "query": {
+        "text": "creator:ann"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 2,
+        "rows": [
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "creator-quoted",
+      "call": "search",
+      "query": {
+        "text": "\"creator:Ann Example\""
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 2,
+        "rows": [
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "tag-colon",
+      "call": "search",
+      "query": {
+        "text": "tag:stab"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "key-value-tag",
+      "call": "search",
+      "query": {
+        "text": "character:bright"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "key-value-tag-case",
+      "call": "search",
+      "query": {
+        "text": "CHARACTER:Warm"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "tag-with-pipe",
+      "call": "search",
+      "query": {
+        "text": "\"instrument:Synth Pad|Glass\""
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "mytag",
+      "call": "search",
+      "query": {
+        "text": "mytag:stab"
+      },
+      "expect": {
+        "total": 0,
+        "rows": []
+      }
+    },
+    {
+      "name": "tags-member",
+      "call": "search",
+      "query": {
+        "tags": [
+          "character:Warm",
+          "soft"
+        ]
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "words-and-conditions",
+      "call": "search",
+      "query": {
+        "text": "stab #or"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "keys",
+      "call": "search",
+      "query": {
+        "keys": [
+          "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+          "dx7:Factory/ROM1A.syx#1",
+          "missing"
+        ],
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 2,
+        "rows": [
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "keys-none",
+      "call": "search",
+      "query": {
+        "keys": []
+      },
+      "expect": {
+        "total": 0,
+        "rows": []
+      }
+    },
+    {
+      "name": "facet-kind",
+      "call": "facets",
+      "facet": "kind",
+      "query": {
+        "entries": true
+      },
+      "expect": [
+        [
+          "voice",
+          6
+        ],
+        [
+          "performance",
+          5
+        ],
+        [
+          "bank",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "facet-kind-chosen",
+      "call": "facets",
+      "facet": "kind",
+      "query": {
+        "entries": true,
+        "kind": "voice"
+      },
+      "expect": [
+        [
+          "voice",
+          6
+        ],
+        [
+          "performance",
+          5
+        ],
+        [
+          "bank",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "facet-synth",
+      "call": "facets",
+      "facet": "synth",
+      "query": {},
+      "expect": [
+        [
+          "dx7",
+          3
+        ],
+        [
+          "fs1r",
+          2
+        ],
+        [
+          "fs1x",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "facet-synth-stab",
+      "call": "facets",
+      "facet": "synth",
+      "query": {
+        "text": "stab"
+      },
+      "expect": [
+        [
+          "fs1r",
+          2
+        ],
+        [
+          "dx7",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "facet-category",
+      "call": "facets",
+      "facet": "category",
+      "query": {
+        "entries": true
+      },
+      "expect": [
+        [
+          "SynComp",
+          2
+        ],
+        [
+          "SynLead",
+          2
+        ],
+        [
+          "Brass",
+          1
+        ],
+        [
+          "Organ",
+          1
+        ],
+        [
+          "Strings",
+          1
+        ],
+        [
+          "SynPad",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "facet-pack",
+      "call": "facets",
+      "facet": "pack",
+      "query": {
+        "entries": true
+      },
+      "expect": [
+        [
+          "my-sounds",
+          5
+        ],
+        [
+          "rave-stabs",
+          4
+        ],
+        [
+          "dx7/Factory",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "facet-pack-words",
+      "call": "facets",
+      "facet": "pack",
+      "query": {
+        "text": "s"
+      },
+      "expect": [
+        [
+          "my-sounds",
+          3
+        ],
+        [
+          "rave-stabs",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "tags-all",
+      "call": "tags",
+      "query": {},
+      "expect": [
+        [
+          "creator",
+          "",
+          "stab",
+          3
+        ],
+        [
+          "creator",
+          "",
+          "rave",
+          2
+        ],
+        [
+          "creator",
+          "character",
+          "Bright",
+          2
+        ],
+        [
+          "generated",
+          "",
+          "noisy",
+          1
+        ],
+        [
+          "creator",
+          "",
+          "soft",
+          1
+        ],
+        [
+          "generated",
+          "character",
+          "Bright",
+          1
+        ],
+        [
+          "generated",
+          "character",
+          "Dark",
+          1
+        ],
+        [
+          "creator",
+          "character",
+          "Dark",
+          1
+        ],
+        [
+          "creator",
+          "character",
+          "Detuned",
+          1
+        ],
+        [
+          "creator",
+          "character",
+          "Warm",
+          1
+        ],
+        [
+          "creator",
+          "era",
+          "1991",
+          1
+        ],
+        [
+          "creator",
+          "era",
+          "1992",
+          1
+        ],
+        [
+          "creator",
+          "instrument",
+          "Synth Pad|Glass",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "tags-chord",
+      "call": "tags",
+      "query": {
+        "text": "chord"
+      },
+      "expect": [
+        [
+          "creator",
+          "",
+          "stab",
+          2
+        ],
+        [
+          "creator",
+          "character",
+          "Bright",
+          1
+        ],
+        [
+          "creator",
+          "character",
+          "Dark",
+          1
+        ],
+        [
+          "creator",
+          "era",
+          "1992",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "tags-limit",
+      "call": "tags",
+      "query": {},
+      "limit": 2,
+      "expect": [
+        [
+          "creator",
+          "",
+          "stab",
+          3
+        ],
+        [
+          "creator",
+          "",
+          "rave",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "entries-of-performance",
+      "call": "entries",
+      "key": "pack:rave-stabs:g7/Chord G7.fs1",
+      "expect": [
+        [
+          16777217,
+          "pack:rave-stabs:g7/Chord G7.fs1#0"
+        ]
+      ]
+    },
+    {
+      "name": "entries-of-synp",
+      "call": "entries",
+      "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+      "expect": [
+        [
+          50331650,
+          "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0"
+        ],
+        [
+          50331651,
+          "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1"
+        ]
+      ]
+    },
+    {
+      "name": "entries-of-missing",
+      "call": "entries",
+      "key": "u:nothing",
+      "expect": []
+    },
+    {
+      "name": "group-stabs",
+      "call": "group",
+      "pack": "rave-stabs",
+      "group": "chord-g7",
+      "expect": [
+        [
+          16777216,
+          "pack:rave-stabs:g7/Chord G7.fs1",
+          2
+        ],
+        [
+          16777218,
+          "pack:rave-stabs:g7/Chord G7 B.fs1",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "group-variant-first",
+      "call": "group",
+      "pack": "my-sounds",
+      "group": "hoover",
+      "expect": [
+        [
+          50331648,
+          "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+          2
+        ],
+        [
+          50331649,
+          "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "keys-to-ids",
+      "call": "keys",
+      "keys": [
+        "dx7:Factory/ROM1A.syx#1",
+        "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1",
+        "pack:rave-stabs:g7/Chord G7.fs1#0",
+        "missing",
+        "dx7:Factory/ROM1A.syx#9",
+        "pack:rave-stabs:organ/Organ Stab.fs1"
+      ],
+      "expect": [
+        33554434,
+        50331651,
+        16777217,
+        16777219
+      ]
+    },
+    {
+      "name": "packs",
+      "call": "packs",
+      "expect": [
+        {
+          "place": 1,
+          "slug": "rave-stabs",
+          "title": "Rave Stabs",
+          "root": "packs",
+          "owner": "own",
+          "items": 4,
+          "image": "cover.jpg",
+          "path": "rave-stabs"
+        },
+        {
+          "place": 2,
+          "slug": "dx7/Factory",
+          "title": "DX7 Factory",
+          "root": "library",
+          "owner": "third-party",
+          "items": 3,
+          "image": null,
+          "path": "dx7/Factory"
+        },
+        {
+          "place": 3,
+          "slug": "my-sounds",
+          "title": "My Sounds",
+          "root": "user",
+          "owner": "own",
+          "items": 5,
+          "image": null,
+          "path": "my-sounds"
+        }
+      ]
+    },
+    {
+      "name": "stamps",
+      "call": "stamps",
+      "expect": [
+        [
+          "rave-stabs",
+          "a1"
+        ],
+        [
+          "dx7/Factory",
+          "b1"
+        ],
+        [
+          "my-sounds",
+          "c1"
+        ]
+      ]
+    },
+    {
+      "name": "parse-mixed",
+      "call": "parse",
+      "text": "warm pad #Pd @FS1R kind:Voice synth:DX7 pack:rave-stabs creator:Ann cat:Brass category:Organ tag:Stab mytag:Live era:1992 Character:Bright",
+      "expect": {
+        "words": [
+          "warm",
+          "pad"
+        ],
+        "categories": [
+          "Pd",
+          "Brass",
+          "Organ"
+        ],
+        "synths": [
+          "fs1r",
+          "dx7"
+        ],
+        "kinds": [
+          "voice"
+        ],
+        "packs": [
+          "rave-stabs"
+        ],
+        "creators": [
+          "Ann"
+        ],
+        "tags": [
+          [
+            "creator",
+            "",
+            "Stab"
+          ],
+          [
+            "user",
+            "",
+            "Live"
+          ],
+          [
+            "any",
+            "era",
+            "1992"
+          ],
+          [
+            "any",
+            "character",
+            "Bright"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "parse-quotes",
+      "call": "parse",
+      "text": "\"two words\" \"creator:Ann Example\" \"#notacategory\" glass\"pad",
+      "expect": {
+        "words": [
+          "two",
+          "words",
+          "notacategory",
+          "glass",
+          "pad"
+        ],
+        "categories": [],
+        "synths": [],
+        "kinds": [],
+        "packs": [],
+        "creators": [
+          "Ann Example"
+        ],
+        "tags": []
+      }
+    },
+    {
+      "name": "parse-edges",
+      "call": "parse",
+      "text": "# @ : a: :b tag:key:value rock'n'roll café-bar",
+      "expect": {
+        "words": [
+          "a",
+          "b",
+          "rock",
+          "n",
+          "roll",
+          "café",
+          "bar"
+        ],
+        "categories": [],
+        "synths": [],
+        "kinds": [],
+        "packs": [],
+        "creators": [],
+        "tags": [
+          [
+            "creator",
+            "key",
+            "value"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "generated-key-value",
+      "call": "search",
+      "query": {
+        "text": "character:bright"
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "generated-not-words",
+      "call": "search",
+      "query": {
+        "text": "noisy"
+      },
+      "expect": {
+        "total": 0,
+        "rows": []
+      }
+    },
+    {
+      "name": "generated-tags-member",
+      "call": "search",
+      "query": {
+        "tags": [
+          "noisy"
+        ]
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "tags-generated",
+      "call": "tags",
+      "query": {
+        "pack": "my-sounds"
+      },
+      "expect": [
+        [
+          "creator",
+          "",
+          "rave",
+          2
+        ],
+        [
+          "generated",
+          "",
+          "noisy",
+          1
+        ],
+        [
+          "creator",
+          "",
+          "soft",
+          1
+        ],
+        [
+          "generated",
+          "character",
+          "Bright",
+          1
+        ],
+        [
+          "generated",
+          "character",
+          "Dark",
+          1
+        ],
+        [
+          "creator",
+          "character",
+          "Detuned",
+          1
+        ],
+        [
+          "creator",
+          "character",
+          "Warm",
+          1
+        ],
+        [
+          "creator",
+          "era",
+          "1991",
+          1
+        ],
+        [
+          "creator",
+          "instrument",
+          "Synth Pad|Glass",
+          1
+        ]
+      ]
+    }
+  ]
+}

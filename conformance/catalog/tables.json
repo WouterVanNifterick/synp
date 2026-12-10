@@ -1,0 +1,641 @@
+{
+  "about": "Every table of the catalog built from packs.json, in id order (tags by item, source, key, value), and the words items_words gives each item.",
+  "meta": {
+    "columns": [
+      "key",
+      "value"
+    ],
+    "rows": [
+      [
+        "builder",
+        "conformance"
+      ],
+      [
+        "schema",
+        "2"
+      ]
+    ]
+  },
+  "packs": {
+    "columns": [
+      "id",
+      "slug",
+      "uid",
+      "root",
+      "path",
+      "title",
+      "vendor",
+      "owner",
+      "status",
+      "category",
+      "image",
+      "flags",
+      "items",
+      "writable",
+      "stamp",
+      "json"
+    ],
+    "rows": [
+      [
+        1,
+        "rave-stabs",
+        null,
+        "packs",
+        "rave-stabs",
+        "Rave Stabs",
+        "Someone",
+        "own",
+        "in-progress",
+        "SynComp",
+        "cover.jpg",
+        0,
+        4,
+        0,
+        "a1",
+        "{\"1\":\"one\",\"2\":\"two\",\"id\":\"rave-stabs\",\"title\":\"Rave Stabs\"}"
+      ],
+      [
+        2,
+        "dx7/Factory",
+        null,
+        "library",
+        "dx7/Factory",
+        "DX7 Factory",
+        null,
+        "third-party",
+        null,
+        null,
+        null,
+        1,
+        3,
+        0,
+        "b1",
+        "null"
+      ],
+      [
+        3,
+        "my-sounds",
+        "01JF6Y8Q4ZKQ7M0F3V9X2B5C1A",
+        "user",
+        "my-sounds",
+        "My Sounds",
+        null,
+        "own",
+        null,
+        "SynLead\nSynPad",
+        null,
+        2,
+        5,
+        1,
+        "c1",
+        "{\"id\":\"my-sounds\",\"schema\":2,\"description\":\"Café \\\"quoted\\\"   line\"}"
+      ]
+    ]
+  },
+  "files": {
+    "columns": [
+      "id",
+      "pack",
+      "path",
+      "section",
+      "format",
+      "size",
+      "hash",
+      "content"
+    ],
+    "rows": [
+      [
+        16777216,
+        1,
+        "g7/Chord G7.fs1",
+        "g7",
+        "fs1",
+        2887,
+        "aa",
+        null
+      ],
+      [
+        16777217,
+        1,
+        "g7/Chord G7 B.fs1",
+        "g7",
+        "fs1",
+        2887,
+        "bb",
+        null
+      ],
+      [
+        16777218,
+        1,
+        "organ/Organ Stab.fs1",
+        "organ",
+        "fs1",
+        2887,
+        "cc",
+        null
+      ],
+      [
+        33554432,
+        2,
+        "ROM1A.syx",
+        "Cartridges",
+        "syx",
+        4104,
+        null,
+        null
+      ],
+      [
+        50331648,
+        3,
+        "Leads/Hoover B.synp",
+        "Leads",
+        "synp",
+        900,
+        "dd",
+        "c0ffee01"
+      ],
+      [
+        50331649,
+        3,
+        "Leads/Hoover.synp",
+        "Leads",
+        "synp",
+        1200,
+        "ee",
+        "c0ffee02"
+      ],
+      [
+        50331650,
+        3,
+        "Pads/Glass \"Pad\".synp",
+        "Pads",
+        "synp",
+        800,
+        null,
+        null
+      ]
+    ]
+  },
+  "items": {
+    "columns": [
+      "id",
+      "key",
+      "pack",
+      "file",
+      "entry",
+      "parent",
+      "head",
+      "variants",
+      "name",
+      "kind",
+      "synth",
+      "category",
+      "category_native",
+      "creators",
+      "grp",
+      "variant",
+      "is_primary",
+      "program",
+      "flags",
+      "preview"
+    ],
+    "rows": [
+      [
+        16777216,
+        "pack:rave-stabs:g7/Chord G7.fs1",
+        1,
+        16777216,
+        null,
+        null,
+        null,
+        2,
+        "Chord G7",
+        "performance",
+        "fs1r",
+        "SynComp",
+        "Sc",
+        null,
+        "chord-g7",
+        null,
+        1,
+        null,
+        0,
+        1
+      ],
+      [
+        16777217,
+        null,
+        1,
+        16777216,
+        0,
+        16777216,
+        null,
+        null,
+        "Chord G7",
+        "voice",
+        "fs1r",
+        null,
+        null,
+        null,
+        null,
+        null,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        16777218,
+        "pack:rave-stabs:g7/Chord G7 B.fs1",
+        1,
+        16777217,
+        null,
+        null,
+        16777216,
+        null,
+        "Chord G7 B",
+        "performance",
+        "dx7",
+        "SynComp",
+        "Sc",
+        null,
+        "chord-g7",
+        "dark",
+        0,
+        null,
+        0,
+        0
+      ],
+      [
+        16777219,
+        "pack:rave-stabs:organ/Organ Stab.fs1",
+        1,
+        16777218,
+        null,
+        null,
+        null,
+        null,
+        "Organ Stab",
+        "performance",
+        "fs1r",
+        "Organ",
+        "Or",
+        null,
+        "organ",
+        null,
+        0,
+        null,
+        0,
+        0
+      ],
+      [
+        33554432,
+        "dx7:Factory/ROM1A.syx",
+        2,
+        33554432,
+        null,
+        null,
+        null,
+        null,
+        "ROM1A",
+        "bank",
+        "dx7",
+        null,
+        null,
+        null,
+        null,
+        null,
+        0,
+        null,
+        1,
+        0
+      ],
+      [
+        33554433,
+        null,
+        2,
+        33554432,
+        0,
+        33554432,
+        null,
+        null,
+        "BRASS   1",
+        "voice",
+        "dx7",
+        "Brass",
+        null,
+        null,
+        null,
+        null,
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        33554434,
+        null,
+        2,
+        33554432,
+        1,
+        33554432,
+        null,
+        null,
+        "STRINGS 1",
+        "voice",
+        "dx7",
+        "Strings",
+        null,
+        null,
+        null,
+        null,
+        0,
+        2,
+        1,
+        0
+      ],
+      [
+        50331648,
+        "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+        3,
+        50331648,
+        null,
+        null,
+        50331649,
+        null,
+        "Hoover B",
+        "performance",
+        "fs1x",
+        "SynLead",
+        null,
+        "Ann Example\nBo",
+        "hoover",
+        "detuned",
+        0,
+        null,
+        2,
+        0
+      ],
+      [
+        50331649,
+        "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+        3,
+        50331649,
+        null,
+        null,
+        null,
+        2,
+        "Hoover",
+        "performance",
+        "fs1x",
+        "SynLead",
+        null,
+        "Ann Example",
+        "hoover",
+        null,
+        1,
+        null,
+        2,
+        1
+      ],
+      [
+        50331650,
+        "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0",
+        3,
+        50331649,
+        0,
+        50331649,
+        null,
+        null,
+        "Hoover Saw",
+        "voice",
+        "anx",
+        null,
+        null,
+        null,
+        null,
+        null,
+        0,
+        null,
+        2,
+        0
+      ],
+      [
+        50331651,
+        "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1",
+        3,
+        50331649,
+        1,
+        50331649,
+        null,
+        null,
+        "Hoover Formant",
+        "voice",
+        "fs1r",
+        null,
+        null,
+        null,
+        null,
+        null,
+        0,
+        null,
+        2,
+        0
+      ],
+      [
+        50331652,
+        "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+        3,
+        50331650,
+        null,
+        null,
+        null,
+        null,
+        "Glass \"Pad\" Café",
+        "voice",
+        "dx7",
+        "SynPad",
+        "Pd",
+        "Bo",
+        null,
+        null,
+        0,
+        null,
+        2,
+        1
+      ]
+    ]
+  },
+  "tags": {
+    "columns": [
+      "item",
+      "source",
+      "key",
+      "value"
+    ],
+    "rows": [
+      [
+        16777216,
+        "creator",
+        "",
+        "stab"
+      ],
+      [
+        16777216,
+        "creator",
+        "character",
+        "Bright"
+      ],
+      [
+        16777216,
+        "creator",
+        "era",
+        "1992"
+      ],
+      [
+        16777218,
+        "creator",
+        "",
+        "stab"
+      ],
+      [
+        16777218,
+        "creator",
+        "character",
+        "Dark"
+      ],
+      [
+        16777219,
+        "creator",
+        "",
+        "stab"
+      ],
+      [
+        16777219,
+        "creator",
+        "character",
+        "Bright"
+      ],
+      [
+        50331648,
+        "creator",
+        "",
+        "rave"
+      ],
+      [
+        50331648,
+        "creator",
+        "character",
+        "Detuned"
+      ],
+      [
+        50331649,
+        "creator",
+        "",
+        "rave"
+      ],
+      [
+        50331649,
+        "creator",
+        "era",
+        "1991"
+      ],
+      [
+        50331649,
+        "generated",
+        "",
+        "noisy"
+      ],
+      [
+        50331649,
+        "generated",
+        "character",
+        "Bright"
+      ],
+      [
+        50331652,
+        "creator",
+        "",
+        "soft"
+      ],
+      [
+        50331652,
+        "creator",
+        "character",
+        "Warm"
+      ],
+      [
+        50331652,
+        "creator",
+        "instrument",
+        "Synth Pad|Glass"
+      ],
+      [
+        50331652,
+        "generated",
+        "character",
+        "Dark"
+      ]
+    ]
+  },
+  "links": {
+    "columns": [],
+    "rows": []
+  },
+  "items_words": {
+    "columns": [
+      "id",
+      "words"
+    ],
+    "rows": [
+      [
+        16777216,
+        "Chord G7  chord-g7 Rave Stabs g7  stab character Bright era 1992"
+      ],
+      [
+        16777217,
+        "Chord G7    "
+      ],
+      [
+        16777218,
+        "Chord G7 B  chord-g7 Rave Stabs g7  stab character Dark"
+      ],
+      [
+        16777219,
+        "Organ Stab  organ Rave Stabs organ  stab character Bright"
+      ],
+      [
+        33554432,
+        "ROM1A   DX7 Factory Cartridges "
+      ],
+      [
+        33554433,
+        "BRASS   1    "
+      ],
+      [
+        33554434,
+        "STRINGS 1    "
+      ],
+      [
+        50331648,
+        "Hoover B Ann Example\nBo hoover My Sounds Leads  rave character Detuned"
+      ],
+      [
+        50331649,
+        "Hoover Ann Example hoover My Sounds Leads  rave era 1991"
+      ],
+      [
+        50331650,
+        "Hoover Saw    "
+      ],
+      [
+        50331651,
+        "Hoover Formant    "
+      ],
+      [
+        50331652,
+        "Glass \"Pad\" Café Bo  My Sounds Pads instrument Synth Pad|Glass character Warm  soft"
+      ]
+    ]
+  }
+}
