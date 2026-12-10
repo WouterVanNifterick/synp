@@ -380,7 +380,8 @@ int main(int argc, char** argv) {
         return 2;
     }
     const fs::path root = fs::u8path(argv[1]);
-    const fs::path work = fs::u8path(argv[2]);
+    // Absolute, as the paths the configs give are read from each config's own folder (spec/library.md, section 2).
+    const fs::path work = fs::absolute(fs::u8path(argv[2])).lexically_normal();
     std::string serveExe, only;
     for (int k = 3; k + 1 < argc; k += 2) {
         const std::string a = argv[k];
