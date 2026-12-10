@@ -5,6 +5,7 @@
 #   synp_catalog      the catalog, catalog.sqlite: built (catalog.h) and asked (query.h); needs SQLite with FTS5
 #   synp_library      the library (library.h): packs found, the catalog kept current, the user's state, writes,
 #                     history, trash and the journal, answered on a thread of its own; needs synp_catalog
+#   synp_cli          the command line, synp(.exe): one request, or `synp serve` (cli/synp.cpp)
 #   synp_conformance  the conformance runner (test/conformance.cpp), and the test "synp" that runs it on the folder
 #                     this cpp/ is in
 #
@@ -79,6 +80,11 @@ if(SYNP_CATALOG)
     target_link_libraries(synp_library PUBLIC Threads::Threads)
   endif()
   synp_flags(synp_library)
+
+  add_executable(synp_cli cli/synp.cpp)
+  set_target_properties(synp_cli PROPERTIES OUTPUT_NAME synp)
+  target_link_libraries(synp_cli PRIVATE synp_library)
+  synp_flags(synp_cli)
 endif()
 
 if(SYNP_TESTS)
