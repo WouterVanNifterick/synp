@@ -80,6 +80,10 @@ A **source**:
 
 A source with no `path` is read-only, and is described by its `index`, its `files` or both.
 
+**Paths.** In a JSON config, a relative path (`userData`, a source's `path`, an `index`) is read from the config
+file's folder. In a program, a relative path is read from the working directory as it is when the library opens. From
+then on the library holds every path absolute, so the working directory may change while it runs.
+
 ### 2.1 The library's own folder
 
 | File | |
