@@ -162,7 +162,8 @@ bool Library::Core::fileBytes(const PackInfo& p, const std::string& path, std::v
     folder = false;
     const LibrarySource& src = config.sources[(size_t)p.source];
     if (p.kind == PackInfo::Named) return src.read && src.read(inSource(p, path), out);
-    if (p.kind == PackInfo::Index) return false;
+    // An index's pack has no folder: a file is read through the source's read by the path the index gives (section 2).
+    if (p.kind == PackInfo::Index) return src.read && src.read(path, out);
     if (p.kind == PackInfo::PackFile) {
         std::vector<uint8_t> bytes;
         std::vector<zip::Entry> all;
