@@ -3,6 +3,8 @@
 #   synp              the format: meta.json, .synp files and folders, packs, the user's state, tags, keys (C++17, the
 #                     standard library only)
 #   synp_catalog      the catalog, catalog.sqlite: built (catalog.h) and asked (query.h); needs SQLite with FTS5
+#   synp_library      the library (library.h): packs found, the catalog kept current, the user's state, writes,
+#                     history, trash and the journal, answered on a thread of its own; needs synp_catalog
 #   synp_conformance  the conformance runner (test/conformance.cpp), and the test "synp" that runs it on the folder
 #                     this cpp/ is in
 #
@@ -67,6 +69,16 @@ if(SYNP_CATALOG)
   target_include_directories(synp_catalog PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
   target_link_libraries(synp_catalog PUBLIC synp ${_synp_sqlite})
   synp_flags(synp_catalog)
+
+  add_library(synp_library STATIC src/library.cpp src/library_files.cpp src/library_look.cpp src/library_reads.cpp
+              src/library_writes.cpp src/library_manage.cpp)
+  add_library(synp::library ALIAS synp_library)
+  target_link_libraries(synp_library PUBLIC synp_catalog)
+  if(UNIX)
+    find_package(Threads REQUIRED)
+    target_link_libraries(synp_library PUBLIC Threads::Threads)
+  endif()
+  synp_flags(synp_library)
 endif()
 
 if(SYNP_TESTS)
