@@ -15,12 +15,14 @@
 namespace synp::json {
 
 struct Value {
-    enum Type { Null, Bool, Number, String, Array, Object } type = Null;
+    // Bytes is no JSON: a binding's bytes as they are (spec/library.md, section 13), written as base64 text.
+    enum Type { Null, Bool, Number, String, Array, Object, Bytes } type = Null;
     bool b = false;
     double n = 0;
     std::string s;                                       // UTF-8; a lone surrogate an escape made keeps its 3 bytes
     std::vector<Value> items;                            // Array
     std::vector<std::pair<std::string, Value>> members;  // Object, in the order they came
+    std::vector<uint8_t> bytes;                          // Bytes
 
     Value() = default;
     static Value string(std::string v);
@@ -29,6 +31,7 @@ struct Value {
     static Value array(std::vector<Value> v = {});
     static Value object();
     static Value strings(const std::vector<std::string>& v);   // an array of strings
+    static Value binary(std::vector<uint8_t> v);
 
     const Value* get(const std::string& key) const;     // nullptr when missing or not an object
     Value* get(const std::string& key);
@@ -43,7 +46,7 @@ struct Value {
 // U+FFFD. False, with why in error, for text that is not JSON.
 bool parse(const std::vector<uint8_t>& bytes, Value& out, std::string* error = nullptr);
 bool parse(const std::string& utf8, Value& out, std::string* error = nullptr);
-// JSON.stringify(value, null, indent).
+// JSON.stringify(value, null, indent); Bytes as their base64 text.
 std::string stringify(const Value& v, int indent = 2);
 // A number as JavaScript's String(n) writes it.
 std::string numberText(double v);
@@ -51,5 +54,13 @@ std::string numberText(double v);
 std::string decodeUtf8(const uint8_t* p, size_t n);
 // -1, 0 or 1 as a < b orders them in JavaScript, by UTF-16 code units.
 int compareUtf16(const std::string& a, const std::string& b);
+// Base64 (RFC 4648, with padding), and back; false for text that is not base64.
+std::string base64(const uint8_t* p, size_t n);
+inline std::string base64(const std::vector<uint8_t>& v) { return base64(v.data(), v.size()); }
+bool unbase64(const std::string& text, std::vector<uint8_t>& out);
+// A value with every Bytes as its base64 text, so it is JSON; and back, every string member named "bytes" that
+// is base64 as Bytes.
+Value textForm(const Value& v);
+Value bytesForm(const Value& v);
 
 } // namespace synp::json

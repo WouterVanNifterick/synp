@@ -61,6 +61,7 @@ bool same(const Value& a, const Value& b) {
     case Value::Bool: return a.b == b.b;
     case Value::Number: return a.n == b.n;
     case Value::String: return a.s == b.s;
+    case Value::Bytes: return a.bytes == b.bytes;
     case Value::Array:
         if (a.items.size() != b.items.size()) return false;
         for (size_t k = 0; k < a.items.size(); ++k)

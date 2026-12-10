@@ -18,6 +18,7 @@ Value Value::number(double v) { Value j; j.type = Number; j.n = v; return j; }
 Value Value::boolean(bool v) { Value j; j.type = Bool; j.b = v; return j; }
 Value Value::array(std::vector<Value> v) { Value j; j.type = Array; j.items = std::move(v); return j; }
 Value Value::object() { Value j; j.type = Object; return j; }
+Value Value::binary(std::vector<uint8_t> v) { Value j; j.type = Bytes; j.bytes = std::move(v); return j; }
 
 Value Value::strings(const std::vector<std::string>& v) {
     Value j = array();
@@ -428,6 +429,7 @@ static void write(std::string& o, const Value& v, const std::string& gap, const 
     case Value::Bool: o += v.b ? "true" : "false"; return;
     case Value::Number: o += std::isfinite(v.n) ? numberText(v.n) : "null"; return;
     case Value::String: quote(o, v.s); return;
+    case Value::Bytes: quote(o, base64(v.bytes)); return;
     case Value::Array: {
         if (v.items.empty()) { o += "[]"; return; }
         const std::string inner = indent + gap;
@@ -465,6 +467,83 @@ static void write(std::string& o, const Value& v, const std::string& gap, const 
         return;
     }
     }
+}
+
+static const char kBase64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+std::string base64(const uint8_t* p, size_t n) {
+    std::string o;
+    o.reserve((n + 2) / 3 * 4);
+    for (size_t i = 0; i < n; i += 3) {
+        const uint32_t v = (uint32_t)p[i] << 16 | (i + 1 < n ? (uint32_t)p[i + 1] << 8 : 0) | (i + 2 < n ? p[i + 2] : 0);
+        o += kBase64[v >> 18 & 63];
+        o += kBase64[v >> 12 & 63];
+        o += i + 1 < n ? kBase64[v >> 6 & 63] : '=';
+        o += i + 2 < n ? kBase64[v & 63] : '=';
+    }
+    return o;
+}
+
+bool unbase64(const std::string& text, std::vector<uint8_t>& out) {
+    out.clear();
+    if (text.size() % 4) return false;
+    out.reserve(text.size() / 4 * 3);
+    for (size_t i = 0; i < text.size(); i += 4) {
+        uint32_t v = 0;
+        int pad = 0;
+        for (size_t k = 0; k < 4; ++k) {
+            const char c = text[i + k];
+            const char* at = c ? std::strchr(kBase64, c) : nullptr;
+            if (c == '=' && i + 4 == text.size() && k >= 2) {
+                ++pad;
+                v <<= 6;
+                continue;
+            }
+            if (!at || pad) return false;
+            v = v << 6 | (uint32_t)(at - kBase64);
+        }
+        out.push_back((uint8_t)(v >> 16));
+        if (pad < 2) out.push_back((uint8_t)(v >> 8));
+        if (pad < 1) out.push_back((uint8_t)v);
+    }
+    return true;
+}
+
+Value textForm(const Value& v) {
+    switch (v.type) {
+    case Value::Bytes: return Value::string(base64(v.bytes));
+    case Value::Array: {
+        Value o = Value::array();
+        o.items.reserve(v.items.size());
+        for (auto& x : v.items) o.items.push_back(textForm(x));
+        return o;
+    }
+    case Value::Object: {
+        Value o = Value::object();
+        o.members.reserve(v.members.size());
+        for (auto& m : v.members) o.members.emplace_back(m.first, textForm(m.second));
+        return o;
+    }
+    default: return v;
+    }
+}
+
+Value bytesForm(const Value& v) {
+    if (v.type == Value::Array) {
+        Value o = Value::array();
+        o.items.reserve(v.items.size());
+        for (auto& x : v.items) o.items.push_back(bytesForm(x));
+        return o;
+    }
+    if (v.type != Value::Object) return v;
+    Value o = Value::object();
+    o.members.reserve(v.members.size());
+    for (auto& m : v.members) {
+        std::vector<uint8_t> b;
+        if (m.first == "bytes" && m.second.type == Value::String && unbase64(m.second.s, b)) o.members.emplace_back(m.first, Value::binary(std::move(b)));
+        else o.members.emplace_back(m.first, bytesForm(m.second));
+    }
+    return o;
 }
 
 std::string stringify(const Value& v, int indent) {
