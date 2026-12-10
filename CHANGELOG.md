@@ -9,6 +9,9 @@
 - Library interface, draft revision 3: colour marks and junk, `step` through a list, `similar`, the `creator` facet;
   4 cases more. The suggested tag key `feature:`. [spec/browse.md](spec/browse.md): how a browser behaves.
 - `@synp/core`: a typed client of the library (`library.ts`), over HTTP or `synp serve` (`nodeServe.ts`).
+- The C++ library passes revision 3's cases. A library row's `key` is never empty: an entry with no key of its own
+  answers `<patch key>#<entry>`. In a JSON config a source's `read` is a folder, and an `index`'s pack is read through
+  `read`; 3 cases more.
 
 ## Revision 2, 2026-12-10
 
