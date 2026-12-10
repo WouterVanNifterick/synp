@@ -1,0 +1,394 @@
+{
+  "about": "meta.json read and written (format.md, section 4)",
+  "cases": [
+    {
+      "name": "full",
+      "input": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"uid\": \"01JF6Y8Q4ZKQ7M0F3V9X2B5C1D\",\n  \"name\": \"Soft Pad\",\n  \"kind\": \"voice\",\n  \"synth\": \"dx7\",\n  \"category\": [\n    \"SynPad\"\n  ],\n  \"categoryNative\": \"Pd\",\n  \"creators\": [\n    \"Ann Example\"\n  ],\n  \"description\": \"Slow and warm.\",\n  \"created\": \"2026-12-10\",\n  \"modified\": \"2026-12-10\",\n  \"tags\": [\n    \"soft\",\n    \"character:Warm\"\n  ],\n  \"flags\": [\n    \"factory\"\n  ],\n  \"group\": \"soft-pad\",\n  \"variant\": \"bright\",\n  \"primary\": true,\n  \"payload\": [\n    {\n      \"file\": \"patch.syx\",\n      \"type\": \"sysex\",\n      \"holds\": [\n        \"voice\"\n      ]\n    }\n  ],\n  \"contents\": [\n    {\n      \"kind\": \"voice\",\n      \"name\": \"SOFT PAD\",\n      \"part\": 1\n    }\n  ],\n  \"links\": [\n    {\n      \"rel\": \"derived-from\",\n      \"uid\": \"01JF6Y8Q4ZKQ7M0F3V9X2B5C1E\"\n    }\n  ]\n}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+          "name": "Soft Pad",
+          "kind": "voice",
+          "synth": "dx7",
+          "category": [
+            "SynPad"
+          ],
+          "categoryNative": "Pd",
+          "creators": [
+            "Ann Example"
+          ],
+          "description": "Slow and warm.",
+          "created": "2026-12-10",
+          "modified": "2026-12-10",
+          "tags": [
+            "soft",
+            "character:Warm"
+          ],
+          "flags": [
+            "factory"
+          ],
+          "group": "soft-pad",
+          "variant": "bright",
+          "primary": true,
+          "payload": [
+            {
+              "file": "patch.syx",
+              "type": "sysex",
+              "holds": [
+                "voice"
+              ]
+            }
+          ],
+          "contents": [
+            {
+              "kind": "voice",
+              "name": "SOFT PAD",
+              "part": 1
+            }
+          ],
+          "links": [
+            {
+              "rel": "derived-from",
+              "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1E"
+            }
+          ]
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"uid\": \"01JF6Y8Q4ZKQ7M0F3V9X2B5C1D\",\n  \"name\": \"Soft Pad\",\n  \"kind\": \"voice\",\n  \"synth\": \"dx7\",\n  \"category\": [\n    \"SynPad\"\n  ],\n  \"categoryNative\": \"Pd\",\n  \"creators\": [\n    \"Ann Example\"\n  ],\n  \"description\": \"Slow and warm.\",\n  \"created\": \"2026-12-10\",\n  \"modified\": \"2026-12-10\",\n  \"tags\": [\n    \"soft\",\n    \"character:Warm\"\n  ],\n  \"flags\": [\n    \"factory\"\n  ],\n  \"group\": \"soft-pad\",\n  \"variant\": \"bright\",\n  \"primary\": true,\n  \"payload\": [\n    {\n      \"file\": \"patch.syx\",\n      \"type\": \"sysex\",\n      \"holds\": [\n        \"voice\"\n      ]\n    }\n  ],\n  \"contents\": [\n    {\n      \"kind\": \"voice\",\n      \"name\": \"SOFT PAD\",\n      \"part\": 1\n    }\n  ],\n  \"links\": [\n    {\n      \"rel\": \"derived-from\",\n      \"uid\": \"01JF6Y8Q4ZKQ7M0F3V9X2B5C1E\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "out-of-order",
+      "input": "{\"tags\":[\"a\"],\"name\":\"Pad\",\"zebra\":1,\"version\":1,\"format\":\"synp\",\"kind\":\"voice\",\"apple\":{\"x\":[1,2]}}",
+      "expect": {
+        "meta": {
+          "tags": [
+            "a"
+          ],
+          "name": "Pad",
+          "zebra": 1,
+          "version": 1,
+          "format": "synp",
+          "kind": "voice",
+          "apple": {
+            "x": [
+              1,
+              2
+            ]
+          }
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"Pad\",\n  \"kind\": \"voice\",\n  \"tags\": [\n    \"a\"\n  ],\n  \"zebra\": 1,\n  \"apple\": {\n    \"x\": [\n      1,\n      2\n    ]\n  }\n}\n"
+      }
+    },
+    {
+      "name": "unknown-and-known-sound-members",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"G7\",\"riffs\":[1],\"facts\":[\"f\"],\"knownFrom\":\"x\",\"score\":{\"a\":1},\"steps\":[],\"reference\":{}}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "G7",
+          "riffs": [
+            1
+          ],
+          "facts": [
+            "f"
+          ],
+          "knownFrom": "x",
+          "score": {
+            "a": 1
+          },
+          "steps": [],
+          "reference": {}
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"G7\",\n  \"knownFrom\": \"x\",\n  \"facts\": [\n    \"f\"\n  ],\n  \"reference\": {},\n  \"score\": {\n    \"a\": 1\n  },\n  \"steps\": [],\n  \"riffs\": [\n    1\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "fsvr-2",
+      "input": "{\"fsvr\":2,\"kind\":\"performance\",\"name\":\"Solid Bass\",\"category\":\"Bass\",\"author\":\"Someone\",\"description\":\"\",\"tags\":[\"DX7\"],\"origin\":{\"file\":\"ROM1A.syx\"}}",
+      "expect": {
+        "meta": {
+          "kind": "performance",
+          "name": "Solid Bass",
+          "description": "",
+          "tags": [
+            "DX7"
+          ],
+          "origin": {
+            "file": "ROM1A.syx"
+          },
+          "format": "synp",
+          "version": 0,
+          "creators": [
+            "Someone"
+          ],
+          "categoryNative": "Bass"
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"Solid Bass\",\n  \"kind\": \"performance\",\n  \"categoryNative\": \"Bass\",\n  \"creators\": [\n    \"Someone\"\n  ],\n  \"description\": \"\",\n  \"tags\": [\n    \"DX7\"\n  ],\n  \"origin\": {\n    \"file\": \"ROM1A.syx\"\n  }\n}\n"
+      }
+    },
+    {
+      "name": "creator-and-author",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"x\",\"creator\":\"One\",\"author\":\"Two\"}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "x",
+          "creators": [
+            "Two"
+          ]
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"x\",\n  \"creators\": [\n    \"Two\"\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "creators-kept-over-author",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"x\",\"creators\":[\"Kept\"],\"author\":\"Dropped\"}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "x",
+          "creators": [
+            "Kept"
+          ]
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"x\",\n  \"creators\": [\n    \"Kept\"\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "category-string",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"x\",\"category\":\"Pd\"}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "x",
+          "categoryNative": "Pd"
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"x\",\n  \"categoryNative\": \"Pd\"\n}\n"
+      }
+    },
+    {
+      "name": "category-empty-string",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"x\",\"category\":\"\"}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "x"
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"x\"\n}\n"
+      }
+    },
+    {
+      "name": "newer-version",
+      "input": "{\"format\":\"synp\",\"version\":2,\"name\":\"Next\",\"future\":true}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 2,
+          "name": "Next",
+          "future": true
+        },
+        "problems": 1,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"Next\",\n  \"future\": true\n}\n"
+      }
+    },
+    {
+      "name": "no-version",
+      "input": "{\"format\":\"synp\",\"name\":\"x\"}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "name": "x",
+          "version": 0
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"x\"\n}\n"
+      }
+    },
+    {
+      "name": "wrong-types",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":5,\"tags\":\"solo\",\"creators\":[\"a\",3],\"primary\":\"yes\",\"uid\":7,\"synths\":[true]}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "",
+          "tags": [
+            "solo"
+          ],
+          "creators": [
+            "a"
+          ],
+          "synths": []
+        },
+        "problems": 6,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"\",\n  \"synths\": [],\n  \"creators\": [\n    \"a\"\n  ],\n  \"tags\": [\n    \"solo\"\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "bad-payload",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"x\",\"payload\":[{\"file\":\"patch.syx\",\"type\":\"sysex\"},{\"file\":3},\"x\"]}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "x",
+          "payload": [
+            {
+              "file": "patch.syx",
+              "type": "sysex"
+            }
+          ]
+        },
+        "problems": 1,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"x\",\n  \"payload\": [\n    {\n      \"file\": \"patch.syx\",\n      \"type\": \"sysex\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "payload-not-a-list",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"x\",\"payload\":{\"file\":\"patch.syx\"}}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "x",
+          "payload": []
+        },
+        "problems": 1,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"x\",\n  \"payload\": []\n}\n"
+      }
+    },
+    {
+      "name": "member-names-of-objects",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"Pad\",\"constructor\":\"c\",\"toString\":[\"t\"],\"__proto__\":{\"x\":1},\"hasOwnProperty\":0}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "Pad",
+          "constructor": "c",
+          "toString": [
+            "t"
+          ],
+          "__proto__": {
+            "x": 1
+          },
+          "hasOwnProperty": 0
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"Pad\",\n  \"constructor\": \"c\",\n  \"toString\": [\n    \"t\"\n  ],\n  \"__proto__\": {\n    \"x\": 1\n  },\n  \"hasOwnProperty\": 0\n}\n"
+      }
+    },
+    {
+      "name": "integer-member-names",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"Pad\",\"2\":\"b\",\"1\":\"a\"}",
+      "expect": {
+        "meta": {
+          "1": "a",
+          "2": "b",
+          "format": "synp",
+          "version": 1,
+          "name": "Pad"
+        },
+        "problems": 0,
+        "written": "{\n  \"1\": \"a\",\n  \"2\": \"b\",\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"Pad\"\n}\n"
+      }
+    },
+    {
+      "name": "unicode",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"Caf\\u00e9 \\ud83d\\ude00\",\"description\":\"a\\u2028b\"}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "Café 😀",
+          "description": "a b"
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"Café 😀\",\n  \"description\": \"a b\"\n}\n"
+      }
+    },
+    {
+      "name": "not-synp",
+      "input": "{\"format\":\"other\",\"version\":1,\"name\":\"x\"}",
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "no-format",
+      "input": "{\"name\":\"x\"}",
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "not-an-object",
+      "input": "[\"format\",\"synp\"]",
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "not-json",
+      "input": "{\"format\":\"synp\",",
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "analysis-kept",
+      "input": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"A\",\n  \"links\": [],\n  \"analysis\": {\n    \"version\": 1,\n    \"renderer\": \"fs1x 2026-12\",\n    \"descriptors\": {\n      \"attack\": 0.012,\n      \"centroid\": 2400\n    },\n    \"tags\": [\n      \"character:Bright\",\n      7\n    ]\n  },\n  \"riffs\": []\n}\n",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "A",
+          "links": [],
+          "analysis": {
+            "version": 1,
+            "renderer": "fs1x 2026-12",
+            "descriptors": {
+              "attack": 0.012,
+              "centroid": 2400
+            },
+            "tags": [
+              "character:Bright",
+              7
+            ]
+          },
+          "riffs": []
+        },
+        "problems": 0,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"A\",\n  \"links\": [],\n  \"analysis\": {\n    \"version\": 1,\n    \"renderer\": \"fs1x 2026-12\",\n    \"descriptors\": {\n      \"attack\": 0.012,\n      \"centroid\": 2400\n    },\n    \"tags\": [\n      \"character:Bright\",\n      7\n    ]\n  },\n  \"riffs\": []\n}\n"
+      }
+    },
+    {
+      "name": "analysis-not-object",
+      "input": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"A\",\n  \"analysis\": \"bright\"\n}\n",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "A"
+        },
+        "problems": 1,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"A\"\n}\n"
+      }
+    }
+  ]
+}
