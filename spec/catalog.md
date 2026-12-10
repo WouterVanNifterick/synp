@@ -1,0 +1,197 @@
+# synp catalog, schema 2
+
+The catalog is one SQLite database, `catalog.sqlite`, of every pack's patches and entries. It is made from the packs'
+indexes ([format.md](format.md), section 7.4) and is never edited by hand or committed: delete it and it is made again
+from the same packs. An app may put a pack in, or take one out, while it runs.
+
+Every implementation runs the same SQL:
+
+- [`sql/schema.sql`](../sql/schema.sql) makes the tables;
+- [`sql/catalog.sql`](../sql/catalog.sql) holds the fixed statements, by name.
+
+The database needs SQLite with FTS5 and the JSON functions (3.38 or later).
+
+## 1. Tables
+
+| Table | Holds |
+| --- | --- |
+| `meta` | `schema` (`2`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
+| `packs` | one row per pack; its manifest as read in `json` |
+| `files` | one row per file of a pack; `hash` is its SHA-256, `content` a patch's content hash (format.md, 3.5) |
+| `items` | one row per patch and per entry |
+| `tags` | one row per tag of an item: `source` is `creator`, `generated` or `user`; `key` is `''` for a plain tag |
+| `links` | links between items |
+| `items_words` (a view) | the words a search finds an item by |
+| `items_fts` (FTS5) | the index of those words, keeping no text |
+
+**Ids.**
+- A pack's id is its place among the packs, from 1.
+- A file's id and an item's id are the pack's id × 2^24 plus their place in the pack, from 0.
+
+So the items' ids are the order a list shows them in, and a pack's rows are one range of ids. A pack holds fewer than
+2^24 files and fewer than 2^24 items.
+
+**Lists in one column.** `packs.category`, `items.category` and `items.creators` hold arrays as text, one value per
+line (`\n` between them), the first first. An empty list is NULL.
+
+**Left out.**
+- **An entry's key.** When an entry's key is its patch's key followed by `#<entry>`, the entry keeps no key of its own:
+  `items.key` is NULL.
+- **A head of one's own.** An item that stands for itself in a folded list has no `head`.
+- **The section** is the file's (`files.section`), taken from the first item of that file.
+
+**The packs' columns.** `flags` holds CLAP's flags as bits: 1 factory, 2 user, 4 demo. `writable` is 0 or 1. `root` is
+where the pack sits: `packs`, `added`, `library` or `user`. `path` is its folder under that root, with `/` between
+parts.
+
+## 2. Building
+
+### 2.1 A new catalog
+
+Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '2')` and `('builder', <who>)`. Then put each
+pack in, in order, at places 1, 2, 3 …
+
+### 2.2 Putting a pack in
+
+`putPack(pack, place)`. The input is a pack as `conformance/catalog/packs.json` holds them, the shape an `index.json`
+gives:
+
+1. **Check the place.** `place` must be a whole number from 1 with `place × 2^24` at most 2^53 − 1, and the pack must
+   hold fewer than 2^24 files and items. Otherwise refuse.
+2. **Take out** any pack of the same slug (2.3).
+3. **Refuse a taken place.** If `pack_slug_at(place)` gives a slug, another pack is there: refuse.
+4. **Work out the heads.** The members of a group are its items with a `group` and no `entry`, in pack order.
+   - The group's head is the first member marked `primary`, else the first member.
+   - Every other member's `head` is the head's id.
+   - The head's `variants` is the number of members when there are more than one, else NULL.
+5. **In one transaction**, with `PRAGMA defer_foreign_keys = ON`, since a variant may come before its head:
+   1. `put_pack` with the pack's columns:
+      - `category` as lines;
+      - `flags` as bits;
+      - `items` is the number of items;
+      - `json` is the pack's manifest as JSON (`null` for none).
+   2. `put_file` for each file, at id `first + place in files`.
+   3. `put_item` for each item, at id `first + place in items`:
+      - `file` and `parent` become ids;
+      - `key` is NULL as in section 1;
+      - the lists become lines;
+      - `is_primary` and `preview` are 0 or 1.
+   4. `put_tag` for each of its creator tags, split as format.md section 5 splits them, with source `creator`; then
+      for each of its generated tags, with source `generated`.
+   5. `put_words(first, past)`.
+
+   `first` is `place × 2^24`; `past` is `(place + 1) × 2^24`.
+
+If anything fails, roll back.
+
+### 2.3 Taking a pack out
+
+`removePack(slug)`. If `pack_id(slug)` gives nothing, do nothing. Otherwise, in one transaction:
+
+1. `remove_words(first, past)`, **before** the rows the words come from are deleted;
+2. `remove_tags`, `remove_links`, `remove_items` and `remove_files`, each on `(first, past)`;
+3. `remove_pack(id)`.
+
+### 2.4 Finishing
+
+A builder MAY run `optimize` once all packs are in. A builder that writes a file SHOULD write it under a temporary
+name and rename it into place.
+
+## 3. Queries
+
+A query is the text of a search box and the facets chosen:
+
+| Member | |
+| --- | --- |
+| `text` | the search box's text (3.1) |
+| `kind`, `synth`, `category`, `pack` | a facet's value; `category` is a shared category or a synth's own; `pack` is a slug |
+| `root` | only packs of this root |
+| `tags` | tags each row must have, as written (`character:Warm`, `stab`), of any source |
+| `entries` | list entries too, not only patches |
+| `keys` | only these keys (the starred ones) |
+
+### 3.1 The text
+
+The text is cut into tokens, from the left: a run of characters between two double quotes (`"…"`), or else a run of
+characters that are not space. Space is what JavaScript's `\s` matches: Unicode's White_Space, and U+FEFF. One double
+quote at the start of a token and one at its end are dropped, so quotes keep a value with spaces in one token; a quote
+inside a token (`glass"pad`) is part of it, and an unclosed quote begins a token of non-space characters as any other
+character does. Each token is then taken by the first rule that fits:
+
+| Token | Means |
+| --- | --- |
+| `#<c>` (not quoted) | category `c` |
+| `@<s>` (not quoted) | synth `s`, in lower case |
+| `<key>:<value>`, with the colon neither first nor last | `kind:` (value in lower case), `synth:` (value in lower case), `pack:`, `creator:`, `cat:` or `category:`; `tag:<t>` a creator tag; `mytag:<t>` a user tag; any other key, a tag of any source |
+| anything else | words: the token cut at every character that is neither a letter nor a number |
+
+A tag given as `<key>:<value>` has its key in lower case.
+
+- **Letters and numbers.** Unicode's general categories L and N (JavaScript's `\p{L}` and `\p{N}`), as Unicode 16.0
+  has them: `²`, `½` and `Ⅻ` are numbers.
+- **Lower case.** Unicode's full default lower-casing, JavaScript's `toLowerCase`, with its rule for a final sigma: `İ`
+  gives `i̇`, and a `Σ` that ends a word gives `ς`.
+- **The query's own members.** `kind` and `synth` are taken as given, not lower-cased. The keys of the tags in `tags`
+  are lower-cased as the text's are.
+
+### 3.2 Conditions
+
+All conditions must hold:
+
+| Condition | Holds when |
+| --- | --- |
+| **Patches only** | `entry IS NULL`, unless `entries` is set |
+| **Words**, patches only | the item's id is among `words_matching` for all the words at once, each quoted and searched as a prefix: `"brass"* "warm"*`, a `"` inside a word doubled |
+| **Words**, with `entries` | for each word alone, the item or its parent is among `words_matching` for that word. So `rom1a brass` gives the brass voices of the bank ROM1A |
+| **Kind, synth** | each kind from the text and the query's `kind` equals `items.kind`; likewise for synth |
+| **Category** | for each category, `category_native` equals it (case ignored), or one of the item's category lines does (case ignored) |
+| **Pack** | for each pack, the item is in the pack of that slug |
+| **Root** | the item's pack has that root |
+| **Creator** | for each creator, it is a part of the item's creators text (case ignored) |
+| **Tag** | for each tag, the item has a tag of that key with that value (value case ignored), of the source asked for, or of any source |
+
+**Case ignored** is SQLite's: `lower()` and `COLLATE NOCASE`, which fold A to Z and nothing else. So `Émile` does not
+match `émile`, in either implementation.
+| **Keys** | the item's id is among the ids of the keys (3.5) |
+
+### 3.3 Results and the fold
+
+A query's results are ids in ascending order.
+
+- **Unfolded.** Every item that meets the conditions, once.
+- **Folded** (the default). A group whose items match gives one row:
+  - its head when the head matches;
+  - otherwise the matching member with the least id.
+
+  An item with no head and no group stands for itself. So a row is always an item the query asked for: under `@dx7`,
+  the DX7 variant of a group whose primary is an FS1R patch.
+
+`total` is the number of results. A page is `offset` and `limit` (at most 10,000) into them. A row's columns are those
+of the `rows` fragment, read for the page's ids.
+
+### 3.4 Facets and tags
+
+- **Facets.** A facet counts, for each of its values, the items that meet every condition except the facet's own:
+  `GROUP BY` the value, most first, then by value.
+  - `kind` and `synth` count their column.
+  - `category` counts the first category line.
+  - `pack` counts the pack's slug.
+
+  NULL values are not counted.
+- **Tag counts.** These count the distinct items for each `(source, key, value)` among the items that meet every
+  condition: most first, then by key and value, at most a limit (200 unless asked).
+
+### 3.5 Other reads
+
+| Read | Gives |
+| --- | --- |
+| `idsOfKeys(keys)` | the ids of the keys the catalog has, in the order given. A key is first looked up as an item's own key; otherwise `<patch key>#<n>` is the entry `n` of that patch that keeps no key of its own. `n` is decimal digits, leading zeros allowed: `#01` is entry 1 |
+| `groupItems(pack, group)` | the patches of a group, in id order |
+| `entriesOf(key)` | the entries of a patch, in id order |
+| `listPacks` | the packs in id order (`list_packs`) |
+| `packStamps` | each pack's slug and stamp, in id order (`pack_stamps`) |
+
+## 4. Conformance
+
+`conformance/catalog/` holds packs, the catalog built from them, and queries with their results. An implementation
+builds the catalog from `packs.json` and MUST give the same table rows and the same answer to every query.
