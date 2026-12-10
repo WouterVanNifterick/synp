@@ -1,0 +1,115 @@
+{
+  "format": "synpack-index",
+  "version": 1,
+  "stamp": "bank-1",
+  "pack": {
+    "schema": 2,
+    "id": "bank",
+    "title": "Bank",
+    "owner": "third-party",
+    "items": 3
+  },
+  "files": [
+    [
+      "Bank.syx",
+      "syx",
+      6,
+      "daac3f5a5c928b5ef4171a6568a4fd9cc98efd92839dc1da969510ec2ed5ac6e",
+      null
+    ]
+  ],
+  "columns": [
+    "key",
+    "file",
+    "entry",
+    "parent",
+    "section",
+    "name",
+    "kind",
+    "synth",
+    "category",
+    "categoryNative",
+    "creators",
+    "tags",
+    "group",
+    "variant",
+    "primary",
+    "program",
+    "flags",
+    "preview",
+    "generated"
+  ],
+  "items": [
+    [
+      "h:daac3f5a5c928b5e",
+      0,
+      null,
+      null,
+      "",
+      "Bank",
+      "bank",
+      "fs1r",
+      [],
+      null,
+      [],
+      [],
+      null,
+      null,
+      0,
+      null,
+      1,
+      0,
+      []
+    ],
+    [
+      null,
+      0,
+      0,
+      0,
+      "",
+      "One",
+      "voice",
+      "fs1r",
+      [
+        "Pad"
+      ],
+      null,
+      [],
+      [],
+      null,
+      null,
+      0,
+      null,
+      1,
+      0,
+      [
+        "character:Bright"
+      ]
+    ],
+    [
+      null,
+      0,
+      1,
+      0,
+      "",
+      "Two",
+      "voice",
+      "fs1r",
+      [
+        "Pad"
+      ],
+      null,
+      [],
+      [],
+      null,
+      null,
+      0,
+      null,
+      1,
+      0,
+      [
+        "character:Bright"
+      ]
+    ]
+  ]
+}

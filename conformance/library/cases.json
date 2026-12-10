@@ -1161,6 +1161,68 @@
           "expect": { "ok": { "creator": [{ "value": "Ann", "count": 4 }, { "value": "Bo", "count": 1 }, { "value": "Cy", "count": 1 }] } }
         }
       ]
+    },
+    {
+      "name": "a JSON config's read folder gives a source with no path the files of its index",
+      "sources": [{ "id": "factory", "label": "Factory", "root": "library", "path": null, "index": ["bank.index.json"], "read": "factory" }],
+      "tree": { "factory/Bank.syx": { "hex": "F07D000102F7" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "get", "key": "h:daac3f5a5c928b5e", "file": true },
+          "expect": { "ok": { "key": "h:daac3f5a5c928b5e", "pack": "factory/bank", "path": "Bank.syx", "bytes": "8H0AAQL3" } }
+        },
+        {
+          "request": { "op": "get", "key": "h:daac3f5a5c928b5e#1", "file": true },
+          "expect": { "ok": { "key": "h:daac3f5a5c928b5e#1", "path": "Bank.syx", "entry": 1, "bytes": "8H0AAQL3" } }
+        }
+      ]
+    },
+    {
+      "name": "a read folder gives no file whose name would leave it",
+      "sources": [{ "id": "factory", "label": "Factory", "root": "library", "path": null, "index": ["outside.index.json"], "read": "factory" }],
+      "tree": { "Outside.syx": { "hex": "F07D000304F7" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "get", "key": "h:6dab7f759851fa6a" }, "expect": { "ok": { "key": "h:6dab7f759851fa6a", "path": "../Outside.syx" } } },
+        { "request": { "op": "get", "key": "h:6dab7f759851fa6a", "file": true }, "expect": { "error": { "code": "io" } } }
+      ]
+    },
+    {
+      "name": "an entry with no key of its own is answered by its patch's key and #<entry>",
+      "sources": [{ "id": "factory", "label": "Factory", "root": "library", "path": null, "index": ["bank.index.json"] }],
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "search", "query": { "entries": true } },
+          "expect": {
+            "ok": {
+              "total": 3,
+              "rows": [{ "key": "h:daac3f5a5c928b5e", "name": "Bank" }, { "key": "h:daac3f5a5c928b5e#0", "name": "One" }, { "key": "h:daac3f5a5c928b5e#1", "name": "Two" }]
+            }
+          }
+        },
+        {
+          "request": { "op": "entries", "key": "h:daac3f5a5c928b5e" },
+          "expect": { "ok": { "rows": [{ "key": "h:daac3f5a5c928b5e#0", "entry": 0 }, { "key": "h:daac3f5a5c928b5e#1", "entry": 1 }] } }
+        },
+        {
+          "request": { "op": "step", "query": { "entries": true }, "key": "h:daac3f5a5c928b5e#0" },
+          "expect": { "ok": { "key": "h:daac3f5a5c928b5e#1", "row": { "key": "h:daac3f5a5c928b5e#1", "name": "Two" }, "place": 2, "total": 3 } }
+        },
+        {
+          "request": { "op": "similar", "key": "h:daac3f5a5c928b5e#0", "query": { "entries": true } },
+          "expect": { "ok": { "rows": [{ "key": "h:daac3f5a5c928b5e#1", "score": 4 }] } }
+        },
+        {
+          "request": { "op": "star", "keys": ["h:daac3f5a5c928b5e#1"], "on": true },
+          "expect": { "ok": { "change": { "state": [{ "key": "h:daac3f5a5c928b5e#1", "member": "star", "from": false, "to": true }] } } }
+        },
+        {
+          "request": { "op": "get", "key": "h:daac3f5a5c928b5e#1" },
+          "expect": { "ok": { "key": "h:daac3f5a5c928b5e#1", "row": { "key": "h:daac3f5a5c928b5e#1", "name": "Two", "star": true } } }
+        }
+      ]
     }
   ]
 }

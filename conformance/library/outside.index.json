@@ -1,0 +1,65 @@
+{
+  "format": "synpack-index",
+  "version": 1,
+  "stamp": "outside-1",
+  "pack": {
+    "schema": 2,
+    "id": "outside",
+    "title": "Outside",
+    "owner": "third-party",
+    "items": 1
+  },
+  "files": [
+    [
+      "../Outside.syx",
+      "syx",
+      6,
+      "6dab7f759851fa6a0fa82785456f33480a13237f32bb18e07d23906102bf97f7",
+      null
+    ]
+  ],
+  "columns": [
+    "key",
+    "file",
+    "entry",
+    "parent",
+    "section",
+    "name",
+    "kind",
+    "synth",
+    "category",
+    "categoryNative",
+    "creators",
+    "tags",
+    "group",
+    "variant",
+    "primary",
+    "program",
+    "flags",
+    "preview",
+    "generated"
+  ],
+  "items": [
+    [
+      "h:6dab7f759851fa6a",
+      0,
+      null,
+      null,
+      "",
+      "Outside",
+      "voice",
+      "fs1r",
+      [],
+      null,
+      [],
+      [],
+      null,
+      null,
+      0,
+      null,
+      1,
+      0,
+      []
+    ]
+  ]
+}
