@@ -319,6 +319,141 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
         ok.set("ready", Value::boolean(ready));
         return ok;
     }
+    if (op == "step") {
+        // 7.1: the row `by` places from `key` among a query's rows, in search's order.
+        const std::string key = needString(r, "key");
+        CatalogQuery q;
+        stateQuery(r.get("query"), q);
+        const int64_t by = optNumber(r, "by", 1);
+        const std::vector<int64_t> hits = cat.hitsOf(q, optBool(r, "fold", true));
+        checkCatalog();
+        int64_t at = -1;   // the first place an item of the key has among the rows
+        for (auto& f : find(key)) {
+            const auto it = std::lower_bound(hits.begin(), hits.end(), f.id);
+            if (it != hits.end() && *it == f.id && (at < 0 || it - hits.begin() < at)) at = it - hits.begin();
+        }
+        if (at < 0) {
+            Value extra = Value::object();
+            extra.set("key", Value::string(key));
+            fail("not-in-view", key + " is not among the query's rows", extra);
+        }
+        const int64_t place = at + by;
+        ok.set("key", Value());
+        ok.set("row", Value());
+        ok.set("place", Value());
+        if (place >= 0 && place < (int64_t)hits.size()) {
+            const std::vector<CatalogRow> rows = cat.rowsOf({hits[(size_t)place]});
+            checkCatalog();
+            if (!rows.empty()) {
+                ok.set("key", Value::string(rows[0].key));
+                ok.set("row", rowValue(rows[0]));
+                ok.set("place", Value::number((double)place));
+            }
+        }
+        ok.set("total", Value::number((double)hits.size()));
+        ok.set("ready", Value::boolean(ready));
+        return ok;
+    }
+    if (op == "similar") {
+        // 7.2: twice the character: and feature: tags shared, plus 1 for the first category, plus 1 for the synth.
+        const std::string key = needString(r, "key");
+        const std::vector<Found> self = find(key);
+        if (self.empty()) {
+            Value extra = Value::object();
+            extra.set("key", Value::string(key));
+            fail("not-found", "no item has the key " + key, extra);
+        }
+        CatalogQuery q;
+        stateQuery(r.get("query"), q);
+        const bool fold = optBool(r, "fold", true);
+        const int64_t limit = std::min<int64_t>(10000, std::max<int64_t>(0, optNumber(r, "limit", 50)));
+        struct Info {
+            int64_t head = 0;   // its group's head, or itself
+            std::string category, synth;
+        };
+        auto infoOf = [&](const std::vector<int64_t>& ids) {
+            std::map<int64_t, Info> out;
+            std::string list = "[";
+            for (size_t k = 0; k < ids.size(); ++k) list += (k ? "," : "") + std::to_string(ids[k]);
+            Stmt s(db, "SELECT id, coalesce(head, id), coalesce(category, ''), coalesce(synth, '') FROM items "
+                       "WHERE id IN (SELECT value FROM json_each(?))");
+            s.text(list + "]");
+            while (s.row()) {
+                std::string category = s.str(2);
+                category = category.substr(0, category.find('\n'));
+                out[s.i64(0)] = {s.i64(1), category, s.str(3)};
+            }
+            return out;
+        };
+        const char* const kTagged = "source IN ('creator', 'generated') AND lower(key) IN ('character', 'feature')";
+        const int64_t selfId = self.front().id;
+        const Info me = infoOf({selfId})[selfId];
+        std::string mine = "[";
+        {
+            Stmt s(db, (std::string("SELECT DISTINCT lower(key) || ':' || lower(value) FROM tags WHERE item = ? AND ") + kTagged).c_str());
+            s.number(selfId);
+            for (int n = 0; s.row(); ++n) mine += (n ? "," : "") + json::stringify(Value::string(s.str(0)), 0);
+        }
+        mine += "]";
+        // Each item that shares a tag, with how many.
+        std::map<int64_t, int64_t> shared;
+        {
+            Stmt s(db, (std::string("SELECT item, count(DISTINCT lower(key) || ':' || lower(value)) FROM tags WHERE ") + kTagged +
+                        " AND lower(key) || ':' || lower(value) IN (SELECT value FROM json_each(?)) GROUP BY item")
+                           .c_str());
+            s.text(mine);
+            while (s.row()) shared[s.i64(0)] = s.i64(1);
+        }
+        const std::vector<int64_t> hits = cat.hitsOf(q, false);
+        checkCatalog();
+        std::vector<int64_t> scored;
+        for (auto& [id, n] : shared)
+            if (std::binary_search(hits.begin(), hits.end(), id)) scored.push_back(id);
+        const std::map<int64_t, Info> info = infoOf(scored);
+        std::map<int64_t, int64_t> score;   // by the row that shows it
+        std::map<int64_t, int64_t> shownBy; // a group's head, and the row search folds it into
+        for (int64_t id : scored) {
+            const auto it = info.find(id);
+            if (it == info.end() || it->second.head == me.head) continue;   // the item itself, and its group
+            const Info& i = it->second;
+            const int64_t s = 2 * shared[id] + (!me.category.empty() && i.category == me.category ? 1 : 0) +
+                              (!me.synth.empty() && i.synth == me.synth ? 1 : 0);
+            int64_t row = id;
+            if (fold && i.head != id) {
+                // As search folds: the head when it meets the query, else the least of its items that does.
+                auto at = shownBy.find(i.head);
+                if (at == shownBy.end()) {
+                    int64_t shown = std::binary_search(hits.begin(), hits.end(), i.head) ? i.head : -1;
+                    if (shown < 0) {
+                        Stmt v(db, "SELECT id FROM items WHERE head = ? ORDER BY id");
+                        v.number(i.head);
+                        while (shown < 0 && v.row())
+                            if (std::binary_search(hits.begin(), hits.end(), v.i64(0))) shown = v.i64(0);
+                    }
+                    at = shownBy.emplace(i.head, shown < 0 ? id : shown).first;
+                }
+                row = at->second;
+            } else if (fold) {
+                shownBy.emplace(id, id);
+            }
+            score[row] = std::max(score[row], s);
+        }
+        std::vector<std::pair<int64_t, int64_t>> order(score.begin(), score.end());   // by id: search's order
+        std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+        if ((int64_t)order.size() > limit) order.resize((size_t)limit);
+        std::vector<int64_t> ids;
+        for (auto& o : order) ids.push_back(o.first);
+        Value rows = Value::array();
+        for (auto& row : cat.rowsOf(ids)) {
+            Value v = rowValue(row);
+            v.set("score", Value::number((double)score[row.id]));
+            rows.items.push_back(v);
+        }
+        checkCatalog();
+        ok.set("rows", rows);
+        ok.set("ready", Value::boolean(ready));
+        return ok;
+    }
     if (op == "packs") {
         std::map<std::string, int64_t> counts;
         for (auto& l : cat.listPacks()) counts[l.slug] = l.items;
