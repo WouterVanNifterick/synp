@@ -76,13 +76,13 @@ A **source**:
 | `prefix` | put before a pack's id to make its slug; default `<id>/`. `""` where ids are unique by the app's own rule |
 | `index` | `index.json` documents (format.md, 7.4) describing packs of this source whose files the library cannot read alone. In a program, their bytes; in a JSON config, their paths |
 | `files` | for a source with no `path`: the names of its files, read through `read` and the adapters as files on disk are |
-| `read` | in a program only: the app's reader for a file of this source that is not on disk. Called on the library's thread |
+| `read` | in a program, the app's reader for a file of this source that is not on disk, called on the library's thread; in a JSON config, a folder that a file of the source is read from by its name. A name that would leave the folder (`..`, an absolute path) is not read. A file named in `files` is read by that name; a file of an `index`'s pack, by the path the index gives it |
 
 A source with no `path` is read-only, and is described by its `index`, its `files` or both.
 
-**Paths.** In a JSON config, a relative path (`userData`, a source's `path`, an `index`) is read from the config
-file's folder. In a program, a relative path is read from the working directory as it is when the library opens. From
-then on the library holds every path absolute, so the working directory may change while it runs.
+**Paths.** In a JSON config, a relative path (`userData`, a source's `path`, an `index`, a `read` folder) is read from
+the config file's folder. In a program, a relative path is read from the working directory as it is when the library
+opens. From then on the library holds every path absolute, so the working directory may change while it runs.
 
 ### 2.1 The library's own folder
 
@@ -568,9 +568,9 @@ An app's bridge (a web view's native functions, an HTTP route) carries the same 
   given as the source's `path`) and `<folder>/userData` for `userData`, and writes the `tree`'s files, by their paths
   from `<folder>`: `json` written as JSON, `text` as UTF-8, `hex` as bytes, or `from` a file of the conformance
   vectors, by its path from `library/`.
-- **The config** is the case's `sources`, with `"watch": 0` and `"test": { "now": 1765400000000, "random":
-  "0123456789abcdef" }` unless the case gives its own. So the first uid a case makes is `01KC50MDG004HMASW9NF6YY093`,
-  the second `01KC50MDG08NKRKAYDXW0J6HB7`, and today is 2025-12-10.
+- **The config** is the case's `sources` (a `read` folder as the case gives it, so from `<folder>`), with `"watch": 0`
+  and `"test": { "now": 1765400000000, "random": "0123456789abcdef" }` unless the case gives its own. So the first uid
+  a case makes is `01KC50MDG004HMASW9NF6YY093`, the second `01KC50MDG08NKRKAYDXW0J6HB7`, and today is 2025-12-10.
 - **Steps.** Each `request` is sent with `callNow`, in order, and its answer must match `expect`:
   - every member `expect` gives must be in the answer, equal, recursively; members the answer has besides are allowed;
   - an array must have as many elements as `expect`'s, each matching the one at its place in the same way;
