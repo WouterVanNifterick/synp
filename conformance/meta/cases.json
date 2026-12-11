@@ -112,7 +112,16 @@
       "name": "fsvr-2",
       "input": "{\"fsvr\":2,\"kind\":\"performance\",\"name\":\"Solid Bass\",\"category\":\"Bass\",\"author\":\"Someone\",\"description\":\"\",\"tags\":[\"DX7\"],\"origin\":{\"file\":\"ROM1A.syx\"}}",
       "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "older-members",
+      "input": "{\"format\":\"synp\",\"version\":1,\"kind\":\"performance\",\"name\":\"Solid Bass\",\"category\":\"Bass\",\"author\":\"Someone\",\"description\":\"\",\"tags\":[\"DX7\"],\"origin\":{\"file\":\"ROM1A.syx\"}}",
+      "expect": {
         "meta": {
+          "format": "synp",
+          "version": 1,
           "kind": "performance",
           "name": "Solid Bass",
           "description": "",
@@ -122,8 +131,6 @@
           "origin": {
             "file": "ROM1A.syx"
           },
-          "format": "synp",
-          "version": 0,
           "creators": [
             "Someone"
           ],

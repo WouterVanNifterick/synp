@@ -1,8 +1,7 @@
 /**
  * `meta.json` of a `.synp` patch (spec/format.md, section 4): what the payload cannot say. Read from this
- * format's version 1 and from FSVR's `.fsvr` version 2 (`"fsvr": 2`, an `author`, a category by name), which is this
- * format's version 0; written in the spec's member order, with every member this reader has no name for after them, as
- * it was read.
+ * format's version 1, older members (an `author`, a category by name) taken as this version's; written in the spec's
+ * member order, with every member this reader has no name for after them, as it was read.
  */
 
 export const SYNP_FORMAT = "synp";
@@ -43,7 +42,7 @@ export interface SynpAnalysis {
 
 export interface SynpMeta {
   format: typeof SYNP_FORMAT;
-  /** 0 for FSVR's `.fsvr`, which this format grew from. */
+  /** 0 for FSVR's XML `.fsvr` and a zip with no `meta.json`, which this format grew from. */
   version: number;
   uid?: string;
   name: string;
@@ -122,8 +121,9 @@ export function emptyMeta(name = ""): SynpMeta {
 }
 
 /**
- * `meta.json` read. FSVR's members become this format's: `fsvr` the version (0), `author` the one creator, a category
- * given as a word the synth's own (`categoryNative`). A member of the wrong type is dropped and said.
+ * `meta.json` read. Older members become this format's: `author` the one creator, a category given as a word the
+ * synth's own (`categoryNative`). A member of the wrong type is dropped and said. FSVR's proof-of-concept `meta.json`
+ * (`"fsvr": 2` and no `format`) is refused, as any that is not a synp patch's.
  */
 export function parseMeta(text: string): { meta: SynpMeta; problems: string[] } {
   const problems: string[] = [];
@@ -136,11 +136,6 @@ export function parseMeta(text: string): { meta: SynpMeta; problems: string[] } 
   if (!isRecord(raw)) throw new Error("meta.json is not a JSON object");
   const meta: Record<string, unknown> = { ...raw };
 
-  if (typeof meta.fsvr === "number" && meta.format === undefined) {
-    meta.format = SYNP_FORMAT;
-    meta.version = 0;
-  }
-  delete meta.fsvr;
   if (meta.format !== SYNP_FORMAT) throw new Error(`meta.json is not a synp patch's (format ${JSON.stringify(meta.format)})`);
   if (typeof meta.version !== "number") meta.version = 0;
   if (typeof meta.version === "number" && meta.version > SYNP_VERSION) problems.push(`meta.json version ${meta.version}, newer than this reader's ${SYNP_VERSION}`);
@@ -209,7 +204,7 @@ export function metaJson(meta: SynpMeta): string {
     if (meta[key] !== undefined) out[key] = meta[key];
   }
   for (const [key, value] of Object.entries(meta)) {
-    if (!Object.prototype.hasOwnProperty.call(out, key) && value !== undefined && key !== "fsvr") out[key] = value;
+    if (!Object.prototype.hasOwnProperty.call(out, key) && value !== undefined) out[key] = value;
   }
   return `${JSON.stringify(out, null, 2)}\n`;
 }

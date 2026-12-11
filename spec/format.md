@@ -134,11 +134,14 @@ A damaged patch is not a patch.
 
 ### 3.4 Older files
 
-A reader SHOULD also take FSVR's `.fsvr` files as `.synp` version 0:
+A reader SHOULD also take these as `.synp` version 0:
 
-- **Version 2:** a zip of `meta.json` and `patch.syx`, with `"fsvr": 2` in `meta.json`.
-- **Version 1:** XML, `<fsvr version="1" type="…"><name/><category/><sysex encoding="base64"/></fsvr>`.
+- **FSVR's `.fsvr` preset:** XML, `<fsvr version="1" type="…"><name/><category/><sysex encoding="base64"/></fsvr>`.
 - **A zip with `patch.syx` and no `meta.json`:** a version 0 patch with an empty name.
+
+FSVR's proof of concept also wrote `.fsvr` as a zip of `meta.json`, with `"fsvr": 2` and no `format`, and
+`patch.syx`. It never left its branch, and its files became `.synp`. A reader refuses one, as it refuses any `meta.json`
+that is not a synp patch's (section 4.1).
 
 ### 3.5 Content
 
@@ -213,14 +216,13 @@ A reader takes what it can and says what it could not (the vectors in `conforman
 - **An `analysis` that is not an object** is dropped, with a problem. Its `tags` are the strings of its `tags` list; a
   reader ignores anything else there.
 - **Older forms:**
-  - `"fsvr": <n>` without `format` is version 0;
   - `author` and `creator` become `creators` when there is none;
   - `category` given as a string becomes `categoryNative`.
 
 ### 4.2 Writing
 
 A writer writes `format` and `version` as its own and every other member as it was read. It writes nothing for a member
-it does not have, and never writes `fsvr`.
+it does not have.
 
 ## 5. Tags
 

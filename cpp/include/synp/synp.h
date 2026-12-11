@@ -4,8 +4,8 @@
 //
 // The format is revision 2 of spec/format.md: what this library writes, the TypeScript one reads, and the other
 // way round. A .synp is a zip of meta.json and the payloads beside it, or a folder <name>.synp holding them; its
-// entries deflated, but for media and what deflate does not shrink. An .fsvr is read as the format's version 0:
-// version 2 a zip of meta.json and patch.syx, version 1 XML with the sysex in base64.
+// entries deflated, but for media and what deflate does not shrink. FSVR's .fsvr preset, XML with the sysex in
+// base64, is read as the format's version 0.
 #pragma once
 #include "synp/json.h"
 #include "synp/zip.h"
@@ -46,14 +46,14 @@ struct Patch {
 
     std::string text(const char* member) const;            // a text member, "" when there is none
     std::vector<std::string> list(const char* member) const;   // a list of text, empty when there is none
-    int version() const;                                   // 0 for an .fsvr, 1 for this format's first
+    int version() const;                                   // 0 for an .fsvr or a zip with no meta.json, 1 for this format's first
     const zip::Entry* entry(const std::string& name) const;
     void put(const std::string& name, std::vector<uint8_t> data);   // an entry, in its place or added
 };
 
-// meta.json read. An .fsvr's members become this format's: "fsvr" the version (0), "author" (and "creator") the
-// creators, a category given as a word the synth's own (categoryNative). A member of the wrong type is dropped
-// and named in problems. False (err says why) for text that is not JSON, not an object, or not a patch's.
+// meta.json read. Older members become this format's: "author" (and "creator") the creators, a category given as a
+// word the synth's own (categoryNative). A member of the wrong type is dropped and named in problems. False (err says
+// why) for text that is not JSON, not an object, or not a patch's (FSVR's proof-of-concept "fsvr": 2 among them).
 bool parseMeta(const std::vector<uint8_t>& bytes, json::Value& meta, std::vector<std::string>& problems, std::string& err);
 // meta.json as written: format and version first, the members in kMetaOrder, the others after them as they came,
 // two spaces a level and a line feed at the end. JSON.stringify's bytes, so the TypeScript library writes the same.
@@ -68,7 +68,7 @@ bool isFsvrXml(const std::vector<uint8_t>& bytes);
 // patch.syx. names are its files' paths under it, '/' between folders.
 bool isPatchFolder(const std::string& folder, const std::vector<std::string>& names);
 // A patch from a zip's entries, or an exploded patch's files by their paths under its folder, held to the limits
-// a zip is (kMostFiles, kMostBytes); meta.json may be missing where patch.syx is there (an .fsvr version 2).
+// a zip is (kMostFiles, kMostBytes); meta.json may be missing where patch.syx is there (an older zip).
 bool fromEntries(std::vector<zip::Entry> entries, Patch& out, std::string& err);
 // A .synp or an .fsvr from its bytes. False, with err saying why, for neither.
 bool read(const std::vector<uint8_t>& bytes, Patch& out, std::string& err);

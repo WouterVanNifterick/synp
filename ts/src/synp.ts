@@ -1,7 +1,7 @@
 /**
  * A `.synp` patch (spec/format.md, section 3, revision 2): `meta.json` and the entries beside it, read from a
- * zip, from the entries of an exploded `<name>.synp/` folder, or from FSVR's `.fsvr` (version 2 a zip of `meta.json`
- * and `patch.syx`, version 1 XML with the SysEx in base64). Written as a zip in name order, dated 1980-01-01, its
+ * zip, from the entries of an exploded `<name>.synp/` folder, or from FSVR's `.fsvr` preset (XML with the SysEx in
+ * base64). Written as a zip in name order, dated 1980-01-01, its
  * entries deflated but for media and what deflate does not shrink (`writeSynp`), or every entry stored
  * (`writeSynpStored`), the form whose bytes every implementation gives alike. A save that would not change the patch's
  * content (`synpContent`) is not written (`saveSynp`). Entries this code does not know are kept as they were.
@@ -41,7 +41,7 @@ export function isFsvrXml(bytes: Uint8Array): boolean {
   return /^\s*(?:<\?xml[^>]*>\s*)?<fsvr\b[^>]*\bversion\s*=\s*"1"/.test(head);
 }
 
-/** Whether the bytes are a zip whose top holds `meta.json` or `patch.syx`: a `.synp`, or FSVR's `.fsvr` version 2. */
+/** Whether the bytes are a zip whose top holds `meta.json` or `patch.syx`, or FSVR's XML `.fsvr`. */
 export function looksLikeSynp(bytes: Uint8Array): boolean {
   const names = zipEntryNames(bytes);
   if (names) return names.includes(SYNP_META) || names.includes(SYNP_SYSEX);
@@ -90,7 +90,7 @@ export function isSynpFolder(folder: string, names: Iterable<string>): boolean {
 }
 
 /**
- * A patch from its entries, `meta.json` among them or not (FSVR's version 2 may have none): a zip's, or an exploded
+ * A patch from its entries, `meta.json` among them or not (an older zip may have none): a zip's, or an exploded
  * folder's files by their paths under it. Held to `SYNP_LIMITS` as a zip is.
  */
 export function synpFromEntries(entries: Iterable<readonly [string, Uint8Array]>): Synp {

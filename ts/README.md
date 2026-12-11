@@ -10,7 +10,7 @@ The package is TypeScript source: use it through a bundler (Vite, esbuild) or `t
 
 | Module | |
 | --- | --- |
-| `synp.ts` | Patches: read (zip, folder, FSVR's `.fsvr`), write, content hash, loads |
+| `synp.ts` | Patches: read (zip, folder, FSVR's XML `.fsvr`), write, content hash, loads |
 | `meta.ts` | `meta.json`, tags, uids |
 | `zip.ts` | Zip archives, read and written |
 | `build.ts`, `query.ts` | Build a catalog; search it, with facets, tags and entries |

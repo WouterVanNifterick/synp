@@ -1,5 +1,5 @@
 {
-  "about": ".synp patches and FSVR's older files read, and written back (format.md, section 3). The binary files are made once from each case's recipe",
+  "about": ".synp patches and FSVR's XML .fsvr read, and written back (format.md, section 3). The binary files are made once from each case's recipe",
   "cases": [
     {
       "name": "voice",
@@ -275,42 +275,7 @@
         }
       ],
       "expect": {
-        "meta": {
-          "kind": "performance",
-          "name": "Solid Bass",
-          "tags": [
-            "DX7"
-          ],
-          "format": "synp",
-          "version": 0,
-          "creators": [
-            "Someone"
-          ],
-          "categoryNative": "Bass"
-        },
-        "problems": 0,
-        "entries": [
-          {
-            "name": "patch.syx",
-            "size": 98,
-            "sha256": "fbe4cc17e18474f4a07b6e638f5cbaf1b6184166ebdbbfba7ef536a59bebb722"
-          }
-        ],
-        "loads": [
-          {
-            "type": "sysex",
-            "files": [
-              "patch.syx"
-            ]
-          }
-        ],
-        "rewritten": {
-          "stored": {
-            "size": 486,
-            "sha256": "a3650dcf215d740f711d30470dc11c55850c225219d4037631bb8659fb3a9bb3"
-          },
-          "content": "002b0c5839819721349809e03ac97460af6307abe839acb1f74a0089c4c90c3f"
-        }
+        "refused": true
       }
     },
     {

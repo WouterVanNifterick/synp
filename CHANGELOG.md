@@ -28,6 +28,9 @@
   the top-level `markNames` (format.md, 8); the write `markName` (`color`, `name`; trimmed, at most 32 characters, an
   empty name clears it) is a journal entry that `undo` takes back; `tags` answers them as `markNames`. 1 library case
   more.
+- FSVR's proof-of-concept `.fsvr` zip (`"fsvr": 2` in `meta.json`) is no longer read: it never left its branch, and
+  its files became `.synp` (format.md, 3.4 and 4.1). `.fsvr` is FSVR's XML preset only. The vector `fsvr-2` is now
+  refused, and the meta case `older-members` keeps `author` and a category by name covered.
 
 ## Revision 2, 2026-12-10
 

@@ -86,11 +86,6 @@ bool parseMeta(const std::vector<uint8_t>& bytes, Value& meta, std::vector<std::
     if (raw.type != Value::Object) { err = "meta.json is not a JSON object"; return false; }
     meta = raw;
     problems.clear();
-    if (const Value* fsvr = meta.get("fsvr"); fsvr && fsvr->type == Value::Number && !meta.get("format")) {
-        meta.set("format", Value::string(kFormat));
-        meta.set("version", Value::number(0));
-    }
-    meta.erase("fsvr");
     const Value* format = meta.get("format");
     if (!format || format->type != Value::String || format->s != kFormat) {
         err = "meta.json is not a synp patch's (format " + (format ? json::stringify(*format, 0) : std::string("none")) + ")";
@@ -172,7 +167,7 @@ std::string metaJson(const Value& meta) {
     for (size_t k = 2; k < kMetaOrderSize; ++k)
         if (const Value* v = meta.get(kMetaOrder[k])) out.set(kMetaOrder[k], *v);
     for (auto& m : meta.members)
-        if (!out.get(m.first) && m.first != "fsvr") out.set(m.first, m.second);
+        if (!out.get(m.first)) out.set(m.first, m.second);
     return json::stringify(out, 2) + "\n";
 }
 
