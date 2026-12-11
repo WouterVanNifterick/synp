@@ -11,7 +11,7 @@ This is a draft. Revision 2 took in FSVR's review of the first (47 points, 2026-
 passes its cases. Revision 3 adds what a browser needs ([browse.md](browse.md)): colour marks and junk (8.4), stepping
 through a list (7.1), similar items (7.2) and the `creator` facet. Revision 4 lists a bank's programs without the parts
 of one sound, a query's `entries: "programs"` (catalog.md 3.2, on catalog schema 3). Revision 5 lists what is in
-several places once, by what it holds and never by its name (catalog.md 3.3, schema 4), and adds `copies`. It becomes
+several places once, by what it holds and never by its name (catalog.md 3.3, schema 4), and adds `copies`. Revision 6 adds `markName`, the user's own names for the colour marks (8.4). It becomes
 version 1 when the C++ implementation passes all of `conformance/library/` and two apps use it.
 
 ## 1. What an app gives and what it gets
