@@ -84,6 +84,16 @@ function headsOf(items: readonly CatalogItem[]): { head: (number | null)[]; vari
 const partOf = (item: CatalogItem): number | null => (Number.isInteger(item.part) && item.part! >= 1 && item.part! <= 2 ** 31 - 1 ? item.part! : null);
 
 /**
+ * What an item holds as the catalog keeps it: its own content, else a patch's file's content hash, else none
+ * (spec/catalog.md, section 1).
+ */
+function contentOf(item: CatalogItem, files: CatalogPack['files']): string | null {
+  if (typeof item.content === 'string' && item.content !== '') return item.content;
+  const file = item.entry === null ? files[item.file]?.content : null;
+  return typeof file === 'string' && file !== '' ? file : null;
+}
+
+/**
  * A pack put in, in place of any pack of its slug: its files, its items in their order (an entry's parent is a row
  * of the same pack), each item's creator tags, and its words. `place` is its id, its place among the packs, from 1;
  * another pack there is an error.
@@ -156,6 +166,7 @@ export function putPack(sql: Sql, pack: CatalogPack, place: number): void {
         item.flags,
         item.preview ? 1 : 0,
         partOf(item),
+        contentOf(item, pack.files),
       ]);
       for (const [source, tags] of [['creator', item.tags], ['generated', item.generated ?? []]] as const) {
         for (const tag of tags) {

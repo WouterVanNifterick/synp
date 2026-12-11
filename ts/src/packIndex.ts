@@ -29,6 +29,7 @@ export const SYNPACK_INDEX_COLUMNS = [
   'preview',
   'generated',
   'part',
+  'content',
 ] as const;
 
 /** CLAP's flags as the catalog keeps them, one bit each. */
@@ -68,6 +69,11 @@ export interface SynpackItem {
    * bank's program, absent in an index before revision 3.
    */
   part?: number | null;
+  /**
+   * What it holds, as its writer derives it from all the data it loads and never from where it is: two items with the
+   * same content hold the same, so a list shows them once (synp's spec/format.md, 7.4); null or absent when not known.
+   */
+  content?: string | null;
 }
 
 /**
@@ -91,7 +97,7 @@ export const extensionOf = (path: string): string => {
 /** A row as `index.json` holds it: the members in `SYNPACK_INDEX_COLUMNS`' order, booleans as 0 and 1. */
 export const itemRow = (item: SynpackItem): unknown[] =>
   SYNPACK_INDEX_COLUMNS.map((column) => {
-    const value = column === 'generated' ? (item.generated ?? []) : column === 'part' ? (item.part ?? null) : item[column];
+    const value = column === 'generated' ? (item.generated ?? []) : column === 'part' || column === 'content' ? (item[column] ?? null) : item[column];
     return typeof value === 'boolean' ? (value ? 1 : 0) : value;
   });
 

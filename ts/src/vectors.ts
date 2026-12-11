@@ -5,13 +5,13 @@
  */
 
 import { packStamps } from './build';
-import { type CatalogQuery, entriesOf, type Facet, facetCounts, groupItems, idsOfKeys, listPacks, parseText, search, tagCounts } from './query';
+import { type CatalogQuery, copiesOf, entriesOf, type Facet, facetCounts, groupItems, idsOfKeys, listPacks, parseText, search, tagCounts } from './query';
 import { contentOfSynp, loadsOf, type Synp, writeSynpStored } from './synp';
 import type { Sql, SqlValue } from './types';
 
 export interface QueryCase {
   name: string;
-  call: 'search' | 'facets' | 'tags' | 'entries' | 'group' | 'keys' | 'packs' | 'stamps' | 'parse';
+  call: 'search' | 'facets' | 'tags' | 'entries' | 'group' | 'copies' | 'keys' | 'packs' | 'stamps' | 'parse';
   query?: CatalogQuery;
   page?: { offset?: number; limit?: number; fold?: boolean };
   facet?: Facet;
@@ -24,7 +24,7 @@ export interface QueryCase {
   expect?: unknown;
 }
 
-/** A case's answer: a search as its total and rows `[id, key, variants]`, counts as arrays, other reads as given. */
+/** A case's answer: a search as its total and rows `[id, key, variants]`, copies as `[id, key, copies]`, counts as arrays, other reads as given. */
 export function answerQuery(sql: Sql, c: QueryCase): unknown {
   const query = c.query ?? {};
   switch (c.call) {
@@ -40,6 +40,8 @@ export function answerQuery(sql: Sql, c: QueryCase): unknown {
       return entriesOf(sql, c.key!).map((r) => [r.id, r.key]);
     case 'group':
       return groupItems(sql, c.pack!, c.group!).map((r) => [r.id, r.key, r.variants]);
+    case 'copies':
+      return copiesOf(sql, c.key!).map((r) => [r.id, r.key, r.copies]);
     case 'keys':
       return idsOfKeys(sql, c.keys!);
     case 'packs':

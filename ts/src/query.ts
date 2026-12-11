@@ -211,6 +211,8 @@ function rowOf(row: Record<string, SqlValue>): CatalogRow {
     preview: row.preview === 1,
     part: row.part === null || row.part === undefined ? null : Number(row.part),
     variants: Number(row.variants ?? 1),
+    content: row.content === null || row.content === undefined ? null : String(row.content),
+    copies: Number(row.copies ?? 1),
   };
 }
 
@@ -227,8 +229,8 @@ export interface Page {
  * The rows a query gives, as ids in the packs' order and each pack's own (the items' ids, `schema.ts`). With `fold`
  * (the default), a group whose items match gives one row: its head (the primary) when the head matches, else the first
  * of its items that does, so that a row is always one the query asked for (a DX7 variant under `@dx7`, not its FS1R
- * primary). An item of no group is a row of its own. A list keeps these for its query and takes each page of them by
- * `rowsOf`.
+ * primary). An item of no group is a row of its own. Then rows that hold the same are one (`foldCopies`). A list keeps
+ * these for its query and takes each page of them by `rowsOf`.
  */
 export function hitsOf(sql: Sql, query: CatalogQuery, fold = true): number[] {
   const where = whereOf(sql, query);
@@ -236,12 +238,20 @@ export function hitsOf(sql: Sql, query: CatalogQuery, fold = true): number[] {
   // 232,345); the order and the fold are the script's, which does both faster.
   const found = sql.all(
     `${withSql(where)}SELECT ${
-      fold ? `json_group_array(i.id) FILTER (WHERE i.head IS NULL) AS ids, json_group_array(json_array(i.id, i.head)) FILTER (WHERE i.head IS NOT NULL) AS folded` : 'json_group_array(i.id) AS ids'
+      fold
+        ? `json_group_array(i.id) FILTER (WHERE i.head IS NULL) AS ids, json_group_array(json_array(i.id, i.head)) FILTER (WHERE i.head IS NOT NULL) AS folded, ` +
+          `json_group_array(json_array(i.id, i.content, i.head IS NOT NULL OR i.variants IS NOT NULL)) FILTER (WHERE i.content IS NOT NULL) AS contents`
+        : 'json_group_array(i.id) AS ids'
     } FROM items i ${whereSql(where)}`,
     [...where.setParams, ...where.params],
   )[0];
   const own = Float64Array.from(JSON.parse(typeof found?.ids === 'string' ? found.ids : '[]') as number[]).sort();
-  const folded = JSON.parse(typeof found?.folded === 'string' ? found.folded : '[]') as [number, number][];
+  const contents = JSON.parse(typeof found?.contents === 'string' ? found.contents : '[]') as [number, string, number][];
+  return fold ? foldCopies(groupRows(own, JSON.parse(typeof found?.folded === 'string' ? found.folded : '[]') as [number, number][]), contents) : Array.from(own);
+}
+
+/** The rows of the items that matched: those that stand for themselves (`own`, in order), and for each group one. */
+function groupRows(own: Float64Array, folded: readonly [number, number][]): number[] {
   if (!folded.length) return Array.from(own);
   // A group whose head matched is shown by it, which is among `own`; else by the least of its items that matched.
   const has = (id: number): boolean => {
@@ -264,6 +274,30 @@ export function hitsOf(sql: Sql, query: CatalogQuery, fold = true): number[] {
   return Array.from(rows.sort());
 }
 
+/**
+ * Rows that hold the same, one (spec/catalog.md, 3.3): a group's row stays, so its variants stay in reach, and takes
+ * the other rows of its content; of a content no group's row has, the first row stays. `contents` is each matched
+ * item's `[id, content, whether it is a group's]`, of those that have a content.
+ */
+function foldCopies(rows: number[], contents: readonly [number, string, number][]): number[] {
+  if (contents.length < 2) return rows;
+  const of = new Map<number, [string, number]>();
+  for (const [id, content, grouped] of contents) of.set(id, [content, grouped]);
+  const grouped = new Set<string>();
+  for (const id of rows) {
+    const held = of.get(id);
+    if (held?.[1]) grouped.add(held[0]);
+  }
+  const seen = new Set<string>();
+  return rows.filter((id) => {
+    const held = of.get(id);
+    if (!held || held[1]) return true;
+    if (grouped.has(held[0]) || seen.has(held[0])) return false;
+    seen.add(held[0]);
+    return true;
+  });
+}
+
 /** The rows of these ids, in the order given; an id the catalog lacks gives nothing. */
 export function rowsOf(sql: Sql, ids: readonly number[]): CatalogRow[] {
   if (!ids.length) return [];
@@ -282,6 +316,13 @@ export function search(sql: Sql, query: CatalogQuery, page: { offset?: number; l
 /** The items of a group in their order: the variants a folded row stands for. */
 export function groupItems(sql: Sql, pack: string, group: string): CatalogRow[] {
   return sql.all(`${ROWS} WHERE i.pack = (SELECT id FROM packs WHERE slug = ?) AND i.grp = ? AND i.entry IS NULL ORDER BY i.id`, [pack, group]).map(rowOf);
+}
+
+/** The items that hold what a key's item holds, in their order, itself among them (spec/catalog.md, 3.5). */
+export function copiesOf(sql: Sql, key: string): CatalogRow[] {
+  const [id] = idsOfKeys(sql, [key]);
+  if (id === undefined) return [];
+  return sql.all(`${ROWS} WHERE i.id = ? OR i.content = (SELECT content FROM items WHERE id = ?) ORDER BY i.id`, [id, id]).map(rowOf);
 }
 
 /** The entries a patch holds, in their order. */

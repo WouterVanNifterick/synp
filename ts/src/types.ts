@@ -92,4 +92,11 @@ export interface CatalogRow {
   part?: number | null;
   /** The items of its group, itself among them; 1 for an item with no group. */
   variants: number;
+  /**
+   * What it holds (spec/catalog.md, section 1), the same as its copies'; null when not known. Every row the catalog
+   * gives has it and `copies`; both are optional so that a row made by hand before schema 4 still types.
+   */
+  content?: string | null;
+  /** The items in the catalog that hold what it holds, itself among them, matched or not; 1 when its content is not known. */
+  copies?: number;
 }
