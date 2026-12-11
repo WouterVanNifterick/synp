@@ -31,6 +31,8 @@
 - FSVR's proof-of-concept `.fsvr` zip (`"fsvr": 2` in `meta.json`) is no longer read: it never left its branch, and
   its files became `.synp` (format.md, 3.4 and 4.1). `.fsvr` is FSVR's XML preset only. The vector `fsvr-2` is now
   refused, and the meta case `older-members` keeps `author` and a category by name covered.
+- `export` of a folder pack as a `.synpack` carries its cover, its `README.md` and its `items.json`, as format.md 7.2
+  has a pack folder hold them; it left them out. 1 library case more.
 
 ## Revision 2, 2026-12-10
 

@@ -623,6 +623,21 @@
       ]
     },
     {
+      "name": "export of a folder pack carries its cover, its README.md and its items.json, and no other file of its own",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/pads/pack.json": { "text": "{\n  \"schema\": 2,\n  \"id\": \"pads\",\n  \"title\": \"Pads\",\n  \"image\": \"art.png\"\n}\n" },
+        "user/pads/art.png": { "hex": "89504E470D0A1A0A" },
+        "user/pads/README.md": { "text": "About the pads.\n" },
+        "user/pads/notes.txt": { "text": "not the pack's\n" },
+        "user/pads/Glass.synp": { "from": "../synp/voice.synp" }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "export", "pack": "user/pads", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgIAAAAIQDo7olg5AAAAH8BAAAZAAAAcGFkcy9HbGFzcy5zeW5wL21ldGEuanNvbk2QS4sCMRCE7/MrwpyXxdmXu9725WEXQRF84qGZtE5wJglJlAnifzediOMloT6qupI+ZYzlW2UacPmA5dZLnT8QO6KxQskAi6gPgpOhV/wN35bvk5fV/6Q/6g2fZx+Lp6/X7+InxSQ0SL6p2jo2Bp7oXsiYPipRYkKhyVXEeNtPpASHO2V8gOugA5l6SSOC2CSHQXDK2M7xKSX7baHRNXY2B7s7iw0viQU0oAIDpUMzmINpuoQGXyvgt9ApnrQZUcfvaHBl9Wh9e51ELV5jWpnFO1ypmnftEaVfX/Um3meqzs7ZBVBLAwQUAAAIAAAAACEAVmkeS0AAAABAAAAAGQAAAHBhZHMvR2xhc3Muc3lucC9wYXRjaC5zeXjwfQAAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojv3UEsDBBQAAAgAAAAAIQAWjamzEAAAABAAAAAOAAAAcGFkcy9SRUFETUUubWRBYm91dCB0aGUgcGFkcy4KUEsDBBQAAAgAAAAAIQCkCQd6CAAAAAgAAAAMAAAAcGFkcy9hcnQucG5niVBORw0KGgpQSwMEFAAACAgAAAAhAOcNLqOVAQAAdQIAAA8AAABwYWRzL2luZGV4Lmpzb25NUslu2zAQvfcrgjmzgRbaWm7dUqBFiwYBugk6jKiRTFgiBYp2bQT59w5FuOhFs+jNvMdHPsNg3YwealivZkF1fK1NTxcQcCa3amugTgWsHueFMR0pwr1MMzWUaVVKhoUZqJ9hVQeaEepMgO4ZumC/8m+v/URcfoulnnEMJTp/v5gxdDzNK5O8CBj0RJw2DXyccF3vgyJGxCBlIcxpmhiW7rJB0ZDmHWFBu33VV0OXSa4qKXNZySSrqkJmRAMp2ZeUdyoru7TcV/nQ99C2ApSdTrMJbHCkK0RyDmS8u27HcpwGdlI+2CDA4BwQRzYoqvIHjgo9jXabuaVf0etzgCpH6K3bfMAxhNHZUzjTGZ3Gbf/i2JNI6ezocA5apoheHJ01/QlzZMjx+j5KC4PKGh8ktv88ZONOdZJ+etj/Kh/l78+PxZfkIf9e/cze7t6l70Ek0cFoI694soO/45sJgqxWQXJ/KUA08HQ1od9GbANvjLn7cOFHwCa1XK88GTQc0KHy5Oof6OYbfPskt5CI5r9+2768+gtQSwMEFAAACAgAAAAhAE7oVeQ6AAAASwAAAA4AAABwYWRzL3BhY2suanNvbqvmUlBQKk7OSM1NVLJSMNIBcTNTgEylgsSUYiUwvySzJCcVJBQAF8rMTUwHCyUWlegV5KUrcdVyAQBQSwECFAAUAAAICAAAACEA6O6JYOQAAAB/AQAAGQAAAAAAAAAAAAAAAAAAAAAAcGFkcy9HbGFzcy5zeW5wL21ldGEuanNvblBLAQIUABQAAAgAAAAAIQBWaR5LQAAAAEAAAAAZAAAAAAAAAAAAAAAAABsBAABwYWRzL0dsYXNzLnN5bnAvcGF0Y2guc3l4UEsBAhQAFAAACAAAAAAhABaNqbMQAAAAEAAAAA4AAAAAAAAAAAAAAAAAkgEAAHBhZHMvUkVBRE1FLm1kUEsBAhQAFAAACAAAAAAhAKQJB3oIAAAACAAAAAwAAAAAAAAAAAAAAAAAzgEAAHBhZHMvYXJ0LnBuZ1BLAQIUABQAAAgIAAAAIQDnDS6jlQEAAHUCAAAPAAAAAAAAAAAAAAAAAAACAABwYWRzL2luZGV4Lmpzb25QSwECFAAUAAAICAAAACEATuhV5DoAAABLAAAADgAAAAAAAAAAAAAAAADCAwAAcGFkcy9wYWNrLmpzb25QSwUGAAAAAAYABgB9AQAAKAQAAAAA" } }, "treeHash": "start" }
+      ]
+    },
+    {
       "name": "a pack file is read-only, and copyPack makes a copy the user's own",
       "sources": [{ "id": "user", "root": "user", "writable": true }],
       "tree": { "user/strings.synpack": { "from": "strings.synpack" } },
