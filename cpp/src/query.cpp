@@ -266,7 +266,32 @@ CatalogRow rowOf(const Rows& r) {
     row.preview = r.number("preview", 0) == 1;
     row.part = r.number("part");
     row.variants = r.number("variants", 1);
+    row.content = r.text("content");
+    row.copies = r.number("copies", 1);
     return row;
+}
+
+// What a row holds, for the fold of copies: its content, and whether it is a group's row (it has a head or variants).
+struct Held {
+    std::string content;
+    bool grouped = false;
+};
+
+// Where each row goes when rows that hold the same are one (spec/catalog.md, 3.3), the rows in ascending order: a
+// group's row stays, so its variants stay in reach, and takes the other rows of its content; of a content no group's
+// row has, the first row stays.
+std::vector<int64_t> copiesFold(const std::vector<int64_t>& rows, const std::unordered_map<int64_t, Held>& held) {
+    std::vector<int64_t> into(rows);
+    std::unordered_map<std::string, int64_t> keeper;   // a content, and the row that stays for it
+    for (int64_t id : rows)
+        if (auto h = held.find(id); h != held.end() && h->second.grouped) keeper.emplace(h->second.content, id);
+    for (size_t k = 0; k < rows.size(); ++k) {
+        const auto h = held.find(rows[k]);
+        if (h == held.end() || h->second.grouped) continue;
+        const auto [at, fresh] = keeper.emplace(h->second.content, rows[k]);
+        if (!fresh) into[k] = at->second;
+    }
+    return into;
 }
 
 std::string idList(const std::vector<int64_t>& ids) {
@@ -456,15 +481,26 @@ std::vector<int64_t> Catalog::hitsOf(const CatalogQuery& query, bool fold) {
     const Where w = whereOf(*this, query, nullptr);
     std::vector<int64_t> own;
     std::vector<std::pair<int64_t, int64_t>> folded;   // an item that has a head, and its head
+    std::unordered_map<int64_t, Held> held;            // what each matched item that has a content holds
     {
-        Rows r(db_, w.with() + "SELECT i.id, i.head FROM items i " + w.where(), w.all(), error_);
+        Rows r(db_, w.with() + "SELECT i.id, i.head, i.content, i.variants FROM items i " + w.where(), w.all(), error_);
         while (r.next()) {
+            if (fold && !r.nullAt(2)) held[r.number(0)] = {r.text(2), !r.nullAt(1) || !r.nullAt(3)};
             if (fold && !r.nullAt(1)) folded.push_back({r.number(0), r.number(1)});
             else own.push_back(r.number(0));
         }
     }
     std::sort(own.begin(), own.end());
-    if (folded.empty()) return own;
+    if (!fold) return own;
+    const auto copies = [&](std::vector<int64_t> rows) {
+        if (held.size() < 2) return rows;
+        const std::vector<int64_t> into = copiesFold(rows, held);
+        std::vector<int64_t> out;
+        for (size_t k = 0; k < rows.size(); ++k)
+            if (into[k] == rows[k]) out.push_back(rows[k]);
+        return out;
+    };
+    if (folded.empty()) return copies(std::move(own));
     // A group whose head matched is shown by it, which is among own; else by the least of its items that matched.
     std::map<int64_t, int64_t> shown;
     for (auto [id, head] : folded) {
@@ -475,7 +511,18 @@ std::vector<int64_t> Catalog::hitsOf(const CatalogQuery& query, bool fold) {
     }
     for (auto& s : shown) own.push_back(s.second);
     std::sort(own.begin(), own.end());
-    return own;
+    return copies(std::move(own));
+}
+
+std::vector<int64_t> Catalog::copiesInto(const std::vector<int64_t>& rows) {
+    error_.clear();
+    std::unordered_map<int64_t, Held> held;
+    {
+        Rows r(db_, "SELECT id, head, content, variants FROM items WHERE content IS NOT NULL AND id IN (SELECT value FROM json_each(?))",
+               {idList(rows)}, error_);
+        while (r.next()) held[r.number(0)] = {r.text(2), !r.nullAt(1) || !r.nullAt(3)};
+    }
+    return copiesFold(rows, held);
 }
 
 std::vector<CatalogRow> Catalog::rowsOf(const std::vector<int64_t>& ids) {
@@ -523,6 +570,17 @@ std::vector<CatalogRow> Catalog::entriesOf(const std::string& key) {
     if (id.empty()) return {};
     std::vector<CatalogRow> out;
     Rows r(db_, statement("rows") + " WHERE i.parent = ? ORDER BY i.id", {id[0]}, error_);
+    while (r.next()) out.push_back(rowOf(r));
+    return out;
+}
+
+std::vector<CatalogRow> Catalog::copiesOf(const std::string& key) {
+    error_.clear();
+    const std::vector<int64_t> id = idsOfKeys({key});
+    if (id.empty()) return {};
+    std::vector<CatalogRow> out;
+    Rows r(db_, statement("rows") + " WHERE i.id = ? OR i.content = (SELECT content FROM items WHERE id = ?) ORDER BY i.id", {id[0], id[0]},
+           error_);
     while (r.next()) out.push_back(rowOf(r));
     return out;
 }

@@ -371,6 +371,7 @@ synp::CatalogPack packOf(const Value& v) {
         if (const Value* part = it.get("part"); part && part->type == Value::Number && part->n >= 1 && part->n <= 2147483647.0 &&
                                                 part->n == (double)(int64_t)part->n)
             r.part = (int)part->n;
+        if (const Value* content = it.get("content"); content && content->type == Value::String) r.content = content->str();
         if (r.file >= 0 && (size_t)r.file < p.files.size() && !placed[(size_t)r.file]) {
             p.files[(size_t)r.file].section = str(it, "section");
             placed[(size_t)r.file] = true;
@@ -454,6 +455,11 @@ Value answer(synp::Catalog& catalog, const Value& kase, std::string& why) {
     }
     if (call == "entries") return rowsValue(catalog.entriesOf(str(kase, "key")), false);
     if (call == "group") return rowsValue(catalog.groupItems(str(kase, "pack"), str(kase, "group")), true);
+    if (call == "copies") {
+        Value out = Value::array();
+        for (auto& r : catalog.copiesOf(str(kase, "key"))) out.items.push_back(Value::array({num(r.id), Value::string(r.key), num(r.copies)}));
+        return out;
+    }
     if (call == "keys") {
         Value out = Value::array();
         for (int64_t id : catalog.idsOfKeys(strings(kase, "keys"))) out.items.push_back(num(id));

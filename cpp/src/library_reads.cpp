@@ -86,6 +86,8 @@ Value Library::Core::rowValue(const CatalogRow& r) {
     v.set("preview", Value::boolean(r.preview));
     v.set("part", numberOrNull(r.part));
     v.set("variants", Value::number((double)r.variants));
+    v.set("content", textOrNull(r.content));
+    v.set("copies", Value::number((double)r.copies));
     v.set("star", Value::boolean(state.star(r.key)));
     v.set("rating", Value::number(state.rating(r.key)));
     v.set("userTags", Value::strings(state.tags(r.key)));
@@ -380,18 +382,19 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
         struct Info {
             int64_t head = 0;   // its group's head, or itself
             std::string category, synth;
+            std::string content;   // what it holds; "" for not known
         };
         auto infoOf = [&](const std::vector<int64_t>& ids) {
             std::map<int64_t, Info> out;
             std::string list = "[";
             for (size_t k = 0; k < ids.size(); ++k) list += (k ? "," : "") + std::to_string(ids[k]);
-            Stmt s(db, "SELECT id, coalesce(head, id), coalesce(category, ''), coalesce(synth, '') FROM items "
+            Stmt s(db, "SELECT id, coalesce(head, id), coalesce(category, ''), coalesce(synth, ''), coalesce(content, '') FROM items "
                        "WHERE id IN (SELECT value FROM json_each(?))");
             s.text(list + "]");
             while (s.row()) {
                 std::string category = s.str(2);
                 category = category.substr(0, category.find('\n'));
-                out[s.i64(0)] = {s.i64(1), category, s.str(3)};
+                out[s.i64(0)] = {s.i64(1), category, s.str(3), s.str(4)};
             }
             return out;
         };
@@ -415,36 +418,38 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
             while (s.row()) shared[s.i64(0)] = s.i64(1);
         }
         const std::vector<int64_t> hits = cat.hitsOf(q, false);
+        // The rows search gives, which each scored item is shown by.
+        const std::vector<int64_t> shown = fold ? cat.hitsOf(q, true) : std::vector<int64_t>();
         checkCatalog();
         std::vector<int64_t> scored;
         for (auto& [id, n] : shared)
             if (std::binary_search(hits.begin(), hits.end(), id)) scored.push_back(id);
         const std::map<int64_t, Info> info = infoOf(scored);
         std::map<int64_t, int64_t> score;   // by the row that shows it
-        std::map<int64_t, int64_t> shownBy; // a group's head, and the row search folds it into
+        std::map<int64_t, int64_t> shownBy; // a group's head (or an item's -id - 1), and the row search folds it into
         for (int64_t id : scored) {
             const auto it = info.find(id);
             if (it == info.end() || it->second.head == me.head) continue;   // the item itself, and its group
+            if (!me.content.empty() && it->second.content == me.content) continue;   // and its copies
             const Info& i = it->second;
             const int64_t s = 2 * shared[id] + (!me.category.empty() && i.category == me.category ? 1 : 0) +
                               (!me.synth.empty() && i.synth == me.synth ? 1 : 0);
             int64_t row = id;
-            if (fold && i.head != id) {
-                // As search folds: the head when it meets the query, else the least of its items that does.
-                auto at = shownBy.find(i.head);
+            if (fold && !std::binary_search(shown.begin(), shown.end(), id)) {
+                // As search folds: the row of the item's group, else the row its copies fold into.
+                const bool member = i.head != id;
+                const int64_t by = member ? i.head : -id - 1;
+                auto at = shownBy.find(by);
                 if (at == shownBy.end()) {
-                    int64_t shown = std::binary_search(hits.begin(), hits.end(), i.head) ? i.head : -1;
-                    if (shown < 0) {
-                        Stmt v(db, "SELECT id FROM items WHERE head = ? ORDER BY id");
-                        v.number(i.head);
-                        while (shown < 0 && v.row())
-                            if (std::binary_search(hits.begin(), hits.end(), v.i64(0))) shown = v.i64(0);
-                    }
-                    at = shownBy.emplace(i.head, shown < 0 ? id : shown).first;
+                    Stmt v(db, member ? "SELECT id FROM items WHERE id = ?1 OR head = ?1 ORDER BY id"
+                                      : "SELECT id FROM items WHERE content = (SELECT content FROM items WHERE id = ?1) ORDER BY id");
+                    v.number(member ? i.head : id);
+                    int64_t found = -1;
+                    while (found < 0 && v.row())
+                        if (std::binary_search(shown.begin(), shown.end(), v.i64(0))) found = v.i64(0);
+                    at = shownBy.emplace(by, found < 0 ? id : found).first;
                 }
                 row = at->second;
-            } else if (fold) {
-                shownBy.emplace(id, id);
             }
             score[row] = std::max(score[row], s);
         }
@@ -527,6 +532,21 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
     if (op == "group") {
         Value rows = Value::array();
         for (auto& row : cat.groupItems(needString(r, "pack"), needString(r, "group"))) rows.items.push_back(rowValue(row));
+        checkCatalog();
+        ok.set("rows", rows);
+        ok.set("ready", Value::boolean(ready));
+        return ok;
+    }
+    if (op == "copies") {
+        // 7: the items that hold what the key's item holds, itself among them (catalog.md, 3.5).
+        const Found f = findOne(needString(r, "key"));
+        Stmt s(db, "SELECT id FROM items WHERE id = ? OR content = (SELECT content FROM items WHERE id = ?) ORDER BY id");
+        s.number(f.id);
+        s.number(f.id);
+        std::vector<int64_t> ids;
+        while (s.row()) ids.push_back(s.i64(0));
+        Value rows = Value::array();
+        for (auto& row : cat.rowsOf(ids)) rows.items.push_back(rowValue(row));
         checkCatalog();
         ok.set("rows", rows);
         ok.set("ready", Value::boolean(ready));

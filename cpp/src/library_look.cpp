@@ -167,6 +167,7 @@ void indexRows(const Value& doc, CatalogPack& cp) {
             else if (c == "preview") r.preview = (num && v.n != 0) || (v.type == Value::Bool && v.b);
             else if (c == "generated") r.generated = listOf(&v);
             else if (c == "part") r.part = partOf(&v);
+            else if (c == "content") r.content = v.type == Value::String ? v.str() : std::string();
         }
         if (r.file >= 0 && (size_t)r.file < cp.files.size() && !sectioned[(size_t)r.file]) {
             cp.files[(size_t)r.file].section = section;

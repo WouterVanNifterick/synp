@@ -69,6 +69,7 @@ Value rowJson(const CatalogItem& r) {
     row.items.push_back(Value::number(r.preview ? 1 : 0));
     row.items.push_back(Value::strings(r.generated));
     row.items.push_back(r.part < 1 ? Value() : Value::number(r.part));
+    row.items.push_back(textOrNull(r.content));
     return row;
 }
 
@@ -632,7 +633,7 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
         }
         Value columns = Value::strings({"key", "file", "entry", "parent", "section", "name", "kind", "synth", "category", "categoryNative",
                                         "creators", "tags", "group", "variant", "primary", "program", "flags", "preview", "generated",
-                                        "part"});
+                                        "part", "content"});
         const std::string listed = json::stringify(filesJson, 0) + json::stringify(items, 0);
         index.set("stamp", Value::string(sha256((const uint8_t*)listed.data(), listed.size()).substr(0, 16)));
         index.set("pack", packInfo);

@@ -19,7 +19,7 @@ std::mutex registryLock;
 std::map<std::string, std::weak_ptr<Library::Core>> registry;
 
 const char* const kReads[] = {"search", "facets", "tags", "step",    "similar", "packs", "pack",
-                              "group",  "entries", "get", "history", "diff",    "journal"};
+                              "group",  "entries", "copies", "get", "history", "diff", "journal"};
 const char* const kLater[] = {"normalize", "analyse", "feed", "install", "update", "uninstall"};
 
 bool isRead(const Value& request) {

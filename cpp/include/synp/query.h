@@ -67,6 +67,8 @@ struct CatalogRow {
     bool preview = false;
     int64_t part = -1;         // the part of its patch's sound an entry plays, from 1
     int64_t variants = 1;      // its group's count, whether it is the group's head or not
+    std::string content;       // what it holds (spec/catalog.md, section 1); "" for not known
+    int64_t copies = 1;        // the items that hold what it holds, itself among them, matched or not
 };
 
 struct Page {
@@ -117,8 +119,11 @@ public:
     // the entry n of that patch that keeps no key of its own. A key the catalog lacks gives nothing.
     std::vector<int64_t> idsOfKeys(const std::vector<std::string>& keys);
     // The ids a query gives, in ascending order. Folded, a group whose items match gives one: its head when the head
-    // matches, else the least of its items that does.
+    // matches, else the least of its items that does; then rows that hold the same are one (copiesInto).
     std::vector<int64_t> hitsOf(const CatalogQuery& query, bool fold = true);
+    // Where each of these rows, in ascending order, goes when rows that hold the same are one (spec/catalog.md, 3.3):
+    // itself when it stays, else the row it folds into, which is among them.
+    std::vector<int64_t> copiesInto(const std::vector<int64_t>& rows);
     // The rows of these ids, in the order given; an id the catalog lacks gives nothing.
     std::vector<CatalogRow> rowsOf(const std::vector<int64_t>& ids);
     // A page of the rows a query gives, and how many it gives in all.
@@ -127,6 +132,8 @@ public:
     std::vector<CatalogRow> groupItems(const std::string& pack, const std::string& group);
     // The entries of a patch, in id order.
     std::vector<CatalogRow> entriesOf(const std::string& key);
+    // The items that hold what the key's item holds, in id order, itself among them; none for a key it lacks.
+    std::vector<CatalogRow> copiesOf(const std::string& key);
     // How many items each value of a facet has under the query, the facet's own choice left out; most first, then
     // by value.
     std::vector<FacetCount> facetCounts(const CatalogQuery& query, Facet facet);
