@@ -80,6 +80,9 @@ function headsOf(items: readonly CatalogItem[]): { head: (number | null)[]; vari
   return { head, variants };
 }
 
+/** An entry's part as the catalog keeps it: a whole number from 1, else none (spec/catalog.md, section 1). */
+const partOf = (item: CatalogItem): number | null => (Number.isInteger(item.part) && item.part! >= 1 && item.part! <= 2 ** 31 - 1 ? item.part! : null);
+
 /**
  * A pack put in, in place of any pack of its slug: its files, its items in their order (an entry's parent is a row
  * of the same pack), each item's creator tags, and its words. `place` is its id, its place among the packs, from 1;
@@ -152,6 +155,7 @@ export function putPack(sql: Sql, pack: CatalogPack, place: number): void {
         item.program,
         item.flags,
         item.preview ? 1 : 0,
+        partOf(item),
       ]);
       for (const [source, tags] of [['creator', item.tags], ['generated', item.generated ?? []]] as const) {
         for (const tag of tags) {

@@ -13,7 +13,7 @@
  */
 
 /** The schema's number, in `meta` under `schema`. A reader that finds another builds the catalog again. */
-export const CATALOG_SCHEMA = 2;
+export const CATALOG_SCHEMA = 3;
 
 /** A pack's id times this is the first id of its files and items: a pack holds fewer than 2^24 of either. */
 export const PACK_SPAN = 2 ** 24;

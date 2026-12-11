@@ -25,7 +25,8 @@ export type CatalogStatement =
   | 'pack_stamps'
   | 'list_packs'
   | 'rows'
-  | 'words_matching';
+  | 'words_matching'
+  | 'sounds_with_parts';
 
 const MARKER = /^-- name: ([a-z_][a-z0-9_]*)\s*$/;
 

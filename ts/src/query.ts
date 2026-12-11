@@ -24,8 +24,11 @@ export interface CatalogQuery {
   root?: CatalogRoot | null;
   /** Tags each row must have, as written (`character:Warm`, `stab`), the creator's or the user's. */
   tags?: readonly string[];
-  /** Entries inside patches too (the voices of a performance, a bank's voices); patches only otherwise. */
-  entries?: boolean;
+  /**
+   * Entries inside patches too: `true` every entry (a bank's voices, the voices of a performance's parts);
+   * `'programs'` only those that are programs of their own, not the parts of one sound; patches only otherwise.
+   */
+  entries?: boolean | 'programs';
   /** Only these keys (the starred ones). */
   keys?: readonly string[] | null;
 }
@@ -126,6 +129,9 @@ export function idsOfKeys(sql: Sql, keys: readonly string[]): number[] {
 
 const MATCHING = statement('words_matching');
 
+/** The patches that are one sound, whose entries are its parts and what it holds with them (catalog.sql). */
+const SOUNDS = statement('sounds_with_parts');
+
 /** The conditions of a query on `items i`, each facet's own left out when `without` names it, for that facet's counts. */
 function whereOf(sql: Sql, query: CatalogQuery, without?: Facet): Where {
   const where: Where = { sets: [], setParams: [], clauses: [], params: [] };
@@ -139,6 +145,8 @@ function whereOf(sql: Sql, query: CatalogQuery, without?: Facet): Where {
   };
   const parsed = parseText(query.text ?? '');
   if (!query.entries) where.clauses.push('i.entry IS NULL');
+  // A bank's programs are rows; a sound's parts are not, nor what else its patch holds with them (its sequence).
+  else if (query.entries === 'programs') where.clauses.push(`(i.entry IS NULL OR i.parent NOT IN (${SOUNDS}))`);
   if (parsed.words.length && !query.entries) {
     set('matched', MATCHING, parsed.words.map(ftsWord).join(' '));
     add('i.id IN matched');
@@ -201,6 +209,7 @@ function rowOf(row: Record<string, SqlValue>): CatalogRow {
     program: row.program === null ? null : Number(row.program),
     flags: Number(row.flags),
     preview: row.preview === 1,
+    part: row.part === null || row.part === undefined ? null : Number(row.part),
     variants: Number(row.variants ?? 1),
   };
 }

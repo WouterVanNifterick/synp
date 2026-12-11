@@ -85,6 +85,11 @@ export interface CatalogRow {
   program: number | null;
   flags: number;
   preview: boolean;
+  /**
+   * The part of its patch's sound an entry plays, from 1; null for a patch and a bank's program. Every row the catalog
+   * gives has it; optional so that a row made by hand before schema 3 still types.
+   */
+  part?: number | null;
   /** The items of its group, itself among them; 1 for an item with no group. */
   variants: number;
 }
