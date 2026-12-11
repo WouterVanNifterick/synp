@@ -1,4 +1,4 @@
-# synp catalog, schema 3
+# synp catalog, schema 4
 
 The catalog is one SQLite database, `catalog.sqlite`, of every pack's patches and entries. It is made from the packs'
 indexes ([format.md](format.md), section 7.4) and is never edited by hand or committed: delete it and it is made again
@@ -15,7 +15,7 @@ The database needs SQLite with FTS5 and the JSON functions (3.38 or later).
 
 | Table | Holds |
 | --- | --- |
-| `meta` | `schema` (`3`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
+| `meta` | `schema` (`4`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
 | `packs` | one row per pack; its manifest as read in `json` |
 | `files` | one row per file of a pack; `hash` is its SHA-256, `content` a patch's content hash (format.md, 3.5) |
 | `items` | one row per patch and per entry |
@@ -44,6 +44,10 @@ line (`\n` between them), the first first. An empty list is NULL.
 where the pack sits: `packs`, `added`, `library` or `user`. `path` is its folder under that root, with `/` between
 parts.
 
+**An item's content.** `items.content` says what an item holds (format.md, 7.4): the index row's `content`, else, for
+a patch, its file's content hash (`files.content`), else NULL. Items with the same content hold the same data, so a
+folded list shows them once (3.3), wherever they are.
+
 **An entry's part.** `items.part` is the part of its patch's sound an entry plays, from 1, as the patch's `contents` or
 its index row gives it (format.md, sections 4 and 7.4). It is NULL for a patch, for a bank's program, and wherever the
 value is not a whole number from 1.
@@ -52,7 +56,7 @@ value is not a whole number from 1.
 
 ### 2.1 A new catalog
 
-Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '3')` and `('builder', <who>)`. Then put each
+Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '4')` and `('builder', <who>)`. Then put each
 pack in, in order, at places 1, 2, 3 …
 
 ### 2.2 Putting a pack in
@@ -80,7 +84,9 @@ gives:
       - `key` is NULL as in section 1;
       - the lists become lines;
       - `is_primary` and `preview` are 0 or 1;
-      - `part` is the item's when it is a whole number from 1, else NULL (section 1).
+      - `part` is the item's when it is a whole number from 1, else NULL (section 1);
+      - `content` is the item's when it is a string that is not empty; else, for an item with no `entry`, its file's
+        `content` when that is one; else NULL (section 1).
    4. `put_tag` for each of its creator tags, split as format.md section 5 splits them, with source `creator`; then
       for each of its generated tags, with source `generated`.
    5. `put_words(first, past)`.
@@ -172,8 +178,17 @@ A query's results are ids in ascending order.
   An item with no head and no group stands for itself. So a row is always an item the query asked for: under `@dx7`,
   the DX7 variant of a group whose primary is an FS1R patch.
 
+  Then rows whose items have the same `content` (not NULL) are one, since they hold the same data:
+  - a row of a group, one whose item has a `head` or `variants`, always stays, so that its variants stay in reach;
+  - every other row with the content of such a row goes;
+  - of the rows with a content that no such row has, the one with the least id stays and the others go.
+
+  So a voice that is in five banks is one row, the first bank's, and the voice of the same name with other data in a
+  sixth bank is a row of its own.
+
 `total` is the number of results. A page is `offset` and `limit` (at most 10,000) into them. A row's columns are those
-of the `rows` fragment, read for the page's ids.
+of the `rows` fragment, read for the page's ids. Its `copies` is the number of items in the catalog with its content,
+itself among them, whether the query matches them or not; 1 when its content is NULL.
 
 ### 3.4 Facets and tags
 
@@ -194,6 +209,7 @@ of the `rows` fragment, read for the page's ids.
 | `idsOfKeys(keys)` | the ids of the keys the catalog has, in the order given. A key is first looked up as an item's own key; otherwise `<patch key>#<n>` is the entry `n` of that patch that keeps no key of its own. `n` is decimal digits, leading zeros allowed: `#01` is entry 1 |
 | `groupItems(pack, group)` | the patches of a group, in id order |
 | `entriesOf(key)` | the entries of a patch, in id order |
+| `copiesOf(key)` | the items with the content of the key's item, in id order, itself among them; only itself when its content is NULL; none for a key the catalog lacks |
 | `listPacks` | the packs in id order (`list_packs`) |
 | `packStamps` | each pack's slug and stamp, in id order (`pack_stamps`) |
 

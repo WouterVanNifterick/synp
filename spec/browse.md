@@ -45,6 +45,8 @@ The bar that shows the loaded patch.
 - **A row** shows the star, the colour mark, the name (the largest), the category, and smaller and muted, the pack or
   bank and the program number.
 - **Variants** fold into their group's row (`fold`), with their count; opening the row shows them.
+- **Copies** fold too: a sound that is in several banks or packs, with the same data, is one row (`fold`, catalog.md
+  3.3), with its count (`copies`). Two sounds of one name and other data are two rows.
 - **A sound once.** The list asks with `entries: "programs"`: a bank's programs are rows of their own, so a search
   finds a program inside a bank (`rom1a brass`), and a performance is one row, its parts' voices listed only when the
   patch is opened as a folder (`entries`).
@@ -55,6 +57,7 @@ The bar that shows the loaded patch.
 For the patch under the cursor (`get`):
 
 - the name, and where it is: source › pack › section;
+- where else it is, when it has copies (`copies`), each place a way to open it;
 - creators;
 - the description, with how to play it;
 - category, the creator's tags, and apart from them the generated `character:` and `feature:` tags (format.md,
