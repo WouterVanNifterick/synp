@@ -28,6 +28,9 @@ struct CatalogQuery {
     std::string root;                                // only packs of this root: packs, added, library, user
     std::vector<std::string> tags;                   // tags each row must have, as written, of any source
     bool entries = false;                            // entries inside patches too, not only patches
+    // With entries, only those that are programs of their own (a query's entries: "programs"): none of a patch that
+    // holds an entry with a part, which is one sound.
+    bool programs = false;
     std::optional<std::vector<std::string>> keys;    // only these keys (the starred ones); none for any
     // Only these items, by id: a library's own choice, such as every copy of a starred h: key, where keys gives one.
     std::optional<std::vector<int64_t>> ids;
@@ -62,6 +65,7 @@ struct CatalogRow {
     int64_t program = -1;
     int flags = 0;
     bool preview = false;
+    int64_t part = -1;         // the part of its patch's sound an entry plays, from 1
     int64_t variants = 1;      // its group's count, whether it is the group's head or not
 };
 

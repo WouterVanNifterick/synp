@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // synp/catalog.h - the patch library's catalog, catalog.sqlite: packs and their items as the tables of
-// spec/catalog.md (schema 2), written with synp's own SQL (sql/schema.sql and the named statements of
+// spec/catalog.md (schema 3), written with synp's own SQL (sql/schema.sql and the named statements of
 // sql/catalog.sql, built in), so that every implementation's catalog is made by the same statements. A host gives
 // the rows: its own library's, or packs as an index.json gives them (test/conformance.cpp). query.h reads it.
 #pragma once
@@ -13,7 +13,7 @@ struct sqlite3;
 
 namespace synp {
 
-constexpr int kCatalogSchema = 2;
+constexpr int kCatalogSchema = 3;
 
 // An item as the catalog keeps it: a patch file, a bank, one patch of a bank, or an entry of a patch.
 struct CatalogItem {
@@ -31,6 +31,7 @@ struct CatalogItem {
     int program = -1;      // -1 for none
     int flags = 0;         // CLAP's, as bits: 1 factory, 2 user, 4 demo
     bool preview = false;
+    int part = -1;         // the part of its patch's sound an entry plays, from 1; -1 for none (a patch, a program)
 };
 
 // A file of a pack. An exploded patch is one: its folder's path, format synp, its entries' sizes summed, no hash.

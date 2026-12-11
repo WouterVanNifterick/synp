@@ -368,6 +368,9 @@ synp::CatalogPack packOf(const Value& v) {
         r.program = whole(it, "program");
         r.flags = std::max(0, whole(it, "flags"));
         r.preview = flag(it, "preview");
+        if (const Value* part = it.get("part"); part && part->type == Value::Number && part->n >= 1 && part->n <= 2147483647.0 &&
+                                                part->n == (double)(int64_t)part->n)
+            r.part = (int)part->n;
         if (r.file >= 0 && (size_t)r.file < p.files.size() && !placed[(size_t)r.file]) {
             p.files[(size_t)r.file].section = str(it, "section");
             placed[(size_t)r.file] = true;
@@ -398,7 +401,8 @@ synp::CatalogQuery queryOf(const Value* q) {
     out.pack = str(*q, "pack");
     out.root = str(*q, "root");
     out.tags = strings(*q, "tags");
-    out.entries = flag(*q, "entries");
+    out.entries = flag(*q, "entries") || str(*q, "entries") == "programs";
+    out.programs = str(*q, "entries") == "programs";
     if (const Value* keys = q->get("keys"); keys && keys->type == Value::Array) out.keys = keys->stringList();
     return out;
 }

@@ -264,6 +264,7 @@ CatalogRow rowOf(const Rows& r) {
     row.program = r.number("program");
     row.flags = (int)r.number("flags", 0);
     row.preview = r.number("preview", 0) == 1;
+    row.part = r.number("part");
     row.variants = r.number("variants", 1);
     return row;
 }
@@ -400,6 +401,8 @@ Where whereOf(Catalog& catalog, const CatalogQuery& query, const Facet* without)
     const auto skip = [&](Facet f) { return without && *without == f; };
     ParsedText parsed = parseText(query.text);
     if (!query.entries) w.clauses.push_back("i.entry IS NULL");
+    // A bank's programs are rows; a sound's parts are not, nor what else its patch holds with them (its sequence).
+    else if (query.programs) w.clauses.push_back("(i.entry IS NULL OR i.parent NOT IN (" + statement("sounds_with_parts") + "))");
     if (!parsed.words.empty() && !query.entries) {
         std::string all;
         for (size_t k = 0; k < parsed.words.size(); ++k) all += (k ? " " : "") + ftsWord(parsed.words[k]);

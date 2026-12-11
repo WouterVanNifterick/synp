@@ -198,7 +198,7 @@ bool putRows(sqlite3* db, Builder& put, const Pack& p, int64_t place, std::strin
             .numberOrNull(variants[at], variants[at] == 0).text(r.name).text(r.kind).textOrNull(r.synth)
             .textOrNull(lines(r.category)).textOrNull(r.categoryNative).textOrNull(lines(r.creators)).textOrNull(r.group)
             .textOrNull(r.variant).number(r.primary ? 1 : 0).numberOrNull(r.program, r.program < 0).number(r.flags)
-            .number(r.preview ? 1 : 0);
+            .number(r.preview ? 1 : 0).numberOrNull(r.part, r.part < 1);
         if (!put.item.run()) return failed();
         const std::pair<const char*, const std::vector<std::string>*> sources[] = {{"creator", &r.tags}, {"generated", &r.generated}};
         for (const auto& source : sources)
@@ -303,6 +303,7 @@ std::string packStamp(const Pack& p) {
     for (auto& f : p.files) s += f.path + "|" + f.format + "|" + std::to_string(f.size) + "|" + f.content + "\n";
     for (auto& r : p.items) {
         s += r.key + "|" + r.name + "|" + r.kind + "|" + std::to_string(r.entry);
+        if (r.part >= 1) s += "|part " + std::to_string(r.part);   // only where there is one: other stamps stay
         for (auto& g : r.generated) s += "|" + g;
         s += "\n";
     }
