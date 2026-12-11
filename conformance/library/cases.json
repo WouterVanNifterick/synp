@@ -1043,6 +1043,53 @@
       ]
     },
     {
+      "name": "a colour gets a name of the user's own, which is kept in the state, trimmed, cleared by an empty name and undone",
+      "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "tags" }, "expect": { "ok": { "markNames": {} } } },
+        {
+          "request": { "op": "markName", "color": 3, "name": "Leads" },
+          "expect": { "ok": { "change": { "state": [{ "member": "markName", "color": 3, "from": "", "to": "Leads" }] } } },
+          "tree": { "userData/library-state.json": { "json": { "format": "synp-state", "version": 1, "items": {}, "markNames": { "3": "Leads" } } } }
+        },
+        { "request": { "op": "tags" }, "expect": { "ok": { "markNames": { "3": "Leads" } } } },
+        { "request": { "op": "markName", "color": 3, "name": "Leads" }, "expect": { "ok": { "change": { "state": [] } } } },
+        {
+          "request": { "op": "markName", "color": 3, "name": "  Lead sounds " },
+          "expect": { "ok": { "change": { "state": [{ "member": "markName", "color": 3, "from": "Leads", "to": "Lead sounds" }] } } }
+        },
+        { "request": { "op": "markName", "color": 6, "name": "Pads" }, "expect": { "ok": {} } },
+        { "request": { "op": "tags" }, "expect": { "ok": { "markNames": { "3": "Lead sounds", "6": "Pads" } } } },
+        {
+          "request": { "op": "markName", "color": 3, "name": "   " },
+          "expect": { "ok": { "change": { "state": [{ "member": "markName", "color": 3, "from": "Lead sounds", "to": "" }] } } }
+        },
+        { "request": { "op": "tags" }, "expect": { "ok": { "markNames": { "6": "Pads" } } } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "tags" }, "expect": { "ok": { "markNames": { "3": "Lead sounds", "6": "Pads" } } } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "tags" }, "expect": { "ok": { "markNames": { "3": "Leads" } } } },
+        { "request": { "op": "markName", "color": 8, "name": "X" }, "expect": { "error": { "code": "bad-request" } } },
+        { "request": { "op": "markName", "color": 0, "name": "X" }, "expect": { "error": { "code": "bad-request" } } },
+        { "request": { "op": "markName", "color": 3 }, "expect": { "error": { "code": "bad-request" } } },
+        {
+          "request": { "op": "markName", "color": 3, "name": "123456789012345678901234567890123" },
+          "expect": { "error": { "code": "bad-request" } }
+        },
+        { "request": { "op": "markName", "color": 3, "name": "12345678901234567890123456789012" }, "expect": { "ok": {} } },
+        { "request": { "op": "markName", "color": 3, "name": "" }, "expect": { "ok": {} } },
+        { "request": { "op": "markName", "color": 3, "name": "" }, "expect": { "ok": { "change": { "state": [] } } } },
+        {
+          "request": { "op": "batch", "requests": [{ "op": "markName", "color": 1, "name": "Red" }, { "op": "mark", "keys": ["h:f55e573eb15838bc"], "color": 1 }] },
+          "expect": { "ok": {} }
+        },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "tags" }, "expect": { "ok": { "markNames": {} } } }
+      ]
+    },
+    {
       "name": "step moves through a query's rows in search's order, past junk, and stops at the ends",
       "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
       "steps": [
