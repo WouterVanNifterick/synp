@@ -611,17 +611,59 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
     if (p.indexDoc >= 0 || p.kind == PackInfo::PackFile) {
         Value doc;
         bool have = false;
+        std::vector<zip::Entry> entries;
         if (p.indexDoc >= 0) {
             doc = indexDocs[(size_t)p.source][(size_t)p.indexDoc];
             have = true;
         } else {
-            std::vector<zip::Entry> entries;
             if (packFileEntries(absolute(p.source, p.inSource), entries))
                 for (auto& e : entries)
                     if (e.name == "index.json") have = json::parse(e.data, doc);
             if (!have) say("", "a pack file with no index.json");
         }
         if (have) indexRows(doc, cp);
+        // A pack file holds its patches: an adapter reads each one's payload for its rows' generated tags, as it does a
+        // folder's (section 4), the index's generated tags standing for what the file says.
+        if (have && p.kind == PackInfo::PackFile && !config.adapters.empty())
+            for (size_t f = 0; f < cp.files.size(); ++f) {
+                CatalogItem* top = nullptr;
+                std::vector<CatalogItem*> parts;
+                for (auto& r : cp.items)
+                    if (r.file == (int)f) {
+                        if (r.entry < 0) top = top ? top : &r;
+                        else parts.push_back(&r);
+                    }
+                if (!top) continue;
+                const std::string& path = cp.files[f].path;
+                std::vector<uint8_t> bytes;
+                std::vector<zip::Entry> under;
+                for (auto& e : entries)
+                    if (e.name == path) bytes = e.data;
+                    else if (e.name.rfind(path + "/", 0) == 0) under.push_back({e.name.substr(path.size() + 1), e.data});
+                std::vector<uint8_t> syx;
+                const Adapter* a = nullptr;
+                if (cp.files[f].format == "synp" || cp.files[f].format == "fsvr") {
+                    Patch patch;
+                    std::string err;
+                    if (!(under.empty() ? synp::read(bytes, patch, err) : fromEntries(std::move(under), patch, err))) continue;
+                    syx = sysex(patch);
+                    a = adapterForSynth(top->synth);
+                    if (!a && !syx.empty()) a = adapterForFile(kSysex, syx, nullptr);
+                } else if (!bytes.empty()) {
+                    syx = std::move(bytes);
+                    a = adapterForFile(baseOf(path), syx, nullptr);
+                }
+                std::vector<Adapter::Item> items;
+                if (!a || syx.empty() || !a->contents(syx, items) || items.empty()) continue;
+                if (items.size() == 1 || items[0].kind == top->kind) top->generated = mergedGenerated(items[0].generated, top->generated);
+                // An index row's kind patch is its default: it says no kind.
+                bool alike = items.size() == parts.size();
+                for (auto* e : parts)
+                    alike = alike && e->entry < (int)items.size() &&
+                            (e->kind == "patch" || items[(size_t)e->entry].kind.empty() || e->kind == items[(size_t)e->entry].kind);
+                if (alike)
+                    for (auto* e : parts) e->generated = mergedGenerated(items[(size_t)e->entry].generated, e->generated);
+            }
         for (auto& r : cp.items) r.flags |= packBits;
         record.set("uids", uids);
         record.set("demoted", demoted);

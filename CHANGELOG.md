@@ -37,6 +37,8 @@
   that is the only one or of the patch's kind, then `meta.analysis.tags` in a group the adapter gave none of; an entry
   of its `contents` takes the adapter's item in its place when the counts and kinds agree (library.md, section 4). So
   FSVR's FS1R adapter gives every `.synp` its `feature:` tags, and its own analysis wins over a file's clip tags.
+- A `.synpack`'s rows take what an adapter reads in its patches' payloads the same way, the index's `generated`
+  standing for each file's `meta.analysis.tags`; they had the index's alone, so FSVR's tags never reached a pack file.
 
 ## Revision 2, 2026-12-10
 

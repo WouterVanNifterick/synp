@@ -189,6 +189,9 @@ applies:
 
 1. **An `index`** of the source that describes this pack: its rows, as they are.
 2. **A pack file's `index.json`**, the one of a `.synpack`. A folder's `index.json` is not read: its files are.
+   Where an adapter reads the payload of a patch the pack file holds, its rows take their generated tags as in 3,
+   the index's `generated` of a row standing for its file's `meta.analysis.tags`, and an entry the index gives kind
+   `patch`, the default, giving no kind.
 3. **Each patch's own:**
    - a `.synp` or `.fsvr`: its `meta.json` (name, kind, synth, category, creators, tags, group, variant, primary) and
      an entry for each of its `contents`; where it has no `contents` and an adapter reads its payload, the adapter's
