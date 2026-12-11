@@ -9,9 +9,9 @@ import type { CatalogRoot, CatalogRow } from './types';
 
 export type Key = string;
 
-/** Every op of spec/library.md, revision 3. */
+/** Every op of spec/library.md, revision 5. */
 export const LIBRARY_OPS = [
-  'search', 'facets', 'tags', 'packs', 'pack', 'group', 'entries', 'get', 'history', 'diff', 'step', 'similar',
+  'search', 'facets', 'tags', 'packs', 'pack', 'group', 'entries', 'copies', 'get', 'history', 'diff', 'step', 'similar',
   'save', 'put', 'describe', 'editPatch', 'createPack', 'editPack', 'renamePack', 'removePack', 'copyPack',
   'createSection', 'renameSection', 'removeSection', 'move', 'copy', 'duplicate', 'remove', 'restore', 'emptyTrash',
   'refresh', 'batch', 'star', 'rate', 'tag', 'hide', 'mark', 'junk', 'undo', 'redo', 'journal',
@@ -76,6 +76,7 @@ export interface LibraryRequests {
   pack: { pack: string };
   group: { pack: string; group: string };
   entries: { key: Key };
+  copies: { key: Key };
   get: ({ key: Key } | { keys: Key[] }) & { file?: boolean; loads?: boolean };
   history: { key: Key };
   diff: { a: { key: Key; version?: number }; b: { key: Key; version?: number } };
@@ -138,6 +139,7 @@ export interface LibraryAnswers {
   pack: { pack: Record<string, unknown> & { sections: string[]; writable: boolean; reason?: string; dir?: string } };
   group: { rows: LibraryRow[] };
   entries: { rows: LibraryRow[] };
+  copies: { rows: LibraryRow[] };
   get: GetAnswer & { items?: (GetAnswer | { key: Key; error: { code: string; message: string } })[] };
   history: { versions: { n: number; modified: string; size: number; content: string }[] };
   diff: { meta: { member: string; a: unknown; b: unknown }[]; entries: { name: string; a: unknown; b: unknown }[]; params?: unknown[] };
