@@ -27,8 +27,8 @@ INSERT INTO files (id, pack, path, section, format, size, hash, content) VALUES 
 
 -- name: put_item
 -- id, key, pack, file, entry, parent, head, variants, name, kind, synth, category, category_native, creators, grp,
--- variant, is_primary, program, flags, preview, part
-INSERT INTO items (id, key, pack, file, entry, parent, head, variants, name, kind, synth, category, category_native, creators, grp, variant, is_primary, program, flags, preview, part) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+-- variant, is_primary, program, flags, preview, part, content
+INSERT INTO items (id, key, pack, file, entry, parent, head, variants, name, kind, synth, category, category_native, creators, grp, variant, is_primary, program, flags, preview, part, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: put_tag
 -- item, source, key, value
@@ -76,11 +76,13 @@ SELECT slug, stamp FROM packs ORDER BY id;
 SELECT id, slug, title, root, owner, items, image, path FROM packs ORDER BY id;
 
 -- name: rows
--- fragment: a row's columns, and its group's count of variants whether it is the group's head or not
+-- fragment: a row's columns, its group's count of variants whether it is the group's head or not, and how many items
+-- hold what it holds (spec/catalog.md, 3.3)
 SELECT i.id, i.key, i.entry, f.section, i.name, i.kind, i.synth, i.category, i.category_native, i.creators, i.grp, i.variant,
   i.is_primary, i.program, i.flags, i.preview, i.part, p.slug, p.title, p.root, p.path AS pack_path, f.path AS file_path,
   (SELECT q.key FROM items q WHERE q.id = i.parent) AS parent_key,
-  coalesce(i.variants, (SELECT h.variants FROM items h WHERE h.id = i.head), 1) AS variants
+  coalesce(i.variants, (SELECT h.variants FROM items h WHERE h.id = i.head), 1) AS variants,
+  i.content, CASE WHEN i.content IS NULL THEN 1 ELSE (SELECT count(*) FROM items c WHERE c.content = i.content) END AS copies
   FROM items i JOIN packs p ON p.id = i.pack JOIN files f ON f.id = i.file
 
 -- name: words_matching
