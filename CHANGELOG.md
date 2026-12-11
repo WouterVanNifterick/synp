@@ -14,6 +14,11 @@
   `read`; 3 cases more.
 - `export` of an index's pack: its files are the index's, read through `read`, and its `index.json` keeps the index's
   rows; 2 cases more.
+- Library interface, draft revision 4: a query's `entries: "programs"` lists a bank's programs and no entry of a patch
+  whose entries have parts (an FS1R performance's voices and its sequence), so a sound is one row; `search`, `step`,
+  `similar`, `facets` and `tags` all take it, and their totals and counts leave those entries out. Catalog schema 3
+  keeps an entry's part (`items.part`, a row's `part`), from `meta.contents` or the new `index.json` column `part`.
+  12 catalog queries and 1 library case more.
 
 ## Revision 2, 2026-12-10
 

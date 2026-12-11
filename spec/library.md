@@ -9,8 +9,9 @@ The files it reads and writes are those of [format.md](format.md). "MUST", "SHOU
 
 This is a draft. Revision 2 took in FSVR's review of the first (47 points, 2026-12-10), and the C++ implementation
 passes its cases. Revision 3 adds what a browser needs ([browse.md](browse.md)): colour marks and junk (8.4), stepping
-through a list (7.1), similar items (7.2) and the `creator` facet. It becomes version 1 when the C++ implementation
-passes all of `conformance/library/` and two apps use it.
+through a list (7.1), similar items (7.2) and the `creator` facet. Revision 4 lists a bank's programs without the parts
+of one sound, a query's `entries: "programs"` (catalog.md 3.2, on catalog schema 3). It becomes version 1 when the C++
+implementation passes all of `conformance/library/` and two apps use it.
 
 ## 1. What an app gives and what it gets
 
@@ -88,7 +89,7 @@ opens. From then on the library holds every path absolute, so the working direct
 
 | File | |
 | --- | --- |
-| `catalog-<schema>.sqlite` | the catalog (section 5): `catalog-2.sqlite` for catalog.md's schema 2. A library never changes a catalog of another schema, so two versions of an app keep a catalog each |
+| `catalog-<schema>.sqlite` | the catalog (section 5): `catalog-3.sqlite` for catalog.md's schema 3. A library never changes a catalog of another schema, so two versions of an app keep a catalog each |
 | `library-state.json` | the user's state (format.md, section 8) |
 | `library-journal.jsonl` | the journal (section 9) |
 | `library.lock` | the lock between processes (2.2) |
@@ -304,7 +305,8 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 `get` gives, for a key: `row`, `pack`, `path`, `entry`, `file`; `meta` for a `.synp`; with `loads`, each load's `type`,
 `files` and `bytes` (format.md, 3.1); with `file`, the patch file's `bytes` (an exploded patch zipped, stored).
 
-A `query` is catalog.md's (section 3), with members more, which the library turns into conditions on keys:
+A `query` is catalog.md's (section 3), its `entries` `true`, `false` or `"programs"` (any other value is refused with
+`bad-request`), with members more, which the library turns into conditions on keys:
 
 | Member | |
 | --- | --- |
@@ -315,12 +317,13 @@ A `query` is catalog.md's (section 3), with members more, which the library turn
 | `junk` | `hide` (the default): no item the user marked as junk; `show`: those too; `only`: only those |
 
 Every query takes `junk` as `hide` unless it says otherwise, in `search`, `facets`, `tags`, `step` and `similar` alike:
-junk is not listed until the user asks for it.
+junk is not listed until the user asks for it. Each of them takes `entries` alike too, so that with `"programs"` a
+sound's parts are in no total, count or step.
 
 The `creator` facet counts each creator of an item (`items.creators`, a line each) as written, as catalog.md 3.4
 counts the others.
 
-Each row is catalog.md's, with the user's `star` (false when not), `rating` (0 when none), `userTags` (`[]` when
+Each row is catalog.md's, its `part` among its members (null for none), with the user's `star` (false when not), `rating` (0 when none), `userTags` (`[]` when
 none), `mark` (0 when none) and `junk` (false when not) always present. A row's `key` is never empty: an entry that
 keeps no key of its own (catalog.md, section 1) is given its patch's key followed by `#<entry>`, the key a request
 names it by.
@@ -334,8 +337,8 @@ gives them (catalog.md 3.3), so a client need not hold the whole list.
   Past either end, `key`, `row` and `place` are null: stepping stops at the ends.
 - `place` is the answer's row's place among the results, from 0, and `total` their number. `by: 0` answers the place
   of `key` itself, which a browser shows ("12 of 40") and uses to tell whether it can step.
-- A `key` that is not among the results, such as a variant folded into its group's row, is refused with
-  `not-in-view`. A browser then steps through the patch's pack or bank instead (`query: { "pack": … }`).
+- A `key` that is not among the results, such as a variant folded into its group's row or a part that
+  `entries: "programs"` leaves out, is refused with `not-in-view`. A browser then steps through the patch's pack or bank instead (`query: { "pack": … }`).
 
 ### 7.2 Similar
 

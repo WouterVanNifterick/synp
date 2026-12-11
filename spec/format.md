@@ -185,7 +185,7 @@ All JSON in this format is read as JavaScript's `JSON.parse` reads it and writte
 | `flags` | CLAP's: `factory`, `user`, `demo`. A favourite is the user's, kept in their state (section 8) |
 | `group`, `variant`, `primary` | the sound it is a variant of (an id unique in its pack), what sets it apart from the other variants, in a few words, and whether it is the variant loaded for the group |
 | `payload` | `[{ "file", "type", "holds" }]`: what loads (section 3.1). `type` is `sysex`, `fs1x`, `vstpreset`, `clap-preset`, `fxp` or a plug-in's own; `holds` lists what the file holds: `performance`, `voice`, `fseq`, `system`, `tuning` |
-| `contents` | `[{ "kind", "name", "part", "synth" }]`: the entries the payload holds, in order, so that an index lists them without reading the payload. `part` counts from 1; `synth` is given where it is not the patch's |
+| `contents` | `[{ "kind", "name", "part", "synth" }]`: the entries the payload holds, in order, so that an index lists them without reading the payload. `part` counts from 1; `synth` is given where it is not the patch's. Entries with a `part` are the parts of one sound: a patch that has any is that sound, and a list shows it as one row (catalog.md, 3.2). A bank's entries, its programs, have none |
 | `image`, `imageCredit` | the picture's entry name, and `{ what, who, licence, url }` |
 | `origin` | where the sound is known from: `{ instrument, maker, year, file, imported }` |
 | `provenance` | how it was made: `{ made, from, owner, cleared, notes }` |
@@ -364,8 +364,8 @@ Generated, and shipped in a `.synpack`. It lets a host list a pack without openi
 { "format": "synpack-index", "version": 1, "stamp": "…", "pack": { "…": "pack.json as read, with counts" },
   "files": [["Brass.syx", "syx", 4104, "<sha-256>", null]],
   "columns": ["key","file","entry","parent","section","name","kind","synth","category","categoryNative",
-              "creators","tags","group","variant","primary","program","flags","preview","generated"],
-  "items": [["h:3f…", 0, 3, null, "", "Brass 4", "voice", "dx7", ["Brass"], null, [], ["era:1983"], null, null, 0, 3, 0, 0, []]] }
+              "creators","tags","group","variant","primary","program","flags","preview","generated","part"],
+  "items": [["h:3f…", 0, 3, null, "", "Brass 4", "voice", "dx7", ["Brass"], null, [], ["era:1983"], null, null, 0, 3, 0, 0, [], null]] }
 ```
 
 - **Rows.** A row carries what a list shows and filters on. It never carries facts, steps or descriptions; those are
@@ -380,6 +380,8 @@ Generated, and shipped in a `.synpack`. It lets a host list a pack without openi
   - `entry` is the place in that file, or null for the whole file;
   - `parent` is the row of the patch an entry is part of;
   - `generated` lists its generated tags (section 5): a `.synp`'s are its `meta.analysis.tags`;
+  - `part` is the part of its patch's sound an entry plays, from 1, as `contents` gives it (section 4); null for a
+    patch and for a bank's program;
   - `flags` holds CLAP's flags as bits (1 factory, 2 user, 4 demo);
   - `primary` and `preview` are 0 or 1.
 - **`stamp`.** A hash of what the index lists, so that a reader tells a changed pack by it alone.
@@ -409,7 +411,7 @@ the catalog, so a rebuild loses nothing, and not in the packs, so a pack update 
 | --- | --- | --- |
 | `meta.json` | `version` 1 | is read (section 4.1) |
 | `pack.json` | `schema` 2 | is read |
-| `index.json` | `version` 1; revision 2 added `content` to `files` and the column `generated` | is read: a missing member or column is empty |
+| `index.json` | `version` 1; revision 2 added `content` to `files` and the column `generated`, revision 3 the column `part` | is read: a missing member or column is empty |
 | `library-state.json` | `version` 1 | |
 
 Revision 2 changed no version number: a reader of revision 1 already reads deflated entries, keeps members it does not

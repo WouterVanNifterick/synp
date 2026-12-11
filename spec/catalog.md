@@ -1,4 +1,4 @@
-# synp catalog, schema 2
+# synp catalog, schema 3
 
 The catalog is one SQLite database, `catalog.sqlite`, of every pack's patches and entries. It is made from the packs'
 indexes ([format.md](format.md), section 7.4) and is never edited by hand or committed: delete it and it is made again
@@ -15,7 +15,7 @@ The database needs SQLite with FTS5 and the JSON functions (3.38 or later).
 
 | Table | Holds |
 | --- | --- |
-| `meta` | `schema` (`2`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
+| `meta` | `schema` (`3`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
 | `packs` | one row per pack; its manifest as read in `json` |
 | `files` | one row per file of a pack; `hash` is its SHA-256, `content` a patch's content hash (format.md, 3.5) |
 | `items` | one row per patch and per entry |
@@ -44,11 +44,15 @@ line (`\n` between them), the first first. An empty list is NULL.
 where the pack sits: `packs`, `added`, `library` or `user`. `path` is its folder under that root, with `/` between
 parts.
 
+**An entry's part.** `items.part` is the part of its patch's sound an entry plays, from 1, as the patch's `contents` or
+its index row gives it (format.md, sections 4 and 7.4). It is NULL for a patch, for a bank's program, and wherever the
+value is not a whole number from 1.
+
 ## 2. Building
 
 ### 2.1 A new catalog
 
-Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '2')` and `('builder', <who>)`. Then put each
+Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '3')` and `('builder', <who>)`. Then put each
 pack in, in order, at places 1, 2, 3 …
 
 ### 2.2 Putting a pack in
@@ -75,7 +79,8 @@ gives:
       - `file` and `parent` become ids;
       - `key` is NULL as in section 1;
       - the lists become lines;
-      - `is_primary` and `preview` are 0 or 1.
+      - `is_primary` and `preview` are 0 or 1;
+      - `part` is the item's when it is a whole number from 1, else NULL (section 1).
    4. `put_tag` for each of its creator tags, split as format.md section 5 splits them, with source `creator`; then
       for each of its generated tags, with source `generated`.
    5. `put_words(first, past)`.
@@ -107,7 +112,7 @@ A query is the text of a search box and the facets chosen:
 | `kind`, `synth`, `category`, `pack` | a facet's value; `category` is a shared category or a synth's own; `pack` is a slug |
 | `root` | only packs of this root |
 | `tags` | tags each row must have, as written (`character:Warm`, `stab`), of any source |
-| `entries` | list entries too, not only patches |
+| `entries` | list entries too, not only patches: `true` every entry; `"programs"` the entries that are programs of their own, not the parts of one sound (3.2) |
 | `keys` | only these keys (the starred ones) |
 
 ### 3.1 The text
@@ -141,8 +146,9 @@ All conditions must hold:
 | Condition | Holds when |
 | --- | --- |
 | **Patches only** | `entry IS NULL`, unless `entries` is set |
+| **Programs**, with `entries: "programs"` | the item is a patch, or its patch has no entry with a `part`. A patch whose entries have parts is one sound: none of its entries is a row, neither the voices of its parts nor what else it holds with them (an FS1R performance's sequence). A bank's entries have none, and stay rows of their own |
 | **Words**, patches only | the item's id is among `words_matching` for all the words at once, each quoted and searched as a prefix: `"brass"* "warm"*`, a `"` inside a word doubled |
-| **Words**, with `entries` | for each word alone, the item or its parent is among `words_matching` for that word. So `rom1a brass` gives the brass voices of the bank ROM1A |
+| **Words**, with `entries` (`true` or `"programs"`) | for each word alone, the item or its parent is among `words_matching` for that word. So `rom1a brass` gives the brass voices of the bank ROM1A |
 | **Kind, synth** | each kind from the text and the query's `kind` equals `items.kind`; likewise for synth |
 | **Category** | for each category, `category_native` equals it (case ignored), or one of the item's category lines does (case ignored) |
 | **Pack** | for each pack, the item is in the pack of that slug |

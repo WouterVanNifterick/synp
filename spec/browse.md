@@ -45,6 +45,9 @@ The bar that shows the loaded patch.
 - **A row** shows the star, the colour mark, the name (the largest), the category, and smaller and muted, the pack or
   bank and the program number.
 - **Variants** fold into their group's row (`fold`), with their count; opening the row shows them.
+- **A sound once.** The list asks with `entries: "programs"`: a bank's programs are rows of their own, so a search
+  finds a program inside a bank (`rom1a brass`), and a performance is one row, its parts' voices listed only when the
+  patch is opened as a folder (`entries`).
 - **Live.** The list follows each key typed; there is no search button.
 
 ## 5. Info
