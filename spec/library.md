@@ -323,10 +323,10 @@ sound's parts are in no total, count or step.
 The `creator` facet counts each creator of an item (`items.creators`, a line each) as written, as catalog.md 3.4
 counts the others.
 
-Each row is catalog.md's, its `part` among its members (null for none), with the user's `star` (false when not), `rating` (0 when none), `userTags` (`[]` when
-none), `mark` (0 when none) and `junk` (false when not) always present. A row's `key` is never empty: an entry that
-keeps no key of its own (catalog.md, section 1) is given its patch's key followed by `#<entry>`, the key a request
-names it by.
+Each row is catalog.md's, its `part` among its members (null for none), with the user's `star` (false when not),
+`rating` (0 when none), `userTags` (`[]` when none), `mark` (0 when none) and `junk` (false when not) always present. A
+row's `key` is never empty: an entry that keeps no key of its own (catalog.md, section 1) is given its patch's key
+followed by `#<entry>`, the key a request names it by.
 
 ### 7.1 Stepping
 
@@ -338,7 +338,8 @@ gives them (catalog.md 3.3), so a client need not hold the whole list.
 - `place` is the answer's row's place among the results, from 0, and `total` their number. `by: 0` answers the place
   of `key` itself, which a browser shows ("12 of 40") and uses to tell whether it can step.
 - A `key` that is not among the results, such as a variant folded into its group's row or a part that
-  `entries: "programs"` leaves out, is refused with `not-in-view`. A browser then steps through the patch's pack or bank instead (`query: { "pack": … }`).
+  `entries: "programs"` leaves out, is refused with `not-in-view`. A browser then steps through the patch's pack or
+  bank instead (`query: { "pack": … }`).
 
 ### 7.2 Similar
 

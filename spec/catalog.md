@@ -155,10 +155,10 @@ All conditions must hold:
 | **Root** | the item's pack has that root |
 | **Creator** | for each creator, it is a part of the item's creators text (case ignored) |
 | **Tag** | for each tag, the item has a tag of that key with that value (value case ignored), of the source asked for, or of any source |
+| **Keys** | the item's id is among the ids of the keys (3.5) |
 
 **Case ignored** is SQLite's: `lower()` and `COLLATE NOCASE`, which fold A to Z and nothing else. So `Émile` does not
 match `émile`, in either implementation.
-| **Keys** | the item's id is among the ids of the keys (3.5) |
 
 ### 3.3 Results and the fold
 
