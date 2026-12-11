@@ -12,6 +12,8 @@
 - The C++ library passes revision 3's cases. A library row's `key` is never empty: an entry with no key of its own
   answers `<patch key>#<entry>`. In a JSON config a source's `read` is a folder, and an `index`'s pack is read through
   `read`; 3 cases more.
+- `export` of an index's pack: its files are the index's, read through `read`, and its `index.json` keeps the index's
+  rows; 2 cases more.
 
 ## Revision 2, 2026-12-10
 
