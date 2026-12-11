@@ -84,6 +84,7 @@ Value Library::Core::rowValue(const CatalogRow& r) {
     v.set("program", numberOrNull(r.program));
     v.set("flags", Value::number(r.flags));
     v.set("preview", Value::boolean(r.preview));
+    v.set("part", numberOrNull(r.part));
     v.set("variants", Value::number((double)r.variants));
     v.set("star", Value::boolean(state.star(r.key)));
     v.set("rating", Value::number(state.rating(r.key)));
@@ -116,7 +117,15 @@ void Library::Core::stateQuery(const Value* given, CatalogQuery& q) {
     q.pack = optString(query, "pack");
     q.root = optString(query, "root");
     q.tags = optStrings(query, "tags");
-    q.entries = optBool(query, "entries", false);
+    // entries: true, false, or "programs", the entries that are no parts of one sound (catalog.md 3.2).
+    if (const Value* e = query.get("entries"); e && e->type == Value::String) {
+        if (e->s != "programs") fail("bad-request", "entries is true, false or \"programs\"");
+        q.entries = q.programs = true;
+    } else if (e && e->type != Value::Null && e->type != Value::Bool) {
+        fail("bad-request", "entries is true, false or \"programs\"");
+    } else {
+        q.entries = optBool(query, "entries", false);
+    }
     if (const Value* keys = query.get("keys"); keys && keys->type != Value::Null) q.keys = needStrings(query, "keys");
     const bool starred = optBool(query, "starred", false);
     const int64_t rating = optNumber(query, "rating", 0);

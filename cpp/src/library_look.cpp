@@ -104,6 +104,11 @@ void applyMembers(CatalogItem& r, const Value& o, bool wholeFile) {
     }
 }
 
+// An entry's part as the catalog keeps it: a whole number from 1, else none (catalog.md, section 1).
+int partOf(const Value* v) {
+    return v && v->type == Value::Number && v->n >= 1 && v->n <= 2147483647.0 && v->n == (double)(int64_t)v->n ? (int)v->n : -1;
+}
+
 void fromAdapter(CatalogItem& r, const Adapter::Item& it) {
     r.name = it.name;
     r.kind = it.kind;
@@ -161,6 +166,7 @@ void indexRows(const Value& doc, CatalogPack& cp) {
             else if (c == "flags") r.flags = num ? (int)v.n : 0;
             else if (c == "preview") r.preview = (num && v.n != 0) || (v.type == Value::Bool && v.b);
             else if (c == "generated") r.generated = listOf(&v);
+            else if (c == "part") r.part = partOf(&v);
         }
         if (r.file >= 0 && (size_t)r.file < cp.files.size() && !sectioned[(size_t)r.file]) {
             cp.files[(size_t)r.file].section = section;
@@ -769,7 +775,8 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
                 e.kind = c.get("kind") ? c.get("kind")->str() : "";
                 if (e.kind.empty()) e.kind = "patch";
                 e.synth = c.get("synth") ? c.get("synth")->str() : row.synth;
-                if (const Value* part = c.get("part"); part && part->type == Value::Number && part->n > 0) e.program = (int)part->n;
+                e.part = partOf(c.get("part"));
+                if (e.part >= 1) e.program = e.part;
                 e.key = !uid.empty() ? uidKey(uid, (int)n) : row.key + "#" + std::to_string(n);
                 e.file = fileAt;
                 e.entry = (int)n;
