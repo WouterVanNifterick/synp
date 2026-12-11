@@ -27,8 +27,8 @@ INSERT INTO files (id, pack, path, section, format, size, hash, content) VALUES 
 
 -- name: put_item
 -- id, key, pack, file, entry, parent, head, variants, name, kind, synth, category, category_native, creators, grp,
--- variant, is_primary, program, flags, preview
-INSERT INTO items (id, key, pack, file, entry, parent, head, variants, name, kind, synth, category, category_native, creators, grp, variant, is_primary, program, flags, preview) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+-- variant, is_primary, program, flags, preview, part
+INSERT INTO items (id, key, pack, file, entry, parent, head, variants, name, kind, synth, category, category_native, creators, grp, variant, is_primary, program, flags, preview, part) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: put_tag
 -- item, source, key, value
@@ -78,7 +78,7 @@ SELECT id, slug, title, root, owner, items, image, path FROM packs ORDER BY id;
 -- name: rows
 -- fragment: a row's columns, and its group's count of variants whether it is the group's head or not
 SELECT i.id, i.key, i.entry, f.section, i.name, i.kind, i.synth, i.category, i.category_native, i.creators, i.grp, i.variant,
-  i.is_primary, i.program, i.flags, i.preview, p.slug, p.title, p.root, p.path AS pack_path, f.path AS file_path,
+  i.is_primary, i.program, i.flags, i.preview, i.part, p.slug, p.title, p.root, p.path AS pack_path, f.path AS file_path,
   (SELECT q.key FROM items q WHERE q.id = i.parent) AS parent_key,
   coalesce(i.variants, (SELECT h.variants FROM items h WHERE h.id = i.head), 1) AS variants
   FROM items i JOIN packs p ON p.id = i.pack JOIN files f ON f.id = i.file
@@ -86,3 +86,8 @@ SELECT i.id, i.key, i.entry, f.section, i.name, i.kind, i.synth, i.category, i.c
 -- name: words_matching
 -- fragment: the ids of the items whose words match an FTS5 query, the query its one parameter
 SELECT rowid AS id FROM items_fts WHERE items_fts MATCH ?
+
+-- name: sounds_with_parts
+-- fragment: the ids of the patches that hold an entry with a part, each one sound whose entries are not programs of
+-- their own (spec/catalog.md, 3.2); no parameters
+SELECT parent FROM items WHERE part IS NOT NULL AND parent IS NOT NULL

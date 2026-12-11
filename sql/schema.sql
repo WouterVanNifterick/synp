@@ -1,4 +1,4 @@
--- The catalog's tables, schema 2 (spec/catalog.md). Every implementation runs this file as it is, in one go, on an
+-- The catalog's tables, schema 3 (spec/catalog.md). Every implementation runs this file as it is, in one go, on an
 -- empty database, then puts `schema` and `builder` into `meta` (catalog.sql, meta_put).
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE packs (
@@ -21,12 +21,13 @@ CREATE TABLE items (
   variants INTEGER,
   name TEXT NOT NULL, kind TEXT NOT NULL, synth TEXT, category TEXT, category_native TEXT, creators TEXT,
   grp TEXT, variant TEXT, is_primary INTEGER NOT NULL DEFAULT 0,
-  program INTEGER, flags INTEGER NOT NULL DEFAULT 0, preview INTEGER NOT NULL DEFAULT 0);
+  program INTEGER, flags INTEGER NOT NULL DEFAULT 0, preview INTEGER NOT NULL DEFAULT 0, part INTEGER);
 CREATE INDEX items_key ON items (key) WHERE key IS NOT NULL;
 CREATE INDEX items_parent ON items (parent) WHERE parent IS NOT NULL;
 CREATE INDEX items_group ON items (pack, grp) WHERE grp IS NOT NULL;
 CREATE INDEX items_variants ON items (head) WHERE head IS NOT NULL;
 CREATE INDEX items_patches ON items (kind, synth, category, category_native, pack, head) WHERE entry IS NULL;
+CREATE INDEX items_parts ON items (parent) WHERE part IS NOT NULL;
 CREATE TABLE tags (
   item INTEGER NOT NULL REFERENCES items,
   source TEXT NOT NULL,
