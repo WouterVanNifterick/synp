@@ -5,7 +5,7 @@
 synp is a file format for synth patches and packs, a catalog that searches all of them at once, and code in C++ and
 TypeScript to read, write and search them. Any plug-in, editor or web page can use it.
 
-![FS1x browsing a pack through synp](docs/fs1x-packs.png)
+![FSVR browsing a pack through synp](docs/fsvr-browser.png)
 
 ## What it does
 
