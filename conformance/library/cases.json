@@ -1185,7 +1185,25 @@
       "steps": [
         { "request": { "op": "refresh" }, "expect": { "ok": {} } },
         { "request": { "op": "get", "key": "h:6dab7f759851fa6a" }, "expect": { "ok": { "key": "h:6dab7f759851fa6a", "path": "../Outside.syx" } } },
-        { "request": { "op": "get", "key": "h:6dab7f759851fa6a", "file": true }, "expect": { "error": { "code": "io" } } }
+        { "request": { "op": "get", "key": "h:6dab7f759851fa6a", "file": true }, "expect": { "error": { "code": "io" } } },
+        { "request": { "op": "export", "pack": "factory/outside", "to": "synpack" }, "expect": { "error": { "code": "io" } } }
+      ]
+    },
+    {
+      "name": "export gives an index's pack as a .synpack, its files read through the source's read",
+      "sources": [{ "id": "factory", "label": "Factory", "root": "library", "path": null, "index": ["bank.index.json"], "read": "factory" }],
+      "tree": { "factory/Bank.syx": { "hex": "F07D000102F7" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "export", "pack": "factory/bank", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgAAAAAIQDO8z+1BgAAAAYAAAANAAAAYmFuay9CYW5rLnN5ePB9AAEC91BLAwQUAAAICAAAACEAwDgv74MBAAAHAwAADwAAAGJhbmsvaW5kZXguanNvbq1RwW7bMAy97zO4qzrEbu3GPvYDth12C3xgJMoWYksGrSQLiv77SDvdgGHDLoMBkbTe4yOfXsEnnjBDC8stzmhPDyE6+g4GLsRLSBHawsCScZoF80wl+rK0x6PzjfMoMOVA+wqLHWhCaEsDwQn0iPEk1znkkaR82cp0jcRS5iGwe5iR803+hkzTIkJvBnwYSdLDYWV8Wm46ynrWBhyiffQVVrYp98eK/FPxXGBd1Xt88q6xttmTxHL/2DhbOGzqpip2ZEtyFdqawMTzOHadAZvG8xRVCE6kI6iuBIqZb+tWLKlKk83qgoGIkyJO4s86UsyDRIuZ+rRy3tPPmMNFoZYJc+JFbcBeQ8/pPKu3yAHX/jOHCTdJTj3jpLOMG3pmugS6Ko/ENmnvoPvpllg0tL87Ama37rgdINS78ffn8EvBYA7ddi/xPV2PO7eQ5CAu/Ung404l9NPmX6LueUnB0q/m8BV1zn8qgB2Q0Wbi9oVDP2T4m2ahmsVd89s1/V/N7u3DD1BLAwQUAAAICAAAACEAUD5A4T8AAABPAAAADgAAAGJhbmsvcGFjay5qc29uq+ZSUFAqTs5IzU1UslIw0gFxM1OATKWkxLxsJTC/JLMkJxUk5AQXyi/PSy0CCZVkZBal6BYkFpVUKnHVcgEAUEsBAhQAFAAACAAAAAAhAM7zP7UGAAAABgAAAA0AAAAAAAAAAAAAAAAAAAAAAGJhbmsvQmFuay5zeXhQSwECFAAUAAAICAAAACEAwDgv74MBAAAHAwAADwAAAAAAAAAAAAAAAAAxAAAAYmFuay9pbmRleC5qc29uUEsBAhQAFAAACAgAAAAhAFA+QOE/AAAATwAAAA4AAAAAAAAAAAAAAAAA4QEAAGJhbmsvcGFjay5qc29uUEsFBgAAAAADAAMAtAAAAEwCAAAAAA==" } } }
+      ]
+    },
+    {
+      "name": "export of an index's pack is not-found when its source cannot read files",
+      "sources": [{ "id": "factory", "label": "Factory", "root": "library", "path": null, "index": ["bank.index.json"] }],
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "export", "pack": "factory/bank", "to": "synpack" }, "expect": { "error": { "code": "not-found", "pack": "factory/bank" } } }
       ]
     },
     {
