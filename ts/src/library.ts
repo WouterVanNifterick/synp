@@ -14,7 +14,7 @@ export const LIBRARY_OPS = [
   'search', 'facets', 'tags', 'packs', 'pack', 'group', 'entries', 'copies', 'get', 'history', 'diff', 'step', 'similar',
   'save', 'put', 'describe', 'editPatch', 'createPack', 'editPack', 'renamePack', 'removePack', 'copyPack',
   'createSection', 'renameSection', 'removeSection', 'move', 'copy', 'duplicate', 'remove', 'restore', 'emptyTrash',
-  'refresh', 'batch', 'star', 'rate', 'tag', 'hide', 'mark', 'junk', 'undo', 'redo', 'journal',
+  'refresh', 'batch', 'star', 'rate', 'tag', 'hide', 'mark', 'junk', 'markName', 'undo', 'redo', 'journal',
   'bulk', 'rename', 'validate', 'dedupe', 'import', 'export',
 ] as const;
 
@@ -108,6 +108,8 @@ export interface LibraryRequests {
   hide: Write & { keys: Key[]; tags: string[]; on: boolean };
   mark: Write & { keys: Key[]; color: number };
   junk: Write & { keys: Key[]; on: boolean };
+  /** The user's own name for a colour (1 to 7); an empty name takes it away. At most 32 characters. */
+  markName: Write & { color: number; name: string };
   undo: object;
   redo: object;
   journal: { limit?: number };
@@ -134,7 +136,8 @@ export interface GetAnswer {
 export interface LibraryAnswers {
   search: { total: number; rows: LibraryRow[]; ready: boolean };
   facets: Partial<Record<LibraryFacet, Count[]>> & { ready?: boolean };
-  tags: { tags: TagCount[] };
+  /** `markNames`: the user's names for colours, by the colour's number as a string; `{}` when none. */
+  tags: { tags: TagCount[]; markNames: Record<string, string> };
   packs: { packs: { slug: string; id: string; source: string; root: CatalogRoot; title: string; items: number; writable: boolean; reason?: string; stamp: string; dir?: string }[] };
   pack: { pack: Record<string, unknown> & { sections: string[]; writable: boolean; reason?: string; dir?: string } };
   group: { rows: LibraryRow[] };
@@ -171,6 +174,7 @@ export interface LibraryAnswers {
   hide: Changed;
   mark: Changed;
   junk: Changed;
+  markName: Changed;
   undo: Changed & { undoes?: number };
   redo: Changed;
   journal: { entries: { id: number; at: string; op: string; summary: string; undone: boolean }[] };
