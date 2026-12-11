@@ -94,7 +94,7 @@
         "fold": false
       },
       "expect": {
-        "total": 12,
+        "total": 13,
         "rows": [
           [
             16777216,
@@ -114,6 +114,11 @@
           [
             16777219,
             "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            16777220,
+            "pack:rave-stabs:g7/Chord G7.fs1#1",
             1
           ],
           [
@@ -171,7 +176,7 @@
         "limit": 3
       },
       "expect": {
-        "total": 12,
+        "total": 13,
         "rows": [
           [
             16777218,
@@ -184,8 +189,8 @@
             1
           ],
           [
-            33554432,
-            "dx7:Factory/ROM1A.syx",
+            16777220,
+            "pack:rave-stabs:g7/Chord G7.fs1#1",
             1
           ]
         ]
@@ -1090,6 +1095,10 @@
         [
           "bank",
           1
+        ],
+        [
+          "fseq",
+          1
         ]
       ]
     },
@@ -1112,6 +1121,10 @@
         ],
         [
           "bank",
+          1
+        ],
+        [
+          "fseq",
           1
         ]
       ]
@@ -1202,7 +1215,7 @@
         ],
         [
           "rave-stabs",
-          4
+          5
         ],
         [
           "dx7/Factory",
@@ -1374,6 +1387,10 @@
         [
           16777217,
           "pack:rave-stabs:g7/Chord G7.fs1#0"
+        ],
+        [
+          16777220,
+          "pack:rave-stabs:g7/Chord G7.fs1#1"
         ]
       ]
     },
@@ -1462,7 +1479,7 @@
           "title": "Rave Stabs",
           "root": "packs",
           "owner": "own",
-          "items": 4,
+          "items": 5,
           "image": "cover.jpg",
           "path": "rave-stabs"
         },
@@ -1669,6 +1686,456 @@
       "call": "tags",
       "query": {
         "pack": "my-sounds"
+      },
+      "expect": [
+        [
+          "creator",
+          "",
+          "rave",
+          2
+        ],
+        [
+          "generated",
+          "",
+          "noisy",
+          1
+        ],
+        [
+          "creator",
+          "",
+          "soft",
+          1
+        ],
+        [
+          "generated",
+          "character",
+          "Bright",
+          1
+        ],
+        [
+          "generated",
+          "character",
+          "Dark",
+          1
+        ],
+        [
+          "creator",
+          "character",
+          "Detuned",
+          1
+        ],
+        [
+          "creator",
+          "character",
+          "Warm",
+          1
+        ],
+        [
+          "creator",
+          "era",
+          "1991",
+          1
+        ],
+        [
+          "creator",
+          "instrument",
+          "Synth Pad|Glass",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "programs",
+      "call": "search",
+      "query": {
+        "entries": "programs"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 9,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "programs-folded",
+      "call": "search",
+      "query": {
+        "entries": "programs"
+      },
+      "expect": {
+        "total": 7,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "programs-page",
+      "call": "search",
+      "query": {
+        "entries": "programs"
+      },
+      "page": {
+        "fold": false,
+        "offset": 6,
+        "limit": 2
+      },
+      "expect": {
+        "total": 9,
+        "rows": [
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "parts-word-with-entries",
+      "call": "search",
+      "query": {
+        "text": "chord",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 4,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777217,
+            "pack:rave-stabs:g7/Chord G7.fs1#0",
+            1
+          ],
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ],
+          [
+            16777220,
+            "pack:rave-stabs:g7/Chord G7.fs1#1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "programs-word",
+      "call": "search",
+      "query": {
+        "text": "chord",
+        "entries": "programs"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 2,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "programs-of-a-bank-word",
+      "call": "search",
+      "query": {
+        "text": "rom1a bras",
+        "entries": "programs"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "programs-kind",
+      "call": "search",
+      "query": {
+        "kind": "voice",
+        "entries": "programs"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "programs-keys",
+      "call": "search",
+      "query": {
+        "keys": [
+          "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1",
+          "dx7:Factory/ROM1A.syx#1"
+        ],
+        "entries": "programs"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "facet-kind-programs",
+      "call": "facets",
+      "facet": "kind",
+      "query": {
+        "entries": "programs"
+      },
+      "expect": [
+        [
+          "performance",
+          5
+        ],
+        [
+          "voice",
+          3
+        ],
+        [
+          "bank",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "facet-pack-programs",
+      "call": "facets",
+      "facet": "pack",
+      "query": {
+        "entries": "programs"
+      },
+      "expect": [
+        [
+          "dx7/Factory",
+          3
+        ],
+        [
+          "my-sounds",
+          3
+        ],
+        [
+          "rave-stabs",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "tags-entries",
+      "call": "tags",
+      "query": {
+        "pack": "my-sounds",
+        "entries": true
+      },
+      "expect": [
+        [
+          "creator",
+          "",
+          "rave",
+          2
+        ],
+        [
+          "generated",
+          "",
+          "noisy",
+          1
+        ],
+        [
+          "creator",
+          "",
+          "soft",
+          1
+        ],
+        [
+          "generated",
+          "character",
+          "Bright",
+          1
+        ],
+        [
+          "generated",
+          "character",
+          "Dark",
+          1
+        ],
+        [
+          "creator",
+          "character",
+          "Detuned",
+          1
+        ],
+        [
+          "creator",
+          "character",
+          "Warm",
+          1
+        ],
+        [
+          "creator",
+          "era",
+          "1991",
+          1
+        ],
+        [
+          "creator",
+          "feature",
+          "formant",
+          1
+        ],
+        [
+          "creator",
+          "instrument",
+          "Synth Pad|Glass",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "tags-programs",
+      "call": "tags",
+      "query": {
+        "pack": "my-sounds",
+        "entries": "programs"
       },
       "expect": [
         [

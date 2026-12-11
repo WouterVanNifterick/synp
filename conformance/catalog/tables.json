@@ -12,7 +12,7 @@
       ],
       [
         "schema",
-        "2"
+        "3"
       ]
     ]
   },
@@ -49,7 +49,7 @@
         "SynComp",
         "cover.jpg",
         0,
-        4,
+        5,
         0,
         "a1",
         "{\"1\":\"one\",\"2\":\"two\",\"id\":\"rave-stabs\",\"title\":\"Rave Stabs\"}"
@@ -197,7 +197,8 @@
       "is_primary",
       "program",
       "flags",
-      "preview"
+      "preview",
+      "part"
     ],
     "rows": [
       [
@@ -220,7 +221,8 @@
         1,
         null,
         0,
-        1
+        1,
+        null
       ],
       [
         16777217,
@@ -242,7 +244,8 @@
         0,
         1,
         0,
-        0
+        0,
+        1
       ],
       [
         16777218,
@@ -264,7 +267,8 @@
         0,
         null,
         0,
-        0
+        0,
+        null
       ],
       [
         16777219,
@@ -286,7 +290,31 @@
         0,
         null,
         0,
-        0
+        0,
+        null
+      ],
+      [
+        16777220,
+        null,
+        1,
+        16777216,
+        1,
+        16777216,
+        null,
+        null,
+        "Chord Seq",
+        "fseq",
+        "fs1r",
+        null,
+        null,
+        null,
+        null,
+        null,
+        0,
+        null,
+        0,
+        0,
+        null
       ],
       [
         33554432,
@@ -308,7 +336,8 @@
         0,
         null,
         1,
-        0
+        0,
+        null
       ],
       [
         33554433,
@@ -330,7 +359,8 @@
         0,
         1,
         1,
-        0
+        0,
+        null
       ],
       [
         33554434,
@@ -352,7 +382,8 @@
         0,
         2,
         1,
-        0
+        0,
+        null
       ],
       [
         50331648,
@@ -374,7 +405,8 @@
         0,
         null,
         2,
-        0
+        0,
+        null
       ],
       [
         50331649,
@@ -396,7 +428,8 @@
         1,
         null,
         2,
-        1
+        1,
+        null
       ],
       [
         50331650,
@@ -418,7 +451,8 @@
         0,
         null,
         2,
-        0
+        0,
+        1
       ],
       [
         50331651,
@@ -440,7 +474,8 @@
         0,
         null,
         2,
-        0
+        0,
+        2
       ],
       [
         50331652,
@@ -462,7 +497,8 @@
         0,
         null,
         2,
-        1
+        1,
+        null
       ]
     ]
   },
@@ -553,6 +589,12 @@
         "Bright"
       ],
       [
+        50331651,
+        "creator",
+        "feature",
+        "formant"
+      ],
+      [
         50331652,
         "creator",
         "",
@@ -605,6 +647,10 @@
         "Organ Stab  organ Rave Stabs organ  stab character Bright"
       ],
       [
+        16777220,
+        "Chord Seq    "
+      ],
+      [
         33554432,
         "ROM1A   DX7 Factory Cartridges "
       ],
@@ -630,7 +676,7 @@
       ],
       [
         50331651,
-        "Hoover Formant    "
+        "Hoover Formant    feature formant"
       ],
       [
         50331652,
