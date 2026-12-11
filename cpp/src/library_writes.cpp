@@ -800,6 +800,23 @@ Value Library::Core::doWrite(const std::string& op, const Value& r, Tx& tx) {
         return ok;
     }
 
+    if (op == "markName") {
+        const Value* color = r.get("color");
+        if (!color || color->type != Value::Number || color->n < 1 || color->n > 7 || color->n != (double)(int)color->n)
+            fail("bad-request", "needs color, 1 to 7");
+        const Value* name = r.get("name");
+        if (!name || name->type != Value::String) fail("bad-request", "needs name, a string");
+        size_t a = 0, b = name->s.size();
+        while (a < b && name->s[a] == ' ') ++a;
+        while (b > a && name->s[b - 1] == ' ') --b;
+        const std::string trimmed = name->s.substr(a, b - a);
+        size_t points = 0;
+        for (unsigned char ch : trimmed) points += (ch & 0xC0) != 0x80;
+        if (points > 32) fail("bad-request", "name is at most 32 characters");
+        tx.setMarkName((int)color->n, trimmed);
+        return ok;
+    }
+
     if (op == "star" || op == "rate" || op == "tag" || op == "hide" || op == "mark" || op == "junk") {
         const std::vector<std::string> keys = needStrings(r, "keys");
         for (auto& key : keys) {
@@ -921,8 +938,11 @@ Value Library::Core::undoRedo(bool redo, Tx& tx) {
     }
     if (const Value* st = change ? change->get("state") : nullptr)
         for (auto it = st->items.rbegin(); it != st->items.rend(); ++it)
-            tx.setState(it->get("key") ? it->get("key")->str() : "", it->get("member") ? it->get("member")->str() : "",
-                        it->get("from") ? *it->get("from") : Value());
+            if (it->get("member") && it->get("member")->str() == "markName")
+                tx.setMarkName(it->get("color") ? (int)it->get("color")->n : 0, it->get("from") ? it->get("from")->str() : "");
+            else
+                tx.setState(it->get("key") ? it->get("key")->str() : "", it->get("member") ? it->get("member")->str() : "",
+                            it->get("from") ? *it->get("from") : Value());
     if (const Value* keys = change ? change->get("keys") : nullptr)
         for (auto& k : keys->items) {
             Value back = Value::object();
@@ -940,7 +960,7 @@ Value Library::Core::undoRedo(bool redo, Tx& tx) {
 Value Library::Core::writes(const std::string& op, const Value& r, bool& handled) {
     static const char* const kWrites[] = {"save", "put", "describe", "editPatch", "createPack", "editPack", "renamePack", "removePack",
                                           "copyPack", "createSection", "renameSection", "removeSection", "move", "copy", "duplicate",
-                                          "remove", "restore", "emptyTrash", "refresh", "batch", "star", "rate", "tag", "hide", "mark", "junk", "undo",
+                                          "remove", "restore", "emptyTrash", "refresh", "batch", "star", "rate", "tag", "hide", "mark", "junk", "markName", "undo",
                                           "redo", "bulk", "rename", "validate", "dedupe", "import", "export"};
     handled = false;
     for (const char* w : kWrites) handled |= op == w;
@@ -1033,7 +1053,8 @@ Value Library::Core::writes(const std::string& op, const Value& r, bool& handled
             ev.set("event", Value::string("changed"));
             ev.set("packs", change.get("packs") ? *change.get("packs") : Value::array());
             Value keys = Value::array();
-            for (auto& s : tx.state.items) keys.items.push_back(*s.get("key"));
+            for (auto& s : tx.state.items)
+                if (s.get("key")) keys.items.push_back(*s.get("key"));
             for (auto& k : tx.keys.items) keys.items.push_back(*k.get("to"));
             ev.set("keys", keys);
             bool files = false;

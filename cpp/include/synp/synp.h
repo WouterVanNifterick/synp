@@ -140,8 +140,8 @@ std::string packId(const std::string& name);     // a folder's name as an id: lo
 // ---- the user's state --------------------------------------------------------------------------------------
 
 // library-state.json: what a user keeps about items, by key, apart from the files: a star, a rating 0 to 5, their
-// own tags, the creator's tags they hide, a colour mark 1 to 7 and junk (read through member). Members it has no
-// name for are kept.
+// own tags, the creator's tags they hide, a colour mark 1 to 7 and junk (read through member), and the names they
+// gave the colours (markNames). Members it has no name for are kept.
 class State {
 public:
     bool read(const std::vector<uint8_t>& bytes, std::string& err);   // false: not a synp-state file; nothing changes
@@ -153,6 +153,11 @@ public:
     std::vector<std::string> tags(const std::string& key) const;
     void setTags(const std::string& key, const std::vector<std::string>& tags);
     std::vector<std::string> hidden(const std::string& key) const;
+    // The user's name for a colour mark 1 to 7 (the top-level markNames), "" when it has none; set, "" takes it away.
+    std::string markName(int color) const;
+    void setMarkName(int color, const std::string& name);
+    // markNames as an object, only the entries that are names.
+    json::Value markNames() const;
     // What an item's key held, carried to another key (spec/library.md, section 4, keys that change): moved, or with
     // keep copied, as when another item still has the old key (an h: key's other copies). What the new key held
     // already stays.

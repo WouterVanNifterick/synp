@@ -376,6 +376,19 @@ struct Library::Core::Tx {
         state.items.push_back(s);
     }
 
+    // A colour's name, kept in the state's top level: an entry of the change with no key.
+    void setMarkName(int color, const std::string& to) {
+        const std::string from = c.state.markName(color);
+        if (from == to) return;
+        c.state.setMarkName(color, to);
+        Value s = Value::object();
+        s.set("member", Value::string("markName"));
+        s.set("color", Value::number(color));
+        s.set("from", Value::string(from));
+        s.set("to", Value::string(to));
+        state.items.push_back(s);
+    }
+
     // The keys of the files that moved or changed, followed to where they are now.
     void carryKeys() {
         for (auto& [from, to] : carried) {

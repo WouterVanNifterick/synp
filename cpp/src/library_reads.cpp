@@ -328,6 +328,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
         }
         checkCatalog();
         ok.set("tags", list);
+        ok.set("markNames", state.markNames());
         ok.set("ready", Value::boolean(ready));
         return ok;
     }

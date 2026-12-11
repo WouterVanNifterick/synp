@@ -736,6 +736,30 @@ bool State::move(const std::string& from, const std::string& to, bool keep) {
 
 bool State::empty() const { return items_.members.empty(); }
 
+std::string State::markName(int color) const {
+    const Value* names = doc_.get("markNames");
+    if (color < 1 || color > 7 || !names || names->type != Value::Object) return "";
+    const Value* n = names->get(std::to_string(color));
+    return n && n->type == Value::String ? n->s : "";
+}
+
+void State::setMarkName(int color, const std::string& name) {
+    if (color < 1 || color > 7) return;
+    Value names = Value::object();
+    if (const Value* now = doc_.get("markNames"); now && now->type == Value::Object) names = *now;
+    if (name.empty()) names.erase(std::to_string(color));
+    else names.set(std::to_string(color), Value::string(name));
+    if (names.members.empty()) doc_.erase("markNames");
+    else doc_.set("markNames", names);
+}
+
+Value State::markNames() const {
+    Value out = Value::object();
+    for (int c = 1; c <= 7; ++c)
+        if (const std::string n = markName(c); !n.empty()) out.set(std::to_string(c), Value::string(n));
+    return out;
+}
+
 const Value* State::member(const std::string& key, const std::string& name) const {
     const Value* it = items_.get(key);
     return it ? it->get(name) : nullptr;
