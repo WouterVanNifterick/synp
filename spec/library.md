@@ -191,8 +191,12 @@ applies:
 2. **A pack file's `index.json`**, the one of a `.synpack`. A folder's `index.json` is not read: its files are.
 3. **Each patch's own:**
    - a `.synp` or `.fsvr`: its `meta.json` (name, kind, synth, category, creators, tags, group, variant, primary) and
-     an entry for each of its `contents`; generated tags from `meta.analysis.tags`; where it has no `contents` and an
-     adapter reads its payload, the adapter's entries;
+     an entry for each of its `contents`; where it has no `contents` and an adapter reads its payload, the adapter's
+     entries. Its generated tags are the ones an adapter that reads its payload gives the patch (its first item, when
+     that is the only one or of the patch's kind), then those of `meta.analysis.tags` in a group (the part before `:`)
+     the adapter gave none of, so that what the app reads in the data wins over what a file says. An entry of its
+     `contents` takes the adapter's tags of the item in its place when the adapter lists as many items, of the same
+     kinds;
    - a raw file: what the pack's `items.json` says of it and of `<file>#<n>`, over what the adapter that claims the
      file gives (11.1);
    - a raw file neither describes: one item, named after the file without its extension, of kind `file`.

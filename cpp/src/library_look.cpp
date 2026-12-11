@@ -104,6 +104,16 @@ void applyMembers(CatalogItem& r, const Value& o, bool wholeFile) {
     }
 }
 
+// A patch's generated tags (library.md, section 4): an adapter's, from what it reads in the payload, then the file's
+// meta.analysis.tags in a group (the part before ':') the adapter gave none of.
+std::vector<std::string> mergedGenerated(std::vector<std::string> read, const std::vector<std::string>& file) {
+    std::set<std::string> groups;
+    for (auto& t : read) groups.insert(t.substr(0, t.find(':')));
+    for (auto& t : file)
+        if (!groups.count(t.substr(0, t.find(':'))) && std::find(read.begin(), read.end(), t) == read.end()) read.push_back(t);
+    return read;
+}
+
 // An entry's part as the catalog keeps it: a whole number from 1, else none (catalog.md, section 1).
 int partOf(const Value* v) {
     return v && v->type == Value::Number && v->n >= 1 && v->n <= 2147483647.0 && v->n == (double)(int64_t)v->n ? (int)v->n : -1;
@@ -759,7 +769,12 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
         row.categoryNative = patch.text("categoryNative");
         row.creators = patch.list("creators");
         row.tags = patch.list("tags");
-        row.generated = generatedTags(patch.meta);
+        // What an adapter reads in the payload: the patch itself as its first item when that is of the patch's kind
+        // (an FS1R performance, then its voices), and the items in its contents' places.
+        std::vector<Adapter::Item> items;
+        const bool adapted = a && !syx.empty() && a->contents(syx, items) && !items.empty();
+        const bool itself = adapted && (items.size() == 1 || items[0].kind == row.kind);
+        row.generated = mergedGenerated(itself ? items[0].generated : std::vector<std::string>{}, generatedTags(patch.meta));
         row.group = patch.text("group");
         row.variant = patch.text("variant");
         if (const Value* v = patch.meta.get("primary")) row.primary = v->type == Value::Bool && v->b;
@@ -769,6 +784,12 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
         cp.items.push_back(row);
         const Value* contents = patch.meta.get("contents");
         if (contents && contents->type == Value::Array && !contents->items.empty()) {
+            // The adapter's items stand for the contents only when it lists as many, of the same kinds.
+            bool alike = adapted && items.size() == contents->items.size();
+            for (size_t n = 0; alike && n < items.size(); ++n) {
+                const Value* k = contents->items[n].get("kind");
+                alike = !k || k->str().empty() || items[n].kind.empty() || k->str() == items[n].kind;
+            }
             for (size_t n = 0; n < contents->items.size(); ++n) {
                 const Value& c = contents->items[n];
                 CatalogItem e;
@@ -783,11 +804,11 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
                 e.entry = (int)n;
                 e.parent = parent;
                 e.flags = row.flags;
+                if (alike) e.generated = items[n].generated;
                 cp.items.push_back(std::move(e));
             }
-        } else if (a && !syx.empty()) {
-            std::vector<Adapter::Item> items;
-            if (a->contents(syx, items) && items.size() > 1)
+        } else if (adapted) {
+            if (items.size() > 1)
                 for (size_t n = 0; n < items.size(); ++n) {
                     CatalogItem e;
                     fromAdapter(e, items[n]);
