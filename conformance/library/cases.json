@@ -1195,7 +1195,7 @@
       "tree": { "factory/Bank.syx": { "hex": "F07D000102F7" } },
       "steps": [
         { "request": { "op": "refresh" }, "expect": { "ok": {} } },
-        { "request": { "op": "export", "pack": "factory/bank", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgAAAAAIQDO8z+1BgAAAAYAAAANAAAAYmFuay9CYW5rLnN5ePB9AAEC91BLAwQUAAAICAAAACEApf2EcYcBAAAdAwAADwAAAGJhbmsvaW5kZXguanNvbrWRwW7bMAyG73sM7uoOUVK7to99gG2H3QIfGIm2hdiSQSvJgqLvPtJ2N2AYhl4KAyIl/dRH/n6BNvKICWqY72FCe37wwdFPyOBKPPsYoDYZzAnHSTRPxaE1pqRDgVSdSicyrYH6BWbb04hQ7zPwTqQnDGe5Tj4NJNvndRtvgVi2qffsHibkdJdTn2icBfSaQesHkvR4XCq+zHdtZVmLDByiPbQ55rbal6ec2kfzZLDIixIfW1dZW5UkcV8eKmeNw6qocrMjuyeXoy0IsnAZhqbJwMbhMgYFwZm0BeVKoJD4vkzFkiqabFIXMgg4quIs/iwthdRLtJioi0vNW/oVk7+q1DJhijyrDdhp6DheJvUW2ePy/sR+xBXJsWMctZdhVU9MV083rSOxTZ5fDecEzW/TxKm+/tsYyHbLqOsCUrX5v/2VdjYM2bFZ7yW+pcuy1RpJtnMR/IPyeacc/ZTwLejM1+gt/SHAd3TwDgzYHhltIq6f2Xd9gv+CjYLNBv5xix8Abl4//QJQSwMEFAAACAgAAAAhAFA+QOE/AAAATwAAAA4AAABiYW5rL3BhY2suanNvbqvmUlBQKk7OSM1NVLJSMNIBcTNTgEylpMS8bCUwvySzJCcVJOQEF8ovz0stAgmVZGQWpegWJBaVVCpx1XIBAFBLAQIUABQAAAgAAAAAIQDO8z+1BgAAAAYAAAANAAAAAAAAAAAAAAAAAAAAAABiYW5rL0Jhbmsuc3l4UEsBAhQAFAAACAgAAAAhAKX9hHGHAQAAHQMAAA8AAAAAAAAAAAAAAAAAMQAAAGJhbmsvaW5kZXguanNvblBLAQIUABQAAAgIAAAAIQBQPkDhPwAAAE8AAAAOAAAAAAAAAAAAAAAAAOUBAABiYW5rL3BhY2suanNvblBLBQYAAAAAAwADALQAAABQAgAAAAA=" } } }
+        { "request": { "op": "export", "pack": "factory/bank", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgAAAAAIQDO8z+1BgAAAAYAAAANAAAAYmFuay9CYW5rLnN5ePB9AAEC91BLAwQUAAAICAAAACEA5XZOvo0BAAA2AwAADwAAAGJhbmsvaW5kZXguanNvbrWRwW7bMAyG73sM7qoOlhN7to99gG2H3QIfWIm2hdiSISvJgqLvPtJOt6Io0F4KASIl8ddH/XqELsQJEzSwXP2M5njnvKU/oOBMcXHBQ6MVLAmnmWsesmqXlztt91nVFXXBZaKB5hEWM9CE0OQKnJVS9Ec+Ti6NxMv7bRkuniIv0+CivZsxpivvukTTwqAnBZ0bidPDYVV8W67SyjqXCiyi2XUFFqbOq4eCur3+rrEsygr3na2NqSvimFe72hptsS7rQmdkcrIFmpJA+dM4tq0CE8bT5AUER5IWhMuBfIrX9VWRU0GTSeKCAo+TVBzZn7UlnwaOBhP1YdU8pz8wubOUmkiYQlzEBuwl9DGcZvEWo8P1/jm6CTdkDH3ESXoZt+o50tnRRXTEtvH1dmtNhCb4JC22/+xjz4bmtUWgsvXR2wQsvP3E7X+6RUdQh3Y75/icrtNNqzl5uc9Vb6C+ZgKTIZifXiw4B2foPwZ+oYUPsMAMGNEkis19dP2Q4H26Frq+0X9fwmfR26cvfwFQSwMEFAAACAgAAAAhAFA+QOE/AAAATwAAAA4AAABiYW5rL3BhY2suanNvbqvmUlBQKk7OSM1NVLJSMNIBcTNTgEylpMS8bCUwvySzJCcVJOQEF8ovz0stAgmVZGQWpegWJBaVVCpx1XIBAFBLAQIUABQAAAgAAAAAIQDO8z+1BgAAAAYAAAANAAAAAAAAAAAAAAAAAAAAAABiYW5rL0Jhbmsuc3l4UEsBAhQAFAAACAgAAAAhAOV2Tr6NAQAANgMAAA8AAAAAAAAAAAAAAAAAMQAAAGJhbmsvaW5kZXguanNvblBLAQIUABQAAAgIAAAAIQBQPkDhPwAAAE8AAAAOAAAAAAAAAAAAAAAAAOsBAABiYW5rL3BhY2suanNvblBLBQYAAAAAAwADALQAAABWAgAAAAA=" } } }
       ]
     },
     {
@@ -1338,6 +1338,51 @@
           ] } }
         },
         { "request": { "op": "search", "query": { "entries": "parts" } }, "expect": { "error": { "code": "bad-request" } } }
+      ]
+    },
+    {
+      "name": "what is in several places is one row, never by name, and copies lists the places",
+      "sources": [{ "id": "factory", "label": "Factory", "root": "library", "path": null, "index": ["copies.index.json"] }],
+      "tree": {},
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "search", "query": { "text": "organ", "entries": true } },
+          "expect": { "ok": { "total": 2, "rows": [
+            { "key": "lib:Copies/A.syx#0", "name": "Organ", "content": "x1", "copies": 3 },
+            { "key": "lib:Copies/A.syx#1", "name": "Organ", "content": "x2", "copies": 1 }
+          ] } }
+        },
+        { "request": { "op": "search", "query": { "text": "organ", "entries": true }, "fold": false }, "expect": { "ok": { "total": 4 } } },
+        {
+          "request": { "op": "copies", "key": "lib:Copies/B.syx#0" },
+          "expect": { "ok": { "rows": [
+            { "key": "lib:Copies/A.syx#0", "copies": 3 },
+            { "key": "lib:Copies/A.syx#2", "copies": 3 },
+            { "key": "lib:Copies/B.syx#0", "copies": 3 }
+          ] } }
+        },
+        {
+          "request": { "op": "copies", "key": "lib:Copies/A.syx" },
+          "expect": { "ok": { "rows": [{ "key": "lib:Copies/A.syx", "content": null, "copies": 1 }] } }
+        },
+        { "request": { "op": "copies", "key": "lib:Copies/C.syx" }, "expect": { "error": { "code": "not-found" } } },
+        {
+          "request": { "op": "step", "query": { "text": "organ", "entries": true }, "key": "lib:Copies/A.syx#0" },
+          "expect": { "ok": { "key": "lib:Copies/A.syx#1", "place": 1, "total": 2 } }
+        },
+        {
+          "request": { "op": "step", "query": { "text": "organ", "entries": true }, "key": "lib:Copies/B.syx#0" },
+          "expect": { "error": { "code": "not-in-view", "key": "lib:Copies/B.syx#0" } }
+        },
+        {
+          "request": { "op": "similar", "key": "lib:Copies/A.syx#1", "query": { "entries": true } },
+          "expect": { "ok": { "rows": [{ "key": "lib:Copies/A.syx#0", "score": 3 }, { "key": "lib:Copies/B.syx#1", "score": 3 }] } }
+        },
+        {
+          "request": { "op": "similar", "key": "lib:Copies/A.syx#0", "query": { "entries": true } },
+          "expect": { "ok": { "rows": [{ "key": "lib:Copies/A.syx#1", "score": 3 }, { "key": "lib:Copies/B.syx#1", "score": 3 }] } }
+        }
       ]
     }
   ]

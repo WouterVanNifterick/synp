@@ -1,5 +1,5 @@
 {
-  "about": "Three packs as their index.json gives them, put in at places 1, 2 and 3 by a builder named \"conformance\" (catalog.md, section 2). An item's file and parent are places in its pack's files and items.",
+  "about": "Four packs as their index.json gives them, put in at places 1 to 4 by a builder named \"conformance\" (catalog.md, section 2). An item's file and parent are places in its pack's files and items.",
   "packs": [
     {
       "slug": "rave-stabs",
@@ -18,14 +18,16 @@
       "files": [
         { "path": "g7/Chord G7.fs1", "format": "fs1", "size": 2887, "hash": "aa" },
         { "path": "g7/Chord G7 B.fs1", "format": "fs1", "size": 2887, "hash": "bb" },
-        { "path": "organ/Organ Stab.fs1", "format": "fs1", "size": 2887, "hash": "cc" }
+        { "path": "organ/Organ Stab.fs1", "format": "fs1", "size": 2887, "hash": "cc" },
+        { "path": "hoover/Hoover.synp", "format": "synp", "size": 1200, "hash": "ee", "content": "c0ffee02" }
       ],
       "items": [
         { "key": "pack:rave-stabs:g7/Chord G7.fs1", "file": 0, "entry": null, "parent": null, "section": "g7", "name": "Chord G7", "kind": "performance", "synth": "fs1r", "category": ["SynComp"], "categoryNative": "Sc", "creators": [], "tags": ["stab", "character:Bright", "era:1992"], "group": "chord-g7", "variant": null, "primary": true, "program": null, "flags": 0, "preview": true },
         { "key": "pack:rave-stabs:g7/Chord G7.fs1#0", "file": 0, "entry": 0, "parent": 0, "section": "g7", "name": "Chord G7", "kind": "voice", "synth": "fs1r", "category": [], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 1, "flags": 0, "preview": false, "part": 1 },
-        { "key": "pack:rave-stabs:g7/Chord G7 B.fs1", "file": 1, "entry": null, "parent": null, "section": "g7", "name": "Chord G7 B", "kind": "performance", "synth": "dx7", "category": ["SynComp"], "categoryNative": "Sc", "creators": [], "tags": ["stab", "character:Dark"], "group": "chord-g7", "variant": "dark", "primary": false, "program": null, "flags": 0, "preview": false },
+        { "key": "pack:rave-stabs:g7/Chord G7 B.fs1", "file": 1, "entry": null, "parent": null, "section": "g7", "name": "Chord G7 B", "kind": "performance", "synth": "dx7", "category": ["SynComp"], "categoryNative": "Sc", "creators": [], "tags": ["stab", "character:Dark"], "group": "chord-g7", "variant": "dark", "primary": false, "program": null, "flags": 0, "preview": false, "content": "dx7:g7b" },
         { "key": "pack:rave-stabs:organ/Organ Stab.fs1", "file": 2, "entry": null, "parent": null, "section": "organ", "name": "Organ Stab", "kind": "performance", "synth": "fs1r", "category": ["Organ"], "categoryNative": "Or", "creators": [], "tags": ["stab", "character:Bright"], "group": "organ", "variant": null, "primary": false, "program": null, "flags": 0, "preview": false },
-        { "key": "pack:rave-stabs:g7/Chord G7.fs1#1", "file": 0, "entry": 1, "parent": 0, "section": "g7", "name": "Chord Seq", "kind": "fseq", "synth": "fs1r", "category": [], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": null, "flags": 0, "preview": false }
+        { "key": "pack:rave-stabs:g7/Chord G7.fs1#1", "file": 0, "entry": 1, "parent": 0, "section": "g7", "name": "Chord Seq", "kind": "fseq", "synth": "fs1r", "category": [], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": null, "flags": 0, "preview": false },
+        { "key": "pack:rave-stabs:hoover/Hoover.synp", "file": 3, "entry": null, "parent": null, "section": "hoover", "name": "Hoover", "kind": "performance", "synth": "fs1x", "category": ["SynLead"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": null, "flags": 0, "preview": false }
       ]
     },
     {
@@ -43,8 +45,8 @@
       "files": [{ "path": "ROM1A.syx", "format": "syx", "size": 4104, "hash": null }],
       "items": [
         { "key": "dx7:Factory/ROM1A.syx", "file": 0, "entry": null, "parent": null, "section": "Cartridges", "name": "ROM1A", "kind": "bank", "synth": "dx7", "category": [], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": null, "flags": 1, "preview": false },
-        { "key": "dx7:Factory/ROM1A.syx#0", "file": 0, "entry": 0, "parent": 0, "section": "Cartridges", "name": "BRASS   1", "kind": "voice", "synth": "dx7", "category": ["Brass"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 1, "flags": 1, "preview": false },
-        { "key": "dx7:Factory/ROM1A.syx#1", "file": 0, "entry": 1, "parent": 0, "section": "Cartridges", "name": "STRINGS 1", "kind": "voice", "synth": "dx7", "category": ["Strings"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 2, "flags": 1, "preview": false }
+        { "key": "dx7:Factory/ROM1A.syx#0", "file": 0, "entry": 0, "parent": 0, "section": "Cartridges", "name": "BRASS   1", "kind": "voice", "synth": "dx7", "category": ["Brass"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 1, "flags": 1, "preview": false, "content": "dx7:brass1" },
+        { "key": "dx7:Factory/ROM1A.syx#1", "file": 0, "entry": 1, "parent": 0, "section": "Cartridges", "name": "STRINGS 1", "kind": "voice", "synth": "dx7", "category": ["Strings"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 2, "flags": 1, "preview": false, "content": "dx7:strings1" }
       ]
     },
     {
@@ -71,6 +73,31 @@
         { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0", "file": 1, "entry": 0, "parent": 1, "section": "Leads", "name": "Hoover Saw", "kind": "voice", "synth": "anx", "category": [], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": null, "flags": 2, "preview": false, "part": 1 },
         { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1", "file": 1, "entry": 1, "parent": 1, "section": "Leads", "name": "Hoover Formant", "kind": "voice", "synth": "fs1r", "category": [], "categoryNative": null, "creators": [], "tags": ["feature:formant"], "group": null, "variant": null, "primary": false, "program": null, "flags": 2, "preview": false, "part": 2 },
         { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "file": 2, "entry": null, "parent": null, "section": "Pads", "name": "Glass \"Pad\" Café", "kind": "voice", "synth": "dx7", "category": ["SynPad"], "categoryNative": "Pd", "creators": ["Bo"], "tags": ["instrument:Synth Pad|Glass", "character:Warm", "soft"], "group": null, "variant": null, "primary": false, "program": null, "flags": 2, "preview": true, "generated": ["character:Dark"] }
+      ]
+    },
+    {
+      "slug": "dx7/Other",
+      "root": "library",
+      "path": "dx7/Other",
+      "title": "DX7 Other",
+      "owner": "third-party",
+      "category": [],
+      "image": null,
+      "flags": [],
+      "writable": false,
+      "stamp": "d1",
+      "info": null,
+      "files": [
+        { "path": "OTHER.syx", "format": "syx", "size": 4104, "hash": null },
+        { "path": "Chord G7 B.syx", "format": "syx", "size": 163, "hash": null, "content": "dx7:g7b-file" }
+      ],
+      "items": [
+        { "key": "dx7:Other/OTHER.syx", "file": 0, "entry": null, "parent": null, "section": "", "name": "OTHER", "kind": "bank", "synth": "dx7", "category": [], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": null, "flags": 0, "preview": false },
+        { "key": "dx7:Other/OTHER.syx#0", "file": 0, "entry": 0, "parent": 0, "section": "", "name": "BRASS   1", "kind": "voice", "synth": "dx7", "category": ["Brass"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 1, "flags": 0, "preview": false, "content": "dx7:brass1" },
+        { "key": "dx7:Other/OTHER.syx#1", "file": 0, "entry": 1, "parent": 0, "section": "", "name": "BRASS   1", "kind": "voice", "synth": "dx7", "category": ["Brass"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 2, "flags": 0, "preview": false, "content": "dx7:brass1-other" },
+        { "key": "dx7:Other/OTHER.syx#2", "file": 0, "entry": 2, "parent": 0, "section": "", "name": "BRASS   1", "kind": "voice", "synth": "dx7", "category": ["Brass"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 3, "flags": 0, "preview": false, "content": "dx7:brass1" },
+        { "key": "dx7:Other/OTHER.syx#3", "file": 0, "entry": 3, "parent": 0, "section": "", "name": "BRASS   1", "kind": "voice", "synth": "dx7", "category": ["Brass"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": 4, "flags": 0, "preview": false, "content": "" },
+        { "key": "dx7:Other/Chord G7 B.syx", "file": 1, "entry": null, "parent": null, "section": "", "name": "Chord G7 B", "kind": "performance", "synth": "dx7", "category": ["SynComp"], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": null, "flags": 0, "preview": false, "content": "dx7:g7b" }
       ]
     }
   ]

@@ -1,12 +1,12 @@
 {
-  "about": "Questions to the catalog built from packs.json (catalog.md, section 3). search: total, and each row as [id, key, variants]; facets and tags: their counts; entries, group, keys, packs, stamps: what those reads give; parse: the text as sorted.",
+  "about": "Questions to the catalog built from packs.json (catalog.md, section 3). search: total, and each row as [id, key, variants]; facets and tags: their counts; entries, group, keys, packs, stamps: what those reads give; copies: each row as [id, key, copies]; parse: the text as sorted.",
   "cases": [
     {
       "name": "everything",
       "call": "search",
       "query": {},
       "expect": {
-        "total": 5,
+        "total": 7,
         "rows": [
           [
             16777216,
@@ -32,6 +32,16 @@
             50331652,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
             1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
           ]
         ]
       }
@@ -44,7 +54,7 @@
         "fold": false
       },
       "expect": {
-        "total": 7,
+        "total": 10,
         "rows": [
           [
             16777216,
@@ -59,6 +69,11 @@
           [
             16777219,
             "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
             1
           ],
           [
@@ -80,6 +95,16 @@
             50331652,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
             1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
           ]
         ]
       }
@@ -94,7 +119,7 @@
         "fold": false
       },
       "expect": {
-        "total": 13,
+        "total": 20,
         "rows": [
           [
             16777216,
@@ -119,6 +144,11 @@
           [
             16777220,
             "pack:rave-stabs:g7/Chord G7.fs1#1",
+            1
+          ],
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
             1
           ],
           [
@@ -160,6 +190,36 @@
             50331652,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
             1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            67108865,
+            "dx7:Other/OTHER.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108867,
+            "dx7:Other/OTHER.syx#2",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
           ]
         ]
       }
@@ -176,7 +236,7 @@
         "limit": 3
       },
       "expect": {
-        "total": 13,
+        "total": 20,
         "rows": [
           [
             16777218,
@@ -220,12 +280,17 @@
         "text": "chord"
       },
       "expect": {
-        "total": 1,
+        "total": 2,
         "rows": [
           [
             16777216,
             "pack:rave-stabs:g7/Chord G7.fs1",
             2
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
           ]
         ]
       }
@@ -274,7 +339,7 @@
         "fold": false
       },
       "expect": {
-        "total": 2,
+        "total": 3,
         "rows": [
           [
             16777216,
@@ -285,6 +350,11 @@
             16777218,
             "pack:rave-stabs:g7/Chord G7 B.fs1",
             2
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
           ]
         ]
       }
@@ -405,11 +475,31 @@
         "fold": false
       },
       "expect": {
-        "total": 1,
+        "total": 5,
         "rows": [
           [
             33554433,
             "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            67108865,
+            "dx7:Other/OTHER.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108867,
+            "dx7:Other/OTHER.syx#2",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
             1
           ]
         ]
@@ -570,7 +660,7 @@
         "text": "@dx7"
       },
       "expect": {
-        "total": 3,
+        "total": 4,
         "rows": [
           [
             16777218,
@@ -585,6 +675,11 @@
           [
             50331652,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
             1
           ]
         ]
@@ -601,7 +696,7 @@
         "fold": false
       },
       "expect": {
-        "total": 5,
+        "total": 11,
         "rows": [
           [
             16777218,
@@ -626,6 +721,36 @@
           [
             50331652,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            67108865,
+            "dx7:Other/OTHER.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108867,
+            "dx7:Other/OTHER.syx#2",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
             1
           ]
         ]
@@ -659,7 +784,7 @@
         "fold": false
       },
       "expect": {
-        "total": 6,
+        "total": 10,
         "rows": [
           [
             16777217,
@@ -689,6 +814,26 @@
           [
             50331652,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            67108865,
+            "dx7:Other/OTHER.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108867,
+            "dx7:Other/OTHER.syx#2",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
             1
           ]
         ]
@@ -705,7 +850,7 @@
         "fold": false
       },
       "expect": {
-        "total": 6,
+        "total": 10,
         "rows": [
           [
             16777217,
@@ -735,6 +880,26 @@
           [
             50331652,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            67108865,
+            "dx7:Other/OTHER.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108867,
+            "dx7:Other/OTHER.syx#2",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
             1
           ]
         ]
@@ -1086,15 +1251,15 @@
       "expect": [
         [
           "voice",
-          6
+          10
         ],
         [
           "performance",
-          5
+          7
         ],
         [
           "bank",
-          1
+          2
         ],
         [
           "fseq",
@@ -1113,15 +1278,15 @@
       "expect": [
         [
           "voice",
-          6
+          10
         ],
         [
           "performance",
-          5
+          7
         ],
         [
           "bank",
-          1
+          2
         ],
         [
           "fseq",
@@ -1137,14 +1302,14 @@
       "expect": [
         [
           "dx7",
+          5
+        ],
+        [
+          "fs1x",
           3
         ],
         [
           "fs1r",
-          2
-        ],
-        [
-          "fs1x",
           2
         ]
       ]
@@ -1164,6 +1329,10 @@
         [
           "dx7",
           1
+        ],
+        [
+          "fs1x",
+          1
         ]
       ]
     },
@@ -1176,16 +1345,16 @@
       },
       "expect": [
         [
+          "Brass",
+          5
+        ],
+        [
           "SynComp",
-          2
+          3
         ],
         [
           "SynLead",
-          2
-        ],
-        [
-          "Brass",
-          1
+          3
         ],
         [
           "Organ",
@@ -1210,11 +1379,15 @@
       },
       "expect": [
         [
-          "my-sounds",
-          5
+          "dx7/Other",
+          6
         ],
         [
           "rave-stabs",
+          6
+        ],
+        [
+          "my-sounds",
           5
         ],
         [
@@ -1232,11 +1405,11 @@
       },
       "expect": [
         [
-          "my-sounds",
-          3
+          "rave-stabs",
+          4
         ],
         [
-          "rave-stabs",
+          "my-sounds",
           3
         ]
       ]
@@ -1479,7 +1652,7 @@
           "title": "Rave Stabs",
           "root": "packs",
           "owner": "own",
-          "items": 5,
+          "items": 6,
           "image": "cover.jpg",
           "path": "rave-stabs"
         },
@@ -1502,6 +1675,16 @@
           "items": 5,
           "image": null,
           "path": "my-sounds"
+        },
+        {
+          "place": 4,
+          "slug": "dx7/Other",
+          "title": "DX7 Other",
+          "root": "library",
+          "owner": "third-party",
+          "items": 6,
+          "image": null,
+          "path": "dx7/Other"
         }
       ]
     },
@@ -1520,6 +1703,10 @@
         [
           "my-sounds",
           "c1"
+        ],
+        [
+          "dx7/Other",
+          "d1"
         ]
       ]
     },
@@ -1754,7 +1941,7 @@
         "fold": false
       },
       "expect": {
-        "total": 9,
+        "total": 16,
         "rows": [
           [
             16777216,
@@ -1772,6 +1959,11 @@
             1
           ],
           [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
+            1
+          ],
+          [
             33554432,
             "dx7:Factory/ROM1A.syx",
             1
@@ -1800,6 +1992,36 @@
             50331652,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
             1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            67108865,
+            "dx7:Other/OTHER.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108867,
+            "dx7:Other/OTHER.syx#2",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
           ]
         ]
       }
@@ -1811,7 +2033,7 @@
         "entries": "programs"
       },
       "expect": {
-        "total": 7,
+        "total": 11,
         "rows": [
           [
             16777216,
@@ -1847,6 +2069,26 @@
             50331652,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
             1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
           ]
         ]
       }
@@ -1863,16 +2105,16 @@
         "limit": 2
       },
       "expect": {
-        "total": 9,
+        "total": 16,
         "rows": [
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
           [
             50331648,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
-            2
-          ],
-          [
-            50331649,
-            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
             2
           ]
         ]
@@ -1889,7 +2131,7 @@
         "fold": false
       },
       "expect": {
-        "total": 4,
+        "total": 5,
         "rows": [
           [
             16777216,
@@ -1910,6 +2152,11 @@
             16777220,
             "pack:rave-stabs:g7/Chord G7.fs1#1",
             1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
           ]
         ]
       }
@@ -1925,7 +2172,7 @@
         "fold": false
       },
       "expect": {
-        "total": 2,
+        "total": 3,
         "rows": [
           [
             16777216,
@@ -1936,6 +2183,11 @@
             16777218,
             "pack:rave-stabs:g7/Chord G7 B.fs1",
             2
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
           ]
         ]
       }
@@ -1972,7 +2224,7 @@
         "fold": false
       },
       "expect": {
-        "total": 3,
+        "total": 7,
         "rows": [
           [
             33554433,
@@ -1987,6 +2239,26 @@
           [
             50331652,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            67108865,
+            "dx7:Other/OTHER.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108867,
+            "dx7:Other/OTHER.syx#2",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
             1
           ]
         ]
@@ -2026,15 +2298,15 @@
       "expect": [
         [
           "performance",
-          5
+          7
         ],
         [
           "voice",
-          3
+          7
         ],
         [
           "bank",
-          1
+          2
         ]
       ]
     },
@@ -2047,15 +2319,19 @@
       },
       "expect": [
         [
+          "dx7/Other",
+          6
+        ],
+        [
+          "rave-stabs",
+          4
+        ],
+        [
           "dx7/Factory",
           3
         ],
         [
           "my-sounds",
-          3
-        ],
-        [
-          "rave-stabs",
           3
         ]
       ]
@@ -2193,6 +2469,251 @@
           1
         ]
       ]
+    },
+    {
+      "name": "copies-entries",
+      "call": "search",
+      "query": {
+        "text": "brass",
+        "entries": true
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "copies-entries-unfolded",
+      "call": "search",
+      "query": {
+        "text": "brass",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 5,
+        "rows": [
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            67108865,
+            "dx7:Other/OTHER.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108867,
+            "dx7:Other/OTHER.syx#2",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "copies-in-one-bank",
+      "call": "search",
+      "query": {
+        "pack": "dx7/Other",
+        "entries": "programs"
+      },
+      "expect": {
+        "total": 5,
+        "rows": [
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            67108865,
+            "dx7:Other/OTHER.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "copies-group-row-stays",
+      "call": "search",
+      "query": {
+        "text": "hoover"
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "copies-group-row-unfolded",
+      "call": "search",
+      "query": {
+        "text": "hoover"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
+            1
+          ],
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "copies-variant-row-stays",
+      "call": "search",
+      "query": {
+        "text": "@dx7 chord"
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "copies-of-a-bank-voice",
+      "call": "copies",
+      "key": "dx7:Factory/ROM1A.syx#0",
+      "expect": [
+        [
+          33554433,
+          "dx7:Factory/ROM1A.syx#0",
+          3
+        ],
+        [
+          67108865,
+          "dx7:Other/OTHER.syx#0",
+          3
+        ],
+        [
+          67108867,
+          "dx7:Other/OTHER.syx#2",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "copies-of-a-file-content",
+      "call": "copies",
+      "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+      "expect": [
+        [
+          16777221,
+          "pack:rave-stabs:hoover/Hoover.synp",
+          2
+        ],
+        [
+          50331649,
+          "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "copies-of-an-own-content",
+      "call": "copies",
+      "key": "dx7:Other/Chord G7 B.syx",
+      "expect": [
+        [
+          16777218,
+          "pack:rave-stabs:g7/Chord G7 B.fs1",
+          2
+        ],
+        [
+          67108869,
+          "dx7:Other/Chord G7 B.syx",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "copies-of-an-empty-content",
+      "call": "copies",
+      "key": "dx7:Other/OTHER.syx#3",
+      "expect": [
+        [
+          67108868,
+          "dx7:Other/OTHER.syx#3",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "copies-of-no-item",
+      "call": "copies",
+      "key": "dx7:Other/NONE.syx",
+      "expect": []
     }
   ]
 }
