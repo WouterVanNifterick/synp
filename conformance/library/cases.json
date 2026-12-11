@@ -1241,6 +1241,104 @@
           "expect": { "ok": { "key": "h:daac3f5a5c928b5e#1", "row": { "key": "h:daac3f5a5c928b5e#1", "name": "Two", "star": true } } }
         }
       ]
+    },
+    {
+      "name": "entries \"programs\" lists a bank's programs, and no entry of a sound whose entries have parts",
+      "sources": [
+        { "id": "factory", "label": "Factory", "root": "library", "path": null, "index": ["bank.index.json", "parts.index.json"] },
+        { "id": "user", "root": "user", "writable": true }
+      ],
+      "tree": {
+        "user/sounds/Bell.synp/meta.json": { "json": {
+          "format": "synp", "version": 1, "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C2A", "name": "Bell", "kind": "performance", "synth": "fs1r",
+          "contents": [{ "kind": "voice", "name": "Bell Hi", "part": 1 }, { "kind": "voice", "name": "Bell Lo", "part": 2 }, { "kind": "fseq", "name": "Bell Seq" }],
+          "analysis": { "version": 1, "tags": ["character:Slow"] }
+        } }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "entries": true } }, "expect": { "ok": { "total": 11 } } },
+        {
+          "request": { "op": "search", "query": { "entries": "programs" } },
+          "expect": {
+            "ok": {
+              "total": 5,
+              "rows": [
+                { "key": "h:daac3f5a5c928b5e", "name": "Bank" },
+                { "key": "h:daac3f5a5c928b5e#0", "name": "One", "part": null },
+                { "key": "h:daac3f5a5c928b5e#1", "name": "Two" },
+                { "key": "fs1r:Parts/Choir.syx", "name": "Choir", "part": null },
+                { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C2A", "name": "Bell" }
+              ]
+            }
+          }
+        },
+        {
+          "request": { "op": "search", "query": { "text": "choir", "entries": "programs" } },
+          "expect": { "ok": { "total": 1, "rows": [{ "key": "fs1r:Parts/Choir.syx" }] } }
+        },
+        {
+          "request": { "op": "search", "query": { "text": "bank two", "entries": "programs" } },
+          "expect": { "ok": { "total": 1, "rows": [{ "key": "h:daac3f5a5c928b5e#1" }] } }
+        },
+        {
+          "request": { "op": "entries", "key": "fs1r:Parts/Choir.syx" },
+          "expect": { "ok": { "rows": [
+            { "key": "fs1r:Parts/Choir.syx#0", "name": "Choir Ah", "part": 1 },
+            { "key": "fs1r:Parts/Choir.syx#1", "name": "Choir Oh", "part": 2 },
+            { "key": "fs1r:Parts/Choir.syx#2", "name": "Choir Seq", "part": null }
+          ] } }
+        },
+        {
+          "request": { "op": "entries", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C2A" },
+          "expect": { "ok": { "rows": [
+            { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C2A/0", "name": "Bell Hi", "part": 1 },
+            { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C2A/1", "name": "Bell Lo", "part": 2 },
+            { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C2A/2", "name": "Bell Seq", "part": null }
+          ] } }
+        },
+        {
+          "request": { "op": "step", "query": { "entries": "programs" }, "key": "h:daac3f5a5c928b5e#1" },
+          "expect": { "ok": { "key": "fs1r:Parts/Choir.syx", "place": 3, "total": 5 } }
+        },
+        {
+          "request": { "op": "step", "query": { "entries": "programs" }, "key": "fs1r:Parts/Choir.syx" },
+          "expect": { "ok": { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C2A", "place": 4, "total": 5 } }
+        },
+        {
+          "request": { "op": "step", "query": { "entries": "programs" }, "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C2A/0" },
+          "expect": { "error": { "code": "not-in-view", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C2A/0" } }
+        },
+        {
+          "request": { "op": "step", "query": { "entries": true }, "key": "fs1r:Parts/Choir.syx" },
+          "expect": { "ok": { "key": "fs1r:Parts/Choir.syx#0", "place": 4, "total": 11 } }
+        },
+        {
+          "request": { "op": "similar", "key": "fs1r:Parts/Choir.syx", "query": { "entries": true } },
+          "expect": { "ok": { "rows": [
+            { "key": "fs1r:Parts/Choir.syx#0", "score": 5 },
+            { "key": "fs1r:Parts/Choir.syx#1", "score": 3 },
+            { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C2A", "score": 3 }
+          ] } }
+        },
+        {
+          "request": { "op": "similar", "key": "fs1r:Parts/Choir.syx", "query": { "entries": "programs" } },
+          "expect": { "ok": { "rows": [{ "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C2A", "score": 3 }] } }
+        },
+        {
+          "request": { "op": "facets", "query": { "entries": "programs" }, "facets": ["kind"] },
+          "expect": { "ok": { "kind": [{ "value": "performance", "count": 2 }, { "value": "voice", "count": 2 }, { "value": "bank", "count": 1 }] } }
+        },
+        {
+          "request": { "op": "tags", "query": { "entries": "programs" } },
+          "expect": { "ok": { "tags": [
+            { "source": "generated", "key": "character", "value": "Bright", "count": 2 },
+            { "source": "generated", "key": "character", "value": "Slow", "count": 2 },
+            { "source": "generated", "key": "feature", "value": "formant", "count": 1 }
+          ] } }
+        },
+        { "request": { "op": "search", "query": { "entries": "parts" } }, "expect": { "error": { "code": "bad-request" } } }
+      ]
     }
   ]
 }
