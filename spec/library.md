@@ -292,7 +292,7 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 | --- | --- | --- |
 | `search` | `query`, `offset`, `limit` (at most 10,000), `fold` (default true) | `total`, `rows`, `ready` |
 | `facets` | `query`, `facets` (any of `kind`, `synth`, `category`, `pack`, `creator`) | a member for each facet asked, an array of `{ value, count }` |
-| `tags` | `query`, `limit` (default 200) | `tags`: `{ source, key, value, count }` |
+| `tags` | `query`, `limit` (default 200) | `tags`: `{ source, key, value, count }`; `markNames`: the user's names for colours (8.4) |
 | `packs` | | `packs`: `{ slug, id, source, root, title, items, writable, reason, stamp, dir }` |
 | `pack` | `pack` | `pack`: the manifest as read, its `sections` (paths, the empty ones too), its counts, `writable`, `reason`, `dir` |
 | `group` | `pack`, `group` | `rows`: the patches of a group, in place order |
@@ -451,6 +451,18 @@ The newest versions are kept, as many as the config's `history`; an older one is
 | `hide` | `keys`, `tags`, `on` | creator tags the user does not want to see |
 | `mark` | `keys`, `color` (1 to 7; 0 clears it) | a colour mark, the user's way to group items (spec/browse.md names the colours) |
 | `junk` | `keys`, `on` | items the user does not want listed: a soft delete, which removes no file |
+| `markName` | `color` (1 to 7), `name` | the user's own name for a colour (`markNames`, format.md, section 8); no `keys`, it is not an item's |
+
+`markName` keeps `name` trimmed of the spaces at either end; an empty one removes the colour's name, so that it has
+its standard name again. A name of more than 32 characters (counted as code points, after trimming) is refused with
+`bad-request` (not trimmed to fit), as is a `color` that is not 1 to 7 or a `name` that is not a string. Setting the name a colour has is no
+change and no journal entry. Its change lists one `state` entry, `{ "member": "markName", "color", "from", "to" }`,
+the names as they were and are (`""` for none), with no `key`; `undo` puts the old name back. The `changed` event
+for it has `why` `"state"` and no `keys`.
+
+The names are read in the answer of `tags` (section 7): its `markNames` is an object from a colour's number as a
+string to the user's name for it, with an entry for each colour that has one, and `{}` when none has. It does not
+depend on the request's `query`.
 
 These change `library-state.json` (format.md, section 8), never a pack, and are journal entries like the writes. A key
 no item has is taken as given: the state outlives packs.

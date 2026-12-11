@@ -24,6 +24,10 @@
   schema 4 keeps it (`items.content`), folds rows that hold the same into one, never by name, and gives each row its
   `copies`. A group's row stays, so its variants stay in reach. `copiesOf` and the request `copies` list the places;
   `similar` leaves out an item's copies. 11 catalog queries more.
+- Library interface, draft revision 6: the user's own names for the colour marks. `library-state.json` keeps them as
+  the top-level `markNames` (format.md, 8); the write `markName` (`color`, `name`; trimmed, at most 32 characters, an
+  empty name clears it) is a journal entry that `undo` takes back; `tags` answers them as `markNames`. 1 library case
+  more.
 
 ## Revision 2, 2026-12-10
 

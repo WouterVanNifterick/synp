@@ -72,7 +72,9 @@ All three are the user's (`library-state.json`): they work on read-only packs to
 
 - **One star** (`star`). An app MAY also show `rating`.
 - **Colour marks** (`mark`), to group patches the user's own way: 1 red, 2 orange, 3 yellow, 4 green, 5 cyan, 6 blue,
-  7 purple, drawn as a dot. Each colour is a view.
+  7 purple, drawn as a dot. Each colour is a view. The user may give each colour a name of their own (`markName`,
+  kept in `markNames`, read with `tags`), so that a colour is a category of theirs: wherever an app shows a colour's
+  name (a menu, a filter, a tooltip), it shows the user's name for it when there is one.
 - **Junk** (`junk`): hidden everywhere until the user turns on "Show junk", where junk rows are drawn faded. Nothing
   is deleted.
 

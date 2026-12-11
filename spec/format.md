@@ -403,13 +403,20 @@ the catalog, so a rebuild loses nothing, and not in the packs, so a pack update 
 { "format": "synp-state", "version": 1,
   "items": { "u:01JF…": { "star": true, "rating": 4, "tags": ["live", "set:gig-2027"], "hidden": ["era:1992"],
                           "mark": 3 },
-             "h:3f2a…": { "junk": true } } }
+             "h:3f2a…": { "junk": true } },
+  "markNames": { "3": "Leads" } }
 ```
 
 - `rating` runs from 0 to 5.
 - `hidden` names creator tags the user does not want to see.
 - `mark` is a colour, 1 to 7 ([browse.md](browse.md) names them); none when missing.
 - `junk` marks an item the user does not want listed. A browser lists it only when asked; no file is removed.
+- `markNames` gives colours names of the user's own, so that a colour works as a category of theirs: an object from a
+  colour's number as a string (`"1"` to `"7"`) to its name, a string of 1 to 32 characters with no space at either
+  end. A colour with no entry has its standard name ([browse.md](browse.md)). An entry for any other key, or with
+  another kind of value, is not a name: a reader passes it over. It belongs to the user, not to an item, so it is a
+  top-level member beside `items`. A reader keeps members it does not know, and a writer that does not know
+  `markNames` keeps it with them.
 - A browser loads the user's tags into the catalog's `tags` with source `user`.
 
 ## 9. Versions
