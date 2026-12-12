@@ -1618,6 +1618,65 @@
       ]
     },
     {
+      "name": "facet-category-native",
+      "call": "facets",
+      "facet": "categoryNative",
+      "query": {
+        "entries": true
+      },
+      "expect": [
+        [
+          "Sc",
+          2
+        ],
+        [
+          "Or",
+          1
+        ],
+        [
+          "Pd",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "facet-category-native-chosen",
+      "call": "facets",
+      "facet": "categoryNative",
+      "query": {
+        "entries": true,
+        "category": "Or"
+      },
+      "expect": [
+        [
+          "Sc",
+          2
+        ],
+        [
+          "Or",
+          1
+        ],
+        [
+          "Pd",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "facet-category-native-words",
+      "call": "facets",
+      "facet": "categoryNative",
+      "query": {
+        "text": "chord"
+      },
+      "expect": [
+        [
+          "Sc",
+          2
+        ]
+      ]
+    },
+    {
       "name": "facet-pack",
       "call": "facets",
       "facet": "pack",

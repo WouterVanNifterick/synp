@@ -52,6 +52,10 @@
   emptied beside `items_fts` (`put_grams`, `remove_grams`, `grams_matching`). On a catalog of 232,301 items the new
   index is about 11.6 MB beside the 1.5 MB of the word index, builds in 0.4 s and answers a word in about 1 ms; there
   693 names held "guitar" inside a word that the search missed. 10 catalog queries more; none of the others changed.
+- A `categoryNative` facet (catalog.md 3.4, library.md `facets`): `category_native`, the synth's own category as
+  written, counted with the category's condition left out, as `category`'s is. FSVR's 22 category rows count FS1R
+  codes, which the shared words cannot give back: `category` names Rd and Pi both Winds. 3 catalog queries more,
+  2 library steps more.
 
 ## Revision 2, 2026-12-10
 

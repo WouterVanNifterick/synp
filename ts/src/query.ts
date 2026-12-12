@@ -103,7 +103,7 @@ export function parseText(text: string): ParsedText {
 }
 
 /** The facets a query can be counted by. */
-export type Facet = 'kind' | 'synth' | 'category' | 'pack';
+export type Facet = 'kind' | 'synth' | 'category' | 'categoryNative' | 'pack';
 
 const ENTRY_KEY = /^(.*)#(\d+)$/;
 
@@ -174,7 +174,7 @@ function whereOf(sql: Sql, query: CatalogQuery, without?: Facet): Where {
   }
   if (without !== 'kind') for (const kind of [...parsed.kinds, ...(query.kind ? [query.kind] : [])]) add('i.kind = ?', kind);
   if (without !== 'synth') for (const synth of [...parsed.synths, ...(query.synth ? [query.synth] : [])]) add('i.synth = ?', synth);
-  if (without !== 'category')
+  if (without !== 'category' && without !== 'categoryNative')   // a category is either (3.2)
     for (const category of [...parsed.categories, ...(query.category ? [query.category] : [])])
       add(
         "(i.category_native = ? COLLATE NOCASE OR (char(10) || lower(coalesce(i.category, '')) || char(10)) LIKE '%' || char(10) || lower(?) || char(10) || '%')",
@@ -350,6 +350,7 @@ const FACET_VALUE: Readonly<Record<Exclude<Facet, 'pack'>, string>> = {
   kind: 'i.kind',
   synth: 'i.synth',
   category: "CASE WHEN instr(i.category, char(10)) > 0 THEN substr(i.category, 1, instr(i.category, char(10)) - 1) ELSE i.category END",
+  categoryNative: 'i.category_native',
 };
 
 /** How many items each value of a facet has under the query, the facet's own choice left out; most first. */

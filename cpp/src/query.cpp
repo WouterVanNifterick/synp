@@ -467,7 +467,7 @@ Where whereOf(Catalog& catalog, const CatalogQuery& query, const Facet* without)
         for (const std::string& kind : with(parsed.kinds, query.kind)) add("i.kind = ?", {kind});
     if (!skip(Facet::Synth))
         for (const std::string& synth : with(parsed.synths, query.synth)) add("i.synth = ?", {synth});
-    if (!skip(Facet::Category))
+    if (!skip(Facet::Category) && !skip(Facet::CategoryNative))   // a category is either (3.2)
         for (const std::string& category : with(parsed.categories, query.category))
             add("(i.category_native = ? COLLATE NOCASE OR (char(10) || lower(coalesce(i.category, '')) || char(10)) LIKE '%' || char(10) "
                 "|| lower(?) || char(10) || '%')",
@@ -627,9 +627,10 @@ std::vector<FacetCount> Catalog::facetCounts(const CatalogQuery& query, Facet fa
                   " GROUP BY i.pack) c JOIN packs p ON p.id = c.pack";
     } else {
         const std::string value =
-            facet == Facet::Kind    ? "i.kind"
-            : facet == Facet::Synth ? "i.synth"
-                                    : "CASE WHEN instr(i.category, char(10)) > 0 THEN substr(i.category, 1, instr(i.category, char(10)) - 1) "
+            facet == Facet::Kind             ? "i.kind"
+            : facet == Facet::Synth          ? "i.synth"
+            : facet == Facet::CategoryNative ? "i.category_native"
+                                             : "CASE WHEN instr(i.category, char(10)) > 0 THEN substr(i.category, 1, instr(i.category, char(10)) - 1) "
                                       "ELSE i.category END";
         counted = "SELECT " + value + " AS value, count(*) AS n FROM items i " + w.where() + " GROUP BY value HAVING value IS NOT NULL";
     }

@@ -1375,6 +1375,8 @@
           "request": { "op": "facets", "query": { "category": "SynPad" }, "facets": ["creator"] },
           "expect": { "ok": { "creator": [{ "value": "Ann", "count": 3 }, { "value": "Bo", "count": 1 }] } }
         },
+        { "request": { "op": "facets", "facets": ["categoryNative"] }, "expect": { "ok": { "categoryNative": [] } } },
+        { "request": { "op": "facets", "facets": ["kategorie"] }, "expect": { "error": { "code": "bad-request" } } },
         { "request": { "op": "junk", "keys": ["h:02d36418f92177d9"], "on": true }, "expect": { "ok": {} } },
         {
           "request": { "op": "facets", "facets": ["creator"] },

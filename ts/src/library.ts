@@ -41,7 +41,7 @@ export interface LibraryRow extends CatalogRow {
   junk: boolean;
 }
 
-export type LibraryFacet = 'kind' | 'synth' | 'category' | 'pack' | 'creator';
+export type LibraryFacet = 'kind' | 'synth' | 'category' | 'categoryNative' | 'pack' | 'creator';
 export interface Count { value: string; count: number }
 export interface TagCount { source: string; key: string; value: string; count: number }
 

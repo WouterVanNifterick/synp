@@ -46,7 +46,7 @@ struct ParsedText {
 ParsedText parseText(const std::string& text);
 
 // Creator counts each creator of an item, a line of items.creators each (spec/library.md, section 7).
-enum class Facet { Kind, Synth, Category, Pack, Creator };
+enum class Facet { Kind, Synth, Category, CategoryNative, Pack, Creator };
 
 // A row as a list shows it: an item, with its pack's and its file's columns (sql/catalog.sql, "rows").
 struct CatalogRow {

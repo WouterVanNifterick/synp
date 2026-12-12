@@ -209,6 +209,8 @@ itself among them, whether the query matches them or not; 1 when its content is 
   `GROUP BY` the value, most first, then by value.
   - `kind` and `synth` count their column.
   - `category` counts the first category line.
+  - `categoryNative` counts `category_native`, the synth's own category as written (an FS1R's `Gt`). Its own
+    condition is the category's, as `category`'s is, since a query's `category` matches either (3.2).
   - `pack` counts the pack's slug.
 
   NULL values are not counted.

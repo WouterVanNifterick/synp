@@ -298,7 +298,7 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 | `op` | Members | `ok` |
 | --- | --- | --- |
 | `search` | `query`, `offset`, `limit` (at most 10,000), `fold` (default true) | `total`, `rows`, `ready` |
-| `facets` | `query`, `facets` (any of `kind`, `synth`, `category`, `pack`, `creator`) | a member for each facet asked, an array of `{ value, count }` |
+| `facets` | `query`, `facets` (any of `kind`, `synth`, `category`, `categoryNative`, `pack`, `creator`) | a member for each facet asked, an array of `{ value, count }` |
 | `tags` | `query`, `limit` (default 200) | `tags`: `{ source, key, value, count }`; `markNames`: the user's names for colours (8.4) |
 | `packs` | | `packs`: `{ slug, id, source, root, title, items, writable, reason, stamp, dir }` |
 | `pack` | `pack` | `pack`: the manifest as read, its `sections` (paths, the empty ones too), its counts, `writable`, `reason`, `dir` |

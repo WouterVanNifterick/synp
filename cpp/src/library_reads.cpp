@@ -299,6 +299,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
             if (name == "kind") f = Facet::Kind;
             else if (name == "synth") f = Facet::Synth;
             else if (name == "category") f = Facet::Category;
+            else if (name == "categoryNative") f = Facet::CategoryNative;
             else if (name == "pack") f = Facet::Pack;
             else if (name == "creator") f = Facet::Creator;
             else fail("bad-request", "no facet " + name);

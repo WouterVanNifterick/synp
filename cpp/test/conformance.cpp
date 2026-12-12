@@ -441,7 +441,11 @@ Value answer(synp::Catalog& catalog, const Value& kase, std::string& why) {
     }
     if (call == "facets") {
         const std::string name = str(kase, "facet");
-        const synp::Facet facet = name == "kind" ? synp::Facet::Kind : name == "synth" ? synp::Facet::Synth : name == "category" ? synp::Facet::Category : synp::Facet::Pack;
+        const synp::Facet facet = name == "kind"             ? synp::Facet::Kind
+                                  : name == "synth"          ? synp::Facet::Synth
+                                  : name == "category"       ? synp::Facet::Category
+                                  : name == "categoryNative" ? synp::Facet::CategoryNative
+                                                             : synp::Facet::Pack;
         Value out = Value::array();
         for (auto& f : catalog.facetCounts(query, facet)) out.items.push_back(Value::array({Value::string(f.value), num(f.count)}));
         return out;
