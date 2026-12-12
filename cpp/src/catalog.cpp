@@ -153,12 +153,12 @@ void headsOf(const std::vector<Row>& items, std::vector<int>& head, std::vector<
 
 // The statements a builder runs, prepared once for every pack.
 struct Builder {
-    Statement pack, file, item, tag, words;
+    Statement pack, file, item, tag, words, grams;
     explicit Builder(sqlite3* db)
         : pack(db, catalogStatements().at("put_pack")), file(db, catalogStatements().at("put_file")),
           item(db, catalogStatements().at("put_item")), tag(db, catalogStatements().at("put_tag")),
-          words(db, catalogStatements().at("put_words")) {}
-    bool ok() const { return pack.ok() && file.ok() && item.ok() && tag.ok() && words.ok(); }
+          words(db, catalogStatements().at("put_words")), grams(db, catalogStatements().at("put_grams")) {}
+    bool ok() const { return pack.ok() && file.ok() && item.ok() && tag.ok() && words.ok() && grams.ok(); }
 };
 
 // One pack's rows at the ids from place × 2^24 (spec/catalog.md, Putting a pack in), inside the caller's transaction.
@@ -210,7 +210,7 @@ bool putRows(sqlite3* db, Builder& put, const Pack& p, int64_t place, std::strin
                 if (!put.tag.number(id).text(source.first).text(t.key).text(t.value).run()) return failed();
             }
     }
-    if (!put.words.number(first).number(first + kPackSpan).run()) return failed();
+    if (!put.words.number(first).number(first + kPackSpan).run() || !put.grams.number(first).number(first + kPackSpan).run()) return failed();
     return true;
 }
 
@@ -284,7 +284,7 @@ bool catalogRemoveRows(sqlite3* db, const std::string& slug, std::string& err) {
     const std::string place = id.text(slug).first();
     if (place.empty()) return true;
     const int64_t first = std::stoll(place) * kPackSpan, past = first + kPackSpan;
-    for (const char* name : {"remove_words", "remove_tags", "remove_links", "remove_items", "remove_files"}) {
+    for (const char* name : {"remove_words", "remove_grams", "remove_tags", "remove_links", "remove_items", "remove_files"}) {
         Statement s(db, catalogStatements().at(name));
         if (!s.ok() || !s.number(first).number(past).run()) {
             err = sqlite3_errmsg(db);

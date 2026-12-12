@@ -13,7 +13,7 @@ struct sqlite3;
 
 namespace synp {
 
-constexpr int kCatalogSchema = 4;
+constexpr int kCatalogSchema = 5;
 
 // An item as the catalog keeps it: a patch file, a bank, one patch of a bank, or an entry of a patch.
 struct CatalogItem {

@@ -1,4 +1,4 @@
-# synp catalog, schema 4
+# synp catalog, schema 5
 
 The catalog is one SQLite database, `catalog.sqlite`, of every pack's patches and entries. It is made from the packs'
 indexes ([format.md](format.md), section 7.4) and is never edited by hand or committed: delete it and it is made again
@@ -15,7 +15,7 @@ The database needs SQLite with FTS5 and the JSON functions (3.38 or later).
 
 | Table | Holds |
 | --- | --- |
-| `meta` | `schema` (`4`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
+| `meta` | `schema` (`5`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
 | `packs` | one row per pack; its manifest as read in `json` |
 | `files` | one row per file of a pack; `hash` is its SHA-256, `content` a patch's content hash (format.md, 3.5) |
 | `items` | one row per patch and per entry |
@@ -23,6 +23,7 @@ The database needs SQLite with FTS5 and the JSON functions (3.38 or later).
 | `links` | links between items |
 | `items_words` (a view) | the words a search finds an item by |
 | `items_fts` (FTS5) | the index of those words, keeping no text |
+| `items_grams` (FTS5) | the index of every three characters in a row of those words (its trigrams), keeping no text |
 
 **Ids.**
 - A pack's id is its place among the packs, from 1.
@@ -56,7 +57,7 @@ value is not a whole number from 1.
 
 ### 2.1 A new catalog
 
-Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '4')` and `('builder', <who>)`. Then put each
+Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '5')` and `('builder', <who>)`. Then put each
 pack in, in order, at places 1, 2, 3 …
 
 ### 2.2 Putting a pack in
@@ -89,7 +90,7 @@ gives:
         `content` when that is one; else NULL (section 1).
    4. `put_tag` for each of its creator tags, split as format.md section 5 splits them, with source `creator`; then
       for each of its generated tags, with source `generated`.
-   5. `put_words(first, past)`.
+   5. `put_words(first, past)` and `put_grams(first, past)`.
 
    `first` is `place × 2^24`; `past` is `(place + 1) × 2^24`.
 
@@ -99,7 +100,7 @@ If anything fails, roll back.
 
 `removePack(slug)`. If `pack_id(slug)` gives nothing, do nothing. Otherwise, in one transaction:
 
-1. `remove_words(first, past)`, **before** the rows the words come from are deleted;
+1. `remove_words(first, past)` and `remove_grams(first, past)`, **before** the rows the words come from are deleted;
 2. `remove_tags`, `remove_links`, `remove_items` and `remove_files`, each on `(first, past)`;
 3. `remove_pack(id)`.
 
@@ -153,8 +154,8 @@ All conditions must hold:
 | --- | --- |
 | **Patches only** | `entry IS NULL`, unless `entries` is set |
 | **Programs**, with `entries: "programs"` | the item is a patch, or its patch has no entry with a `part`. A patch whose entries have parts is one sound: none of its entries is a row, neither the voices of its parts nor what else it holds with them (an FS1R performance's sequence). A bank's entries have none, and stay rows of their own |
-| **Words**, patches only | the item's id is among `words_matching` for all the words at once, each quoted and searched as a prefix: `"brass"* "warm"*`, a `"` inside a word doubled |
-| **Words**, with `entries` (`true` or `"programs"`) | for each word alone, the item or its parent is among `words_matching` for that word. So `rom1a brass` gives the brass voices of the bank ROM1A |
+| **Words**, patches only | for each word, the item's id is among the ids that word gives (below) |
+| **Words**, with `entries` (`true` or `"programs"`) | for each word, the item or its parent is among the ids that word gives. So `rom1a brass` gives the brass voices of the bank ROM1A |
 | **Kind, synth** | each kind from the text and the query's `kind` equals `items.kind`; likewise for synth |
 | **Category** | for each category, `category_native` equals it (case ignored), or one of the item's category lines does (case ignored) |
 | **Pack** | for each pack, the item is in the pack of that slug |
@@ -162,6 +163,18 @@ All conditions must hold:
 | **Creator** | for each creator, it is a part of the item's creators text (case ignored) |
 | **Tag** | for each tag, the item has a tag of that key with that value (value case ignored), of the source asked for, or of any source |
 | **Keys** | the item's id is among the ids of the keys (3.5) |
+
+**The ids a word gives.** A word is a part of the item's words wherever it stands, or the start of one of them when
+it is short:
+
+- **Three characters or more** (code points, as the word is after lower-casing): `grams_matching` for the word quoted,
+  `"gui"`. So `gui` finds PickGuitar and Guiro, and `itar` finds 12stGuitar. A word of three characters or more is
+  never searched as the start of a word alone.
+- **One or two characters**: `words_matching` for the word quoted and searched as a prefix, `"ep"*`, as a word's start.
+  So `ep` finds EP Soft and not Deep.
+
+A `"` inside a word is doubled; the text's rules (3.1) leave none in one. Both indexes fold case and drop diacritics
+(`unicode61` with `remove_diacritics 2`, `trigram` with `remove_diacritics 1`), so `cafe` finds Café.
 
 **Case ignored** is SQLite's: `lower()` and `COLLATE NOCASE`, which fold A to Z and nothing else. So `Émile` does not
 match `émile`, in either implementation.

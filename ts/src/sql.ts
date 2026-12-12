@@ -15,7 +15,9 @@ export type CatalogStatement =
   | 'put_item'
   | 'put_tag'
   | 'put_words'
+  | 'put_grams'
   | 'remove_words'
+  | 'remove_grams'
   | 'remove_tags'
   | 'remove_links'
   | 'remove_items'
@@ -26,6 +28,7 @@ export type CatalogStatement =
   | 'list_packs'
   | 'rows'
   | 'words_matching'
+  | 'grams_matching'
   | 'sounds_with_parts';
 
 const MARKER = /^-- name: ([a-z_][a-z0-9_]*)\s*$/;

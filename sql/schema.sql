@@ -46,3 +46,7 @@ CREATE VIEW items_words AS
   FROM items i JOIN packs p ON p.id = i.pack JOIN files f ON f.id = i.file;
 CREATE VIRTUAL TABLE items_fts USING fts5 (
   words, content = '', detail = none, columnsize = 0, tokenize = 'unicode61 remove_diacritics 2');
+-- The same words by their trigrams, for a search word inside a word (spec/catalog.md, 3.2): detail = full, so that a
+-- word is matched as its trigrams in a row, not as each of them anywhere.
+CREATE VIRTUAL TABLE items_grams USING fts5 (
+  words, content = '', detail = full, columnsize = 0, tokenize = 'trigram remove_diacritics 1');

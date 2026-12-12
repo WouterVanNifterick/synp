@@ -220,11 +220,19 @@ struct Where {
     }
 };
 
-// A word as FTS5 takes it, searched as the start of a word: quoted, its quotes doubled.
+// A word of three characters or more (code points) is searched anywhere in the item's words, by the trigrams index; a
+// shorter one as the start of a word (spec/catalog.md, 3.2).
+bool inner(const std::string& word) {
+    size_t n = 0;
+    for (char c : word) n += ((unsigned char)c & 0xC0) != 0x80;
+    return n >= 3;
+}
+
+// A word as FTS5 takes it: quoted, its quotes doubled, and a short one searched as the start of a word.
 std::string ftsWord(const std::string& word) {
     std::string out = "\"";
     for (char c : word) out += c == '"' ? std::string("\"\"") : std::string(1, c);
-    return out + "\"*";
+    return out + (inner(word) ? "\"" : "\"*");
 }
 
 std::vector<std::string> linesOf(const std::string& value) {
@@ -419,8 +427,8 @@ Where whereOf(Catalog& catalog, const CatalogQuery& query, const Facet* without)
         w.clauses.push_back(std::move(clause));
         w.params.insert(w.params.end(), values.begin(), values.end());
     };
-    const auto set = [&](const std::string& name, const std::string& value) {
-        w.sets.push_back(name + " AS MATERIALIZED (" + statement("words_matching") + ")");
+    const auto set = [&](const std::string& name, const std::string& value, bool grams) {
+        w.sets.push_back(name + " AS MATERIALIZED (" + statement(grams ? "grams_matching" : "words_matching") + ")");
         w.setParams.push_back(value);
     };
     const auto skip = [&](Facet f) { return without && *without == f; };
@@ -429,15 +437,25 @@ Where whereOf(Catalog& catalog, const CatalogQuery& query, const Facet* without)
     // A bank's programs are rows; a sound's parts are not, nor what else its patch holds with them (its sequence).
     else if (query.programs) w.clauses.push_back("(i.entry IS NULL OR i.parent NOT IN (" + statement("sounds_with_parts") + "))");
     if (!parsed.words.empty() && !query.entries) {
-        std::string all;
-        for (size_t k = 0; k < parsed.words.size(); ++k) all += (k ? " " : "") + ftsWord(parsed.words[k]);
-        set("matched", all);
-        add("i.id IN matched", {});
+        // The short words at once, as starts of words, and the others at once, anywhere: every word must match.
+        std::string shortWords, longWords;
+        for (const std::string& word : parsed.words) {
+            std::string& to = inner(word) ? longWords : shortWords;
+            to += (to.empty() ? "" : " ") + ftsWord(word);
+        }
+        if (!shortWords.empty()) {
+            set("matched", shortWords, false);
+            add("i.id IN matched", {});
+        }
+        if (!longWords.empty()) {
+            set("inside", longWords, true);
+            add("i.id IN inside", {});
+        }
     } else {
         // An entry has its own name's words and its patch's: each word in either.
         for (size_t k = 0; k < parsed.words.size(); ++k) {
             const std::string name = "word" + std::to_string(k);
-            set(name, ftsWord(parsed.words[k]));
+            set(name, ftsWord(parsed.words[k]), inner(parsed.words[k]));
             add("(i.id IN " + name + " OR i.parent IN " + name + ")", {});
         }
     }

@@ -38,10 +38,18 @@ INSERT INTO tags (item, source, key, value) VALUES (?, ?, ?, ?);
 -- first id of the pack, first id past it
 INSERT INTO items_fts (rowid, words) SELECT id, words FROM items_words WHERE id >= ? AND id < ?;
 
+-- name: put_grams
+-- first id of the pack, first id past it
+INSERT INTO items_grams (rowid, words) SELECT id, words FROM items_words WHERE id >= ? AND id < ?;
+
 -- name: remove_words
 -- first id of the pack, first id past it. Runs before the rows the words come from are deleted: items_fts keeps no
 -- text, so a row goes with the words items_words gives for it.
 INSERT INTO items_fts (items_fts, rowid, words) SELECT 'delete', id, words FROM items_words WHERE id >= ? AND id < ?;
+
+-- name: remove_grams
+-- first id of the pack, first id past it. Runs before the rows the words come from are deleted, as remove_words does.
+INSERT INTO items_grams (items_grams, rowid, words) SELECT 'delete', id, words FROM items_words WHERE id >= ? AND id < ?;
 
 -- name: remove_tags
 -- first id, first id past
@@ -88,6 +96,11 @@ SELECT i.id, i.key, i.entry, f.section, i.name, i.kind, i.synth, i.category, i.c
 -- name: words_matching
 -- fragment: the ids of the items whose words match an FTS5 query, the query its one parameter
 SELECT rowid AS id FROM items_fts WHERE items_fts MATCH ?
+
+-- name: grams_matching
+-- fragment: the ids of the items whose words hold each quoted word of an FTS5 query somewhere, the query its one
+-- parameter (spec/catalog.md, 3.2)
+SELECT rowid AS id FROM items_grams WHERE items_grams MATCH ?
 
 -- name: sounds_with_parts
 -- fragment: the ids of the patches that hold an entry with a part, each one sound whose entries are not programs of

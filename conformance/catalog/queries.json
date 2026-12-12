@@ -465,6 +465,253 @@
       }
     },
     {
+      "name": "inside-a-word",
+      "call": "search",
+      "query": {
+        "text": "oove"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
+            1
+          ],
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "inside-a-word-with-a-space-after",
+      "call": "search",
+      "query": {
+        "text": "rgan"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "short-word-starts-a-word",
+      "call": "search",
+      "query": {
+        "text": "ov"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 0,
+        "rows": []
+      }
+    },
+    {
+      "name": "short-word-at-a-start",
+      "call": "search",
+      "query": {
+        "text": "ho"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
+            1
+          ],
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "inside-and-short",
+      "call": "search",
+      "query": {
+        "text": "oove ho"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
+            1
+          ],
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "inside-and-short-entries",
+      "call": "search",
+      "query": {
+        "text": "oove sa",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331650,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "inside-two-words",
+      "call": "search",
+      "query": {
+        "text": "tab oove"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "inside-diacritics",
+      "call": "search",
+      "query": {
+        "text": "afe"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "inside-entry-word",
+      "call": "search",
+      "query": {
+        "text": "rass",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 5,
+        "rows": [
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            67108865,
+            "dx7:Other/OTHER.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108867,
+            "dx7:Other/OTHER.syx#2",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "inside-entry-and-its-patch",
+      "call": "search",
+      "query": {
+        "text": "om1a rings",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ]
+        ]
+      }
+    },
+    {
       "name": "entry-word",
       "call": "search",
       "query": {

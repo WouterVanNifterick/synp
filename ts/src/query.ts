@@ -42,8 +42,13 @@ interface Where {
   params: SqlValue[];
 }
 
-/** A word as FTS5 takes it, searched as the start of a word: quoted, its quotes doubled. */
-const ftsWord = (word: string): string => `"${word.replace(/"/g, '""')}"*`;
+/**
+ * A word as FTS5 takes it, quoted, its quotes doubled: one of three characters or more (code points) anywhere in the
+ * item's words, by the trigrams index; a shorter one as the start of a word (spec/catalog.md, 3.2).
+ */
+const inner = (word: string): boolean => [...word].length >= 3;
+const ftsWord = (word: string): string => `"${word.replace(/"/g, '""')}"${inner(word) ? '' : '*'}`;
+const matchingOf = (word: string): string => (inner(word) ? GRAMS : MATCHING);
 
 /** What the search box's text says, sorted into words and conditions. */
 export interface ParsedText {
@@ -128,6 +133,7 @@ export function idsOfKeys(sql: Sql, keys: readonly string[]): number[] {
 }
 
 const MATCHING = statement('words_matching');
+const GRAMS = statement('grams_matching');
 
 /** The patches that are one sound, whose entries are its parts and what it holds with them (catalog.sql). */
 const SOUNDS = statement('sounds_with_parts');
@@ -148,12 +154,21 @@ function whereOf(sql: Sql, query: CatalogQuery, without?: Facet): Where {
   // A bank's programs are rows; a sound's parts are not, nor what else its patch holds with them (its sequence).
   else if (query.entries === 'programs') where.clauses.push(`(i.entry IS NULL OR i.parent NOT IN (${SOUNDS}))`);
   if (parsed.words.length && !query.entries) {
-    set('matched', MATCHING, parsed.words.map(ftsWord).join(' '));
-    add('i.id IN matched');
+    // The short words at once, as starts of words, and the others at once, anywhere: every word must match.
+    const short = parsed.words.filter((word) => !inner(word));
+    const long = parsed.words.filter(inner);
+    if (short.length) {
+      set('matched', MATCHING, short.map(ftsWord).join(' '));
+      add('i.id IN matched');
+    }
+    if (long.length) {
+      set('inside', GRAMS, long.map(ftsWord).join(' '));
+      add('i.id IN inside');
+    }
   } else {
     // An entry has its own name's words and its patch's: each word in either (`rom1a brass`, the brass voices of ROM1A).
     parsed.words.forEach((word, n) => {
-      set(`word${n}`, MATCHING, ftsWord(word));
+      set(`word${n}`, matchingOf(word), ftsWord(word));
       add(`(i.id IN word${n} OR i.parent IN word${n})`);
     });
   }

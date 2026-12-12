@@ -43,7 +43,7 @@ export function removePack(sql: Sql, slug: string): void {
   sql.exec('BEGIN');
   try {
     // The words go first, while the rows that give them are there (schema.ts).
-    for (const name of ['remove_words', 'remove_tags', 'remove_links', 'remove_items', 'remove_files'] as const) {
+    for (const name of ['remove_words', 'remove_grams', 'remove_tags', 'remove_links', 'remove_items', 'remove_files'] as const) {
       const run = sql.prepare(statement(name));
       run.run([first, past]);
       run.close();
@@ -118,7 +118,8 @@ export function putPack(sql: Sql, pack: CatalogPack, place: number): void {
     const addItem = sql.prepare(statement('put_item'));
     const addTag = sql.prepare(statement('put_tag'));
     const addWords = sql.prepare(statement('put_words'));
-    statements.push(addPack, addFile, addItem, addTag, addWords);
+    const addGrams = sql.prepare(statement('put_grams'));
+    statements.push(addPack, addFile, addItem, addTag, addWords, addGrams);
 
     addPack.run([
       place,
@@ -176,6 +177,7 @@ export function putPack(sql: Sql, pack: CatalogPack, place: number): void {
       }
     });
     addWords.run([first, past]);
+    addGrams.run([first, past]);
     for (const statement of statements) statement.close();
     sql.exec('COMMIT');
   } catch (cause) {
