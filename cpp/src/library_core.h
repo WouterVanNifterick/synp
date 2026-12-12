@@ -65,6 +65,30 @@ void writeWhole(const fs::path& p, const std::vector<uint8_t>& bytes);
 void moveRetry(const fs::path& from, const fs::path& to);
 // An exploded patch's files as zip entries, by their paths under it, hidden ones passed over.
 bool folderEntries(const fs::path& dir, std::vector<zip::Entry>& out);
+// A pack file's zip: its entries under the folder the pack starts in (format.md 7.2), by their paths there.
+bool packFileEntries(const fs::path& file, std::vector<zip::Entry>& out);
+// The entries of a pack file or a .synpack being made: written as a patch's are (format.md 3.2), media stored.
+std::vector<uint8_t> packZip(std::vector<zip::Entry> entries);
+
+// The files of the pack files a write works in (spec/library.md 8.5) that are not in their work folders yet: put
+// there only when the write touches them, as a file is what costs on a disk. there(), uniqueIn and a work folder's
+// walk count them. By their absolute paths in lower case, '/' between parts.
+struct Pending {
+    struct File {
+        fs::path at;
+        std::vector<uint8_t> bytes;
+    };
+    std::map<std::string, File> files;
+    static std::string keyOf(const fs::path& p) { return lowerAscii(p.generic_u8string()); }
+    void add(const fs::path& at, std::vector<uint8_t> bytes) { files[keyOf(at)] = {at, std::move(bytes)}; }
+    bool has(const fs::path& p) const;                                   // a file, or a folder some are in
+    void materialize(const fs::path& p);                                 // those at p or under it, written
+    void names(const fs::path& dir, std::set<std::string>& out) const;   // the names in dir, in lower case
+    std::vector<File> under(const fs::path& dir) const;                  // those under dir
+    std::vector<fs::path> pathsUnder(const fs::path& dir) const;         // their paths
+    void drop(const fs::path& dir);                                      // those under dir, forgotten
+};
+extern thread_local Pending* pending;   // the write's, on the library's thread
 // What is under a path, file or folder, as one value: paths, sizes and times.
 std::string treeStamp(const fs::path& p);
 std::string sha256Hex(const std::vector<uint8_t>& bytes);
@@ -124,6 +148,9 @@ struct Op {
     int64_t size = -1;
     bool copy = false;     // history of an exploded patch: a zip of it, the folder trashed apart
     bool folder = false;   // the path is a folder (a pack, a section, an exploded patch)
+    // A write to a pack file (8.5): what it did to the patches in its work folder is answered and not journaled, and
+    // what undo turns back instead (the pack file replaced, history written) is journaled and not answered.
+    bool answerOnly = false, journalOnly = false;
     // As an answer gives it: the pack and the path in it, and where a move went.
     std::string pack, inPack, toPack, toInPack;
 };
@@ -210,6 +237,7 @@ struct Library::Core {
     Value look(bool force, const std::set<std::string>& again = {});
     void walk(std::vector<lib::PackInfo>& out, std::vector<Value>& walkProblems);
     void walkFolder(lib::PackInfo& p, const lib::fs::path& dir, const std::string& rel, int depth, std::vector<Value>& walkProblems);
+    void fileOf(lib::PackInfo& p, const std::string& path, const std::string& rel, const std::string& name);
     void stampOf(lib::PackInfo& p);
     CatalogPack rowsOf(const lib::PackInfo& p, std::map<std::string, std::string>& claimed, Value& record);
     void putUserTags();
@@ -259,7 +287,14 @@ struct Library::Core {
     std::vector<int> historyOf(int source, const std::string& uid) const;   // the versions held, in order
 
     struct Tx;
-    const lib::PackInfo& writablePack(const std::string& slug);   // not-found, read-only
+    // not-found, read-only. A pack file a write goes inside is put in its work folder first (8.5), unless inside is false.
+    const lib::PackInfo& writablePack(const std::string& slug, bool inside = true);
+    Tx* writing = nullptr;                          // the write being made
+    void rewalk(lib::PackInfo& p);                  // a folder pack's manifest, items.json, sections and files, read again
+    // A .synpack (format.md 7.2): entries put under <id>/, with an index.json of the rows of shape's files, or of
+    // indexed's rows when it is an index's pack, and pack.json from manifest (export, 8.5).
+    std::vector<uint8_t> synpackBytes(lib::PackInfo shape, const lib::PackInfo* indexed, const Value& manifest, const std::string& id,
+                                      std::vector<zip::Entry> entries);
     int sourceIndex(const std::string& id) const;
     std::string uniqueIn(int source, const std::string& folder, const std::string& name) const;
     std::vector<lib::Found> targets(const Value& r);              // keys or items, whole files

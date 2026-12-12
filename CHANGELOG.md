@@ -39,6 +39,13 @@
   FSVR's FS1R adapter gives every `.synp` its `feature:` tags, and its own analysis wins over a file's clip tags.
 - A `.synpack`'s rows take what an adapter reads in its patches' payloads the same way, the index's `generated`
   standing for each file's `meta.analysis.tags`; they had the index's alone, so FSVR's tags never reached a pack file.
+- A `.synpack` in a writable source may be written (library.md 8.5): the reason `synpack` is gone, and a pack file
+  with no `owner` is a third party's, read-only for `owner` until the user takes it over. A write does to its files
+  what it does in a folder, and then writes the pack file again whole, with a new `index.json`, the old one to the
+  trash; `undo` gives it back byte for byte. `renamePack` writes it as `<id>.synpack`, `removePack` puts it in the
+  trash, a `move` across its edge copies the patch, and `createSection` in one is refused. Only the patches a write
+  touches go on disk while it works: a save into a 129-patch, 16.7 MB pack takes about 1 s. A case's `tree` may
+  check a zip's entries (`zip`). 3 library cases more, 1 changed.
 
 ## Revision 2, 2026-12-10
 

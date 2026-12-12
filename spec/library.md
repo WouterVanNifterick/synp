@@ -125,7 +125,8 @@ In a source of layout `packs`, looked through when the library opens and at each
 - **A folder** is a pack. Its manifest is its `pack.json`, else its `collection.json`, else FSVR's `bank.json`, read as
   schema 2 (format.md, 7.1). A folder with none has a manifest made from its name: `title` its name, `id` derived from
   it (3.2).
-- **A `.synpack`**, and a `.fs1xpack` (its older name), is a pack, read-only.
+- **A `.synpack`**, and a `.fs1xpack` (its older name), is a pack: its files are its entries (format.md, 7.2), and a
+  write to it writes the whole file again (8.5).
 - **The source's loose patches**, the raw files and the `.synp` and `.fsvr` patches at its top, exploded ones among
   them, are one pack when there are any (3.2).
 - **Not listed:** names starting with `.` (so `.synp-trash/` and `.synp-history/`), and the source's `ignore`.
@@ -171,9 +172,8 @@ A pack may change when all of these hold; otherwise it is read-only, for the fir
 | Reason | Holds when |
 | --- | --- |
 | `source` | its source is `writable` |
-| `synpack` | it is a folder, not a pack file |
 | `reserved` | its folder is not one of the source's `reserved` |
-| `owner` | its manifest has no `owner`, or `own` |
+| `owner` | its manifest's `owner` is `own`, or it has none and is not a pack file: a pack file with none is a third party's, as the catalog lists it |
 | `factory` | its manifest's `flags` do not hold `factory` |
 
 A write to a read-only pack is refused with error `read-only` and that reason (6.2). Two writes are let through:
@@ -424,8 +424,8 @@ Every write takes `dryRun`. Those on one patch take `ifContent`.
 | `editPatch` | `key` or `item`, `set`, `remove` | Changes members of a patch's `meta.json` (not `format`, `version`, `uid`, `payload`); for a raw file, of its `items.json` members. A `name` or `category` goes through the adapter's `apply` (11.1) where there is one, so the payload says the same; `meta.json` takes what `apply` answers |
 | `createPack` | `source`, `id`, `manifest` | Makes a folder with a `pack.json` of schema 2: `owner` `own`, a new `uid`, the `manifest` members given. Refused with `exists` for an id taken in the source or `reserved` |
 | `editPack` | `pack`, `set`, `remove`, `cover` (`{ file, bytes }`) | Changes members of `pack.json` (written as format.md 7.1 orders them), and writes the cover. A new `id` is refused: that is `renamePack` |
-| `renamePack` | `pack`, `id`, `title` | Renames the pack's folder to `id` and gives `pack.json` that id (and the title, if given). Its slug changes, and with it every `pack:` key under it (section 4) |
-| `removePack` | `pack` | The pack's folder goes to the trash |
+| `renamePack` | `pack`, `id`, `title` | Renames the pack's folder to `id`, a pack file to `<id>.synpack`, and gives `pack.json` that id (and the title, if given). Its slug changes, and with it every `pack:` key under it (section 4) |
+| `removePack` | `pack` | The pack's folder, or its pack file, goes to the trash |
 | `copyPack` | `pack`, `source`, `id` | Copies any pack, a pack file's too, into a writable source as the user's own: `owner` `own`, a new pack `uid`; the patches keep their uids, which then name two files until the copies are given new ones (`validate` with `fix`) |
 | `createSection` | `pack`, `path` | Makes an empty folder in the pack |
 | `renameSection` | `pack`, `path`, `to` | Renames a folder of the pack; the `pack:` keys under it change |
@@ -473,6 +473,28 @@ depend on the request's `query`.
 
 These change `library-state.json` (format.md, section 8), never a pack, and are journal entries like the writes. A key
 no item has is taken as given: the state outlives packs.
+
+### 8.5 A pack file
+
+A write to a pack file (a `.synpack`, a `.fs1xpack`) is done on its files as on a folder's, and then the pack file is
+written again whole:
+
+- **Its files.** For the time of the write, the pack's entries under the folder it starts in, its `index.json` aside,
+  are the files of a folder in `<source>/.synp-work/`, which no look lists (3.1). The write does to them what it does
+  in a folder: the same paths, names, uids, history and `change.files`, each in the pack.
+- **Written again.** When the write is done, the pack file is made of those files as a writer makes one (format.md,
+  7.2): every file of them, each `.synp` exploded, under a folder named by the pack's id, with an `index.json` made as
+  `export` makes one. It keeps its name, but for `renamePack`. The work folder is then deleted.
+- **Whole or nothing.** The new pack file is written under a temporary name beside it and renamed over it (8.1), so a
+  reader never sees half of one. The pack file as it was goes to the trash, as a file a write replaces does.
+- **The journal.** The entry keeps the pack file's own operations, the old file to the trash and the new one written,
+  and the history versions the write made (8.3); `undo` turns those back, so the pack file is again byte for byte what
+  it was. `change.files` lists the operations on the patches, as for a folder.
+- **Across its edge.** A `move` into a pack file or out of one copies the patch, and the file outside it goes to the
+  trash or is written, as in a folder; a patch moved out is a zipped `.synp`.
+- **No empty folders.** A zip holds files: `createSection` in a pack file is refused with `bad-request`, and a section a
+  write leaves empty is gone when the pack file is written again. A patch saved into a section that is not there makes
+  it.
 
 ## 9. The journal
 
@@ -602,7 +624,9 @@ An app's bridge (a web view's native functions, an HTTP route) carries the same 
   - an array must have as many elements as `expect`'s, each matching the one at its place in the same way;
   - an `error`'s `message` is not compared.
 - **After a step,** `tree` names files that must be there: with `from`, `hex` or `text`, holding those bytes; with
-  `json`, JSON that matches it as an answer matches `expect`. `absent` names files that must not be there, and
+  `json`, JSON that matches it as an answer matches `expect`; with `zip`, a zip whose entries, by their names, are
+  checked in the same way, an entry given as `{ "absent": true }` being one it must not hold. `absent` names files
+  that must not be there, and
   `treeHash: "start"` asks that the sources' files, those under `.synp-trash/` aside, be byte for byte what they were
   before the first step. Folders count only through their files.
 

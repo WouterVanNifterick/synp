@@ -638,14 +638,14 @@
       ]
     },
     {
-      "name": "a pack file is read-only, and copyPack makes a copy the user's own",
+      "name": "a pack file with no owner is a third party's, read-only, and copyPack makes a copy the user's own",
       "sources": [{ "id": "user", "root": "user", "writable": true }],
       "tree": { "user/strings.synpack": { "from": "strings.synpack" } },
       "steps": [
         { "request": { "op": "refresh" }, "expect": { "ok": {} } },
         {
           "request": { "op": "packs" },
-          "expect": { "ok": { "packs": [{ "slug": "user/strings", "title": "Strings", "writable": false, "reason": "synpack" }] } }
+          "expect": { "ok": { "packs": [{ "slug": "user/strings", "title": "Strings", "writable": false, "reason": "owner" }] } }
         },
         {
           "request": { "op": "search", "query": { "pack": "user/strings" } },
@@ -660,11 +660,168 @@
           "request": { "op": "packs" },
           "expect": { "ok": { "packs": [
             { "slug": "user/my-strings", "title": "Strings", "writable": true },
-            { "slug": "user/strings", "writable": false, "reason": "synpack" }
+            { "slug": "user/strings", "writable": false, "reason": "owner" }
           ] } }
         },
         { "request": { "op": "search", "query": { "pack": "user/my-strings" } }, "expect": { "ok": { "total": 1, "rows": [{ "name": "Cello" }] } } },
         { "request": { "op": "copyPack", "pack": "user/strings", "source": "user", "id": "my-strings" }, "expect": { "error": { "code": "exists" } } }
+      ]
+    },
+    {
+      "name": "a pack file the user owns is written again whole, and undo gives back its bytes",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/strings.synpack": { "from": "strings.synpack" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "editPack", "pack": "user/strings", "set": { "owner": "own" } },
+          "expect": { "ok": { "change": { "files": [
+            { "do": "trash", "pack": "user/strings", "path": "pack.json" },
+            { "do": "write", "pack": "user/strings", "path": "pack.json" }
+          ], "packs": ["user/strings"] } } },
+          "tree": { "user/strings.synpack": { "zip": {
+            "strings/pack.json": { "json": { "schema": 2, "id": "strings", "title": "Strings", "vendor": "Example", "owner": "own" } },
+            "strings/index.json": { "json": { "format": "synpack-index", "version": 1, "pack": { "id": "strings", "owner": "own", "items": 1 } } },
+            "strings/Cello.synp/meta.json": { "json": { "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "name": "Cello" } },
+            "strings/Cello.synp/patch.syx": { "hex": "F07D0002F7" }
+          } } },
+          "absent": ["user/.synp-work"]
+        },
+        { "request": { "op": "packs" }, "expect": { "ok": { "packs": [{ "slug": "user/strings", "writable": true }] } } },
+        {
+          "request": { "op": "editPatch", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "set": { "name": "Cello 2" }, "dryRun": true },
+          "expect": { "ok": {} },
+          "tree": { "user/strings.synpack": { "zip": { "strings/Cello.synp/meta.json": { "json": { "name": "Cello" } } } } },
+          "absent": ["user/.synp-work", "user/.synp-history"]
+        },
+        {
+          "request": { "op": "editPatch", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "set": { "name": "Cello 2" } },
+          "expect": { "ok": { "change": { "files": [
+            { "do": "history", "pack": "user/strings", "path": "Cello.synp", "to": ".synp-history/01JF6Y8Q4ZKQ7M0F3V9X2B5C1F/1.synp" },
+            { "do": "write", "pack": "user/strings", "path": "Cello.synp" }
+          ], "packs": ["user/strings"] } } },
+          "tree": {
+            "user/strings.synpack": { "zip": {
+              "strings/Cello.synp/meta.json": { "json": { "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "name": "Cello 2" } },
+              "strings/Cello.synp": { "absent": true }
+            } },
+            "user/.synp-history/01JF6Y8Q4ZKQ7M0F3V9X2B5C1F/1.synp": { "zip": { "meta.json": { "json": { "name": "Cello" } } } }
+          },
+          "absent": ["user/.synp-work"]
+        },
+        { "request": { "op": "search", "query": { "pack": "user/strings" } }, "expect": { "ok": { "total": 1, "rows": [{ "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "name": "Cello 2" }] } } },
+        { "request": { "op": "history", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F" }, "expect": { "ok": { "versions": [{ "n": 1 }] } } },
+        {
+          "request": { "op": "save", "pack": "user/strings", "section": "bowed", "meta": { "name": "Viola", "kind": "voice", "synth": "dx7" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+          "expect": { "ok": { "key": "u:01KC50MDG004HMASW9NF6YY093", "pack": "user/strings", "path": "bowed/Viola.synp", "written": true } },
+          "tree": { "user/strings.synpack": { "zip": {
+            "strings/bowed/Viola.synp/meta.json": { "json": { "uid": "01KC50MDG004HMASW9NF6YY093", "name": "Viola" } },
+            "strings/bowed/Viola.synp/patch.syx": { "hex": "F07D00F7" },
+            "strings/index.json": { "json": { "pack": { "items": 2 } } }
+          } } }
+        },
+        { "request": { "op": "search", "query": { "pack": "user/strings" } }, "expect": { "ok": { "total": 2 } } },
+        { "request": { "op": "createSection", "pack": "user/strings", "path": "plucked" }, "expect": { "error": { "code": "bad-request" } } },
+        {
+          "request": { "op": "remove", "keys": ["u:01KC50MDG004HMASW9NF6YY093"] },
+          "expect": { "ok": {} },
+          "tree": { "user/strings.synpack": { "zip": { "strings/bowed/Viola.synp/meta.json": { "absent": true }, "strings/index.json": { "json": { "pack": { "items": 1 } } } } } }
+        },
+        {
+          "request": { "op": "undo" },
+          "expect": { "ok": {} },
+          "tree": { "user/strings.synpack": { "zip": { "strings/bowed/Viola.synp/meta.json": { "json": { "name": "Viola" } } } } }
+        },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "undo" },
+          "expect": { "ok": {} },
+          "tree": { "user/strings.synpack": { "zip": { "strings/Cello.synp/meta.json": { "json": { "name": "Cello" } } } } },
+          "absent": ["user/.synp-history/01JF6Y8Q4ZKQ7M0F3V9X2B5C1F/1.synp"]
+        },
+        { "request": { "op": "undo" }, "expect": { "ok": {} }, "treeHash": "start" },
+        { "request": { "op": "packs" }, "expect": { "ok": { "packs": [{ "slug": "user/strings", "writable": false, "reason": "owner" }] } } },
+        {
+          "request": { "op": "redo" },
+          "expect": { "ok": {} },
+          "tree": { "user/strings.synpack": { "zip": { "strings/pack.json": { "json": { "owner": "own" } } } } }
+        },
+        { "request": { "op": "packs" }, "expect": { "ok": { "packs": [{ "slug": "user/strings", "writable": true }] } } }
+      ]
+    },
+    {
+      "name": "a move into a pack file or out of one copies the patch, and undo puts both sides back",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/strings.synpack": { "from": "strings.synpack" }, "user/pads/Glass.synp": { "from": "../synp/voice.synp" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "editPack", "pack": "user/strings", "set": { "owner": "own" } }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "move", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D"], "to": { "pack": "user/strings", "section": "pads" } },
+          "expect": { "ok": { "items": [{ "pack": "user/strings", "path": "pads/Glass.synp" }],
+            "change": { "files": [{ "do": "move", "pack": "user/pads", "path": "Glass.synp", "toPack": "user/strings", "toPath": "pads/Glass.synp" }] } } },
+          "tree": { "user/strings.synpack": { "zip": { "strings/pads/Glass.synp/meta.json": { "json": { "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1D" } } } } },
+          "absent": ["user/pads/Glass.synp", "user/.synp-work"]
+        },
+        { "request": { "op": "search", "query": { "pack": "user/strings" } }, "expect": { "ok": { "total": 2 } } },
+        {
+          "request": { "op": "move", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F"], "to": { "pack": "user/pads" } },
+          "expect": { "ok": { "items": [{ "pack": "user/pads", "path": "Cello.synp" }],
+            "change": { "files": [{ "do": "move", "pack": "user/strings", "path": "Cello.synp", "toPack": "user/pads", "toPath": "Cello.synp" }] } } },
+          "tree": {
+            "user/pads/Cello.synp": { "zip": { "meta.json": { "json": { "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "name": "Cello" } }, "patch.syx": { "hex": "F07D0002F7" } } },
+            "user/strings.synpack": { "zip": { "strings/Cello.synp/meta.json": { "absent": true } } }
+          }
+        },
+        { "request": { "op": "search", "query": { "pack": "user/pads" } }, "expect": { "ok": { "total": 1, "rows": [{ "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F" }] } } },
+        {
+          "request": { "op": "copy", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F"], "to": { "pack": "user/strings" } },
+          "expect": { "ok": { "items": [{ "pack": "user/strings", "path": "Cello.synp" }] } },
+          "tree": { "user/strings.synpack": { "zip": {
+            "strings/Cello.synp/meta.json": { "json": { "name": "Cello", "links": [{ "rel": "derived-from", "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1F" }] } }
+          } } }
+        },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} }, "absent": ["user/pads/Cello.synp"] },
+        { "request": { "op": "undo" }, "expect": { "ok": {} }, "tree": { "user/pads/Glass.synp": { "from": "../synp/voice.synp" } } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} }, "treeHash": "start" }
+      ]
+    },
+    {
+      "name": "renamePack writes a pack file again as <id>.synpack, removePack puts it in the trash, and undo takes both back",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/strings.synpack": { "from": "strings.synpack" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "editPack", "pack": "user/strings", "set": { "owner": "own" } }, "expect": { "ok": {} } },
+        { "request": { "op": "star", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F"], "on": true }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "renamePack", "pack": "user/strings", "id": "cellos", "title": "Cellos" },
+          "expect": { "ok": { "pack": "user/cellos" } },
+          "tree": { "user/cellos.synpack": { "zip": {
+            "cellos/pack.json": { "json": { "schema": 2, "id": "cellos", "title": "Cellos", "owner": "own" } },
+            "cellos/index.json": { "json": { "pack": { "id": "cellos", "title": "Cellos", "items": 1 } } },
+            "cellos/Cello.synp/meta.json": { "json": { "name": "Cello" } },
+            "strings/pack.json": { "absent": true }
+          } } },
+          "absent": ["user/strings.synpack", "user/.synp-work"]
+        },
+        { "request": { "op": "packs" }, "expect": { "ok": { "packs": [{ "slug": "user/cellos", "title": "Cellos", "writable": true }] } } },
+        {
+          "request": { "op": "search", "query": { "pack": "user/cellos" } },
+          "expect": { "ok": { "total": 1, "rows": [{ "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "name": "Cello", "star": true }] } }
+        },
+        { "request": { "op": "removePack", "pack": "user/cellos" }, "expect": { "ok": {} }, "absent": ["user/cellos.synpack"] },
+        { "request": { "op": "search", "query": { "pack": "user/cellos" } }, "expect": { "ok": { "total": 0 } } },
+        {
+          "request": { "op": "undo" },
+          "expect": { "ok": {} },
+          "tree": { "user/cellos.synpack": { "zip": { "cellos/pack.json": { "json": { "id": "cellos" } } } } }
+        },
+        { "request": { "op": "undo" }, "expect": { "ok": {} }, "absent": ["user/cellos.synpack"] },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} }, "treeHash": "start" }
       ]
     },
     {

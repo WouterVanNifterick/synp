@@ -5,6 +5,8 @@
 #pragma once
 #include "library_core.h"
 #include <algorithm>
+#include <fstream>
+#include <map>
 
 namespace synp {
 
@@ -65,6 +67,12 @@ inline std::string contentOfBytes(const std::vector<uint8_t>& bytes) {
     return sha256Hex(bytes);
 }
 
+// A pack file is no patch: what it holds is the SHA-256 of its bytes, not a hash of each of its entries (8.5).
+inline bool packFileName(const std::string& name) {
+    const std::string e = extOf(name);
+    return e == "synpack" || e == "fs1xpack";
+}
+
 inline std::string contentAt(const fs::path& p) {
     std::error_code ec;
     if (fs::is_directory(p, ec)) {
@@ -74,12 +82,13 @@ inline std::string contentAt(const fs::path& p) {
     }
     std::vector<uint8_t> bytes;
     if (!readBytes(p, bytes)) return "";
-    return contentOfBytes(bytes);
+    return packFileName(p.filename().u8string()) ? sha256Hex(bytes) : contentOfBytes(bytes);
 }
 
+// On disk, or among a pack file's files a write has not put in its work folder yet (8.5).
 inline bool there(const fs::path& p) {
     std::error_code ec;
-    return fs::exists(fs::symlink_status(p, ec));
+    return fs::exists(fs::symlink_status(p, ec)) || (pending && pending->has(p));
 }
 
 
@@ -125,7 +134,178 @@ struct Library::Core::Tx {
     std::set<std::pair<int, std::string>> histories;   // source, uid
     bool carry = true;
 
-    Tx(Core& core, bool dryRun, int64_t journalId) : c(core), dry(dryRun), id(journalId), stateBefore(core.state) {}
+    // ---- a pack file a write goes inside (8.5): its files in a work folder while the write is made
+    struct Staged {
+        std::string slug, finalSlug;     // finalSlug: the one it has when the write is done (renamePack)
+        int source = 0;
+        std::string fileIn, newFileIn;   // the pack file's path in its source, and the one it is written at
+        std::string workIn;              // its files while the write is made
+        std::string id;                  // the folder its entries go under
+        PackInfo was;                    // as the look found it
+        bool open = true, changed = false;
+    };
+    std::vector<Staged> staged;
+    Pending pend;                        // their files not in the work folders yet
+    bool hidden = false;                 // the ops recorded now are the journal's, not the answer's
+
+    Tx(Core& core, bool dryRun, int64_t journalId) : c(core), dry(dryRun), id(journalId), stateBefore(core.state) {
+        c.writing = this;
+        pending = &pend;
+    }
+    ~Tx() {
+        closeStaged();
+        c.writing = nullptr;
+        pending = nullptr;
+    }
+    // A pack file's files at a path or under it, put in its work folder before a write touches them.
+    void materialize(int src, const std::string& in) {
+        if (!pend.files.empty()) pend.materialize(abs(src, in));
+    }
+    Tx(const Tx&) = delete;
+    Tx& operator=(const Tx&) = delete;
+
+    static bool under(const std::string& path, const std::string& dir) { return path == dir || path.rfind(dir + "/", 0) == 0; }
+    Staged* stagedAt(int src, const std::string& in) {
+        for (auto& s : staged)
+            if (s.source == src && under(in, s.workIn)) return &s;
+        return nullptr;
+    }
+
+    // The pack taken as a folder, its work folder, until the write is done: the pack's own files beside its patches on
+    // disk, the rest in pend until a write touches them.
+    const PackInfo& stage(const std::string& slug) {
+        PackInfo& p = c.packs[c.bySlug.at(slug)];
+        for (auto& s : staged)
+            if (s.open && s.slug == slug) return p;
+        Staged s;
+        s.slug = s.finalSlug = slug;
+        s.source = p.source;
+        s.fileIn = s.newFileIn = p.inSource;
+        s.id = p.id;
+        s.was = p;
+        s.workIn = ".synp-work/" + std::to_string(id) + "/" + std::to_string(staged.size());
+        std::error_code ec;
+        if (std::none_of(staged.begin(), staged.end(), [&](const Staged& o) { return o.source == s.source; }))
+            fs::remove_all(abs(s.source, ".synp-work"), ec);   // what a write that did not end left there
+        std::vector<zip::Entry> entries;
+        if (!packFileEntries(abs(s.source, s.fileIn), entries)) fail("io", "cannot read " + s.fileIn);
+        staged.push_back(s);
+        // Each exploded patch is put as one .synp, zipped, which the pack file is made of again exploded: a file is
+        // what costs on a disk, and a patch is what a write changes.
+        std::map<std::string, std::vector<zip::Entry>> files;   // by path: one entry, or an exploded patch's
+        std::set<std::string> folders;
+        for (auto& e : entries) {
+            if (e.name == "index.json") continue;   // made again when the write is done
+            if (e.name.find(':') != std::string::npos) fail("io", s.fileIn + " holds an entry no folder can: " + e.name);
+            size_t cut = std::string::npos;
+            for (size_t a = 0; a < e.name.size();) {
+                const size_t slash = e.name.find('/', a);
+                if (slash == std::string::npos) break;
+                if (extOf(e.name.substr(a, slash - a)) == "synp") {
+                    cut = slash;
+                    break;
+                }
+                a = slash + 1;
+            }
+            if (cut == std::string::npos) files[e.name].push_back(std::move(e));
+            else {
+                folders.insert(e.name.substr(0, cut));
+                files[e.name.substr(0, cut)].push_back({e.name.substr(cut + 1), std::move(e.data)});
+            }
+        }
+        std::set<std::string> names;
+        for (auto& [path, list] : files) {
+            if (!names.insert(lowerAscii(path)).second || (!folders.count(path) && list.size() > 1))
+                fail("io", s.fileIn + " holds two entries of one name: " + path);
+            std::vector<uint8_t> bytes = folders.count(path) ? packZip(std::move(list)) : std::move(list[0].data);
+            const fs::path to = abs(s.source, joinPath(s.workIn, path));
+            if (path.find('/') != std::string::npos || folders.count(path) || extOf(path) == "synp" || extOf(path) == "fsvr") {
+                pend.add(to, std::move(bytes));   // on disk when a write touches it
+                continue;
+            }
+            // The pack's own files beside its patches (its manifest, items.json, cover): on disk, as the walk reads them.
+            fs::create_directories(to.parent_path(), ec);
+            std::ofstream f(to, std::ios::binary | std::ios::trunc);
+            if (!f || (!bytes.empty() && !f.write((const char*)bytes.data(), (std::streamsize)bytes.size())) || !f.flush())
+                fail("io", "cannot write " + u8s(to));
+        }
+        if (!fs::is_directory(abs(s.source, s.workIn), ec)) fs::create_directories(abs(s.source, s.workIn), ec);
+        p.kind = PackInfo::Folder;
+        p.inSource = s.workIn;
+        c.rewalk(p);
+        return p;
+    }
+
+    // A work folder's files as a pack file's entries under <id>/: each .synp exploded (format.md 7.2); the pack's
+    // index.json and manifest are synpackBytes's.
+    void workEntries(const fs::path& dir, const std::string& id, std::vector<zip::Entry>& out) {
+        auto put = [&](const std::string& rel, std::vector<uint8_t> bytes) {
+            if (rel == "index.json" || rel == kPackManifest || rel == "collection.json" || rel == "bank.json") return;
+            std::vector<zip::Entry> inner;
+            if (extOf(rel) == "synp" && zip::is(bytes) && zip::read(bytes, inner)) {
+                for (auto& e : inner) out.push_back({id + "/" + rel + "/" + e.name, std::move(e.data)});
+                return;
+            }
+            out.push_back({id + "/" + rel, std::move(bytes)});
+        };
+        for (auto& f : pend.under(dir)) put(f.at.lexically_relative(dir).generic_u8string(), std::move(f.bytes));
+        std::error_code ec;
+        std::vector<fs::path> files;
+        for (fs::recursive_directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+            const std::string name = it->path().filename().u8string();
+            if (name.empty() || name[0] == '.' || isLink(*it)) {
+                if (it->is_directory(ec)) it.disable_recursion_pending();
+                continue;
+            }
+            if (it->is_regular_file(ec)) files.push_back(it->path());
+        }
+        if (ec) fail("io", "cannot read " + u8s(dir) + ": " + ec.message());
+        for (auto& f : files) {
+            const std::string rel = f.lexically_relative(dir).generic_u8string();
+            std::vector<uint8_t> bytes;
+            if (!readBytes(f, bytes)) fail("io", "cannot read " + rel);
+            put(rel, std::move(bytes));
+        }
+    }
+
+    // Each pack file the write changed, made again whole of its work folder (8.5): the old one to the trash.
+    void writePackFiles() {
+        for (size_t k = 0; k < staged.size(); ++k) {
+            if (!staged[k].open || !staged[k].changed) continue;
+            const Staged s = staged[k];
+            PackInfo& p = c.packs[c.bySlug.at(s.slug)];
+            c.rewalk(p);
+            std::vector<zip::Entry> entries;
+            workEntries(abs(s.source, s.workIn), s.id, entries);
+            Value manifest = p.hasManifest ? p.manifest : Value::object();
+            const std::vector<uint8_t> bytes = c.synpackBytes(p, nullptr, manifest, s.id, std::move(entries));
+            hidden = true;
+            trash(s.source, s.fileIn, s.slug, "");   // a pack file a write changed is never the same bytes
+            write(s.source, s.newFileIn, bytes, s.finalSlug, "");
+            hidden = false;
+        }
+    }
+
+    // Each pack file as the look found it again, and the work folders gone, with what the trash took from them.
+    void closeStaged() {
+        std::set<int> sources;
+        for (auto& s : staged) {
+            sources.insert(s.source);
+            if (!s.open) continue;
+            s.open = false;
+            if (auto it = c.bySlug.find(s.slug); it != c.bySlug.end() && c.packs[it->second].inSource == s.workIn) c.packs[it->second] = s.was;
+            pend.drop(abs(s.source, s.workIn));
+            std::error_code ec;
+            fs::remove_all(abs(s.source, s.workIn), ec);
+        }
+        for (int src : sources) {
+            std::error_code ec;
+            fs::remove(abs(src, ".synp-work/" + std::to_string(id)), ec);
+            fs::remove(abs(src, ".synp-work"), ec);
+            fs::remove_all(abs(src, ".synp-trash/" + std::to_string(id) + "/.synp-work"), ec);
+            fs::remove(abs(src, ".synp-trash/" + std::to_string(id)), ec);
+        }
+    }
 
     // The items.json of each pack this write changes, as it will be written when the write settles.
     std::map<std::string, Value> items;
@@ -144,27 +324,38 @@ struct Library::Core::Tx {
 
     fs::path abs(int src, const std::string& in) const { return c.absolute(src, in); }
 
+    // The pack a path is in, and its path there: a pack file's own path is that pack's.
+    void resolve(int src, const std::string& path, std::string& pack, std::string& inPack) const {
+        for (auto& p : c.packs)
+            if (p.source == src && p.kind == PackInfo::PackFile && p.inSource == path) {
+                pack = p.slug;
+                inPack.clear();
+                return;
+            }
+        try {
+            pack = c.packAt({src, path}, inPack).slug;
+        } catch (Failure&) {
+            inPack = path;
+        }
+    }
     void place(Op& o) {
-        if (o.pack.empty()) {
-            try {
-                std::string in;
-                o.pack = c.packAt({o.source, o.path}, in).slug;
-                o.inPack = in;
-            } catch (Failure&) {
-                o.inPack = o.path;
-            }
-        }
-        if (o.op == "move" && o.toPack.empty()) {
-            try {
-                std::string in;
-                o.toPack = c.packAt({o.toSource, o.to}, in).slug;
-                o.toInPack = in;
-            } catch (Failure&) {
-                o.toInPack = o.to;
-            }
-        }
+        if (o.pack.empty()) resolve(o.source, o.path, o.pack, o.inPack);
+        if (o.op == "move" && o.toPack.empty()) resolve(o.toSource, o.to, o.toPack, o.toInPack);
         if (!o.pack.empty()) slugs.insert(o.pack);
         if (!o.toPack.empty()) slugs.insert(o.toPack);
+    }
+
+    // An op in a work folder is the answer's; the journal keeps the pack file's own ops instead (8.5).
+    void mark(Op& o) {
+        o.journalOnly = hidden;
+        if (hidden) return;
+        Staged* s = stagedAt(o.source, o.path);
+        Staged* t = o.op == "move" ? stagedAt(o.toSource, o.to) : nullptr;
+        if (!s && !t) return;
+        o.answerOnly = true;
+        if (o.op == "same") return;
+        if (s) s->changed = true;
+        if (t) t->changed = true;
     }
 
     Op& record(Op o, const std::string& pack = "", const std::string& inPack = "") {
@@ -173,6 +364,7 @@ struct Library::Core::Tx {
             o.inPack = inPack;
         }
         place(o);
+        mark(o);
         if (!dry) done.push_back(o);
         ops.push_back(std::move(o));
         return ops.back();
@@ -200,8 +392,9 @@ struct Library::Core::Tx {
         o.op = "write";
         o.source = src;
         o.path = in;
-        o.content = contentOfBytes(bytes);
+        o.content = packFileName(in) ? sha256Hex(bytes) : contentOfBytes(bytes);
         o.size = (int64_t)bytes.size();
+        materialize(src, in);
         if (!dry) writeWhole(abs(src, in), bytes);
         record(o, pack, inPack);
     }
@@ -211,6 +404,7 @@ struct Library::Core::Tx {
         o.source = src;
         o.path = in;
         place(o);
+        mark(o);
         ops.push_back(o);
     }
     std::string trashPath(int src, const std::string& in) const {
@@ -221,6 +415,7 @@ struct Library::Core::Tx {
         return to;
     }
     std::string trash(int src, const std::string& in, const std::string& pack = "", const std::string& inPack = "") {
+        materialize(src, in);
         if (!there(abs(src, in))) fail("not-found", "nothing at " + in);
         Op o;
         o.op = "trash";
@@ -235,6 +430,7 @@ struct Library::Core::Tx {
         return o.to;
     }
     std::string history(int src, const std::string& in, const std::string& uid) {
+        materialize(src, in);
         std::vector<int> ns = c.historyOf(src, uid);
         int n = ns.empty() ? 1 : ns.back() + 1;
         for (auto& o : ops)   // versions this write already put there, when a dry run did not
@@ -263,9 +459,20 @@ struct Library::Core::Tx {
             if (!dry) moveRetry(abs(src, in), abs(src, o.to));
             record(o);
         }
+        if (const Staged* s = stagedAt(src, in); s && !hidden) {
+            // In a pack file: the journal's undo takes the version out of the history again, as for an exploded patch.
+            Op h = o;
+            h.copy = true;
+            h.path = s->fileIn;
+            h.pack = s->slug;
+            h.inPack = in.substr(s->workIn.size() + 1);
+            h.journalOnly = true;
+            ops.push_back(h);
+        }
         return o.to;
     }
     void move(int src, const std::string& in, int toSrc, const std::string& to) {
+        materialize(src, in);
         // A taken path refuses the move, but for the file's own name in another case.
         if (!(src == toSrc && lowerAscii(in) == lowerAscii(to)) && there(abs(toSrc, to))) {
             std::string inPack;
@@ -274,6 +481,12 @@ struct Library::Core::Tx {
             extra.set("pack", Value::string(p.slug));
             extra.set("path", Value::string(inPack));
             fail("exists", inPack + " is taken", extra);
+        }
+        const Staged* s = stagedAt(src, in);
+        const Staged* t = stagedAt(toSrc, to);
+        if (!s != !t) {
+            moveAcross(src, in, toSrc, to, s != nullptr);
+            return;
         }
         Op o;
         o.op = "move";
@@ -285,6 +498,45 @@ struct Library::Core::Tx {
         if (!dry) moveRetry(abs(src, in), abs(toSrc, to));
         record(o);
     }
+    // A move across a pack file's edge (8.5): the file is copied, and its side out of the pack file is journaled as a
+    // folder's trash or write is. The answer lists the move.
+    void moveAcross(int src, const std::string& in, int toSrc, const std::string& to, bool outOf) {
+        Op o;
+        o.op = "move";
+        o.source = src;
+        o.path = in;
+        o.toSource = toSrc;
+        o.to = to;
+        o.content = contentAt(abs(src, in));
+        place(o);
+        mark(o);
+        ops.push_back(o);
+        std::error_code ec;
+        if (outOf) {
+            std::vector<uint8_t> bytes;
+            if (fs::is_directory(abs(src, in), ec)) {   // an exploded patch, zipped as a .synp is
+                std::vector<zip::Entry> entries;
+                if (!folderEntries(abs(src, in), entries)) fail("io", "cannot read " + in);
+                bytes = packZip(std::move(entries));
+            } else if (!readBytes(abs(src, in), bytes)) {
+                fail("io", "cannot read " + in);
+            }
+            hidden = true;
+            write(toSrc, to, bytes);
+            hidden = false;
+            if (!dry) fs::remove_all(abs(src, in), ec);
+        } else {
+            if (!dry) {
+                fs::create_directories(abs(toSrc, to).parent_path(), ec);
+                fs::copy(abs(src, in), abs(toSrc, to), fs::copy_options::recursive, ec);
+                if (ec) fail("io", "cannot copy " + in + ": " + ec.message());
+            }
+            hidden = true;
+            trash(src, in);
+            hidden = false;
+        }
+    }
+
     // A file put back from the trash or the history.
     void restore(int src, const std::string& in, const std::string& from) {
         if (!there(abs(src, from))) {
@@ -339,7 +591,7 @@ struct Library::Core::Tx {
     }
     void rmdir(int src, const std::string& in) {
         std::error_code ec;
-        if (!fs::is_directory(abs(src, in), ec) || !fs::is_empty(abs(src, in), ec)) return;
+        if (!fs::is_directory(abs(src, in), ec) || !fs::is_empty(abs(src, in), ec) || pend.has(abs(src, in))) return;
         Op o;
         o.op = "rmdir";
         o.source = src;
@@ -350,6 +602,7 @@ struct Library::Core::Tx {
     }
     // A file replaced as a write replaces it: the same bytes are not written; others go to the trash first.
     bool replace(int src, const std::string& in, const std::vector<uint8_t>& bytes, const std::string& pack = "", const std::string& inPack = "") {
+        materialize(src, in);
         if (there(abs(src, in))) {
             std::vector<uint8_t> now;
             if (readBytes(abs(src, in), now) && now == bytes) {
@@ -394,9 +647,14 @@ struct Library::Core::Tx {
         for (auto& [from, to] : carried) {
             std::vector<std::pair<int, std::string>> after;
             try {
-                std::string inPack;
-                const PackInfo& p = c.packAt(to, inPack);
-                after = c.keysAt(p.slug, inPack);
+                std::string inPack, slug;
+                if (const Staged* s = stagedAt(to.source, to.path)) {   // in a pack file, written again
+                    slug = s->finalSlug;
+                    inPack = to.path == s->workIn ? std::string() : to.path.substr(s->workIn.size() + 1);
+                } else {
+                    slug = c.packAt(to, inPack).slug;
+                }
+                after = c.keysAt(slug, inPack);
             } catch (Failure&) {
                 continue;
             }
@@ -424,14 +682,18 @@ struct Library::Core::Tx {
     void settle() {
         flushItems();
         if (dry) return;
+        writePackFiles();
+        closeStaged();
         c.look(false, slugs);
         if (carry) carryKeys();
     }
 
     void rollback() {
+        hidden = false;
         for (auto it = done.rbegin(); it != done.rend(); ++it) {
             const Op& o = *it;
             std::error_code ec;
+            if (o.answerOnly && o.op != "history") continue;   // in a work folder, which goes
             try {
                 if (o.op == "write") fs::remove_all(abs(o.source, o.path), ec);
                 else if (o.op == "history" && o.copy) fs::remove(abs(o.source, o.to), ec);
@@ -444,6 +706,7 @@ struct Library::Core::Tx {
             }
         }
         done.clear();
+        closeStaged();
         c.state = stateBefore;
         try {
             c.look(false, slugs);
@@ -461,7 +724,7 @@ struct Library::Core::Tx {
             v.set("toPath", Value::string(o.toInPack));
         } else if (o.op == "restore") {
             v.set("from", Value::string(o.to));
-        } else if (!o.to.empty() && !(dry && o.op == "trash")) {
+        } else if (!o.to.empty() && !((dry || o.answerOnly) && o.op == "trash")) {
             v.set("to", Value::string(o.to));
         }
         if (o.op == "write") {
@@ -484,7 +747,8 @@ struct Library::Core::Tx {
     Value changeValue(bool internal, bool entry) const {
         Value ch = Value::object();
         Value files = Value::array();
-        for (auto& o : ops) files.items.push_back(opValue(o, internal));
+        for (auto& o : ops)
+            if (internal ? !o.answerOnly : !o.journalOnly) files.items.push_back(opValue(o, internal));
         ch.set("files", files);
         ch.set("meta", meta);
         ch.set("state", state);

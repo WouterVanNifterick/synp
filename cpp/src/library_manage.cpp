@@ -35,17 +35,6 @@ std::string replaceAll(std::string s, const std::string& find, const std::string
     return s;
 }
 
-// The entries of a pack file or a .synpack being made: written as a patch's are (format.md 3.2), media stored.
-std::vector<uint8_t> packZip(std::vector<zip::Entry> entries) {
-    std::sort(entries.begin(), entries.end(), [](const zip::Entry& a, const zip::Entry& b) { return json::compareUtf16(a.name, b.name) < 0; });
-    std::vector<bool> deflate;
-    for (auto& e : entries) {
-        const std::string ext = extOf(e.name);
-        deflate.push_back(!(ext == "ogg" || ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "webp"));
-    }
-    return zip::write(entries, deflate);
-}
-
 Value rowJson(const CatalogItem& r) {
     auto textOrNull = [](const std::string& s) { return s.empty() ? Value() : Value::string(s); };
     Value row = Value::array();
@@ -74,6 +63,17 @@ Value rowJson(const CatalogItem& r) {
 }
 
 } // namespace
+
+// The entries of a pack file or a .synpack being made: written as a patch's are (format.md 3.2), media stored.
+std::vector<uint8_t> lib::packZip(std::vector<zip::Entry> entries) {
+    std::sort(entries.begin(), entries.end(), [](const zip::Entry& a, const zip::Entry& b) { return json::compareUtf16(a.name, b.name) < 0; });
+    std::vector<bool> deflate;
+    for (auto& e : entries) {
+        const std::string ext = extOf(e.name);
+        deflate.push_back(!(ext == "ogg" || ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "webp"));
+    }
+    return zip::write(entries, deflate);
+}
 
 Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
     Value ok = Value::object();
@@ -173,8 +173,9 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
             }
             std::string path = f.path;
             if (!paths.empty() && !paths[k].empty() && paths[k] != f.path) {
-                const int src = p->source;
-                const std::string from = inSource(*p, f.path), to = inSource(*p, paths[k]);
+                const PackInfo& w = writablePack(f.slug);   // a pack file's files in its work folder (8.5)
+                const int src = w.source;
+                const std::string from = inSource(w, f.path), to = inSource(w, paths[k]);
                 if (there(absolute(src, to)) && lowerAscii(to) != lowerAscii(from)) taken(paths[k]);
                 tx.carryFrom(src, from, src, to);
                 tx.move(src, from, src, to);
@@ -518,10 +519,9 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
         if (!manifest.get("title")) manifest.set("title", Value::string(whole ? whole->title : "Export"));
         if (whole && whole->kind == PackInfo::Index) manifest.erase("items");   // the index's count, not pack.json's (format.md 7.1, 7.4)
         std::vector<zip::Entry> entries;
-        CatalogPack rows;
+        // The rows of the patches as they go in: a pack of their own, read as a look reads one.
+        PackInfo shape = whole ? *whole : PackInfo();
         {
-            // The rows of the patches as they go in: a pack of their own, read as a look reads one.
-            PackInfo shape = whole ? *whole : PackInfo();
             if (!whole) {
                 shape.slug = "export";
                 shape.id = id;
@@ -590,98 +590,109 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
                     entries.push_back({at, std::move(bytes)});
                 }
             }
-            std::map<std::string, std::string> claimed;
-            Value record = Value::object();
-            if (whole && whole->kind == PackInfo::Index) {
-                // An index's pack is listed by its index (section 4): its rows go in as the library lists them, which
-                // its files alone may not give (no adapter may read them).
-                rows = rowsOf(*whole, claimed, record);
-            } else {
-                // Read through a pack whose files come from these entries.
-                std::map<std::string, std::vector<uint8_t>> byPath;
-                for (auto& e : entries) byPath[e.name] = e.data;
-                PackInfo reading = shape;
-                reading.kind = PackInfo::Named;
-                reading.indexDoc = -1;
-                // rowsOf reads Named packs through the source's read; give it these bytes for the time it runs.
-                LibrarySource& s = config.sources[(size_t)reading.source];
-                auto keepRead = s.read;
-                const std::string prefix = id + "/";
-                s.read = [&](const std::string& name, std::vector<uint8_t>& out) {
-                    const std::string path = reading.inSource.empty() ? name : name.substr(reading.inSource.size() + 1);
-                    if (auto it = byPath.find(prefix + path); it != byPath.end()) {
-                        out = it->second;
-                        return true;
-                    }
-                    std::vector<zip::Entry> under;
-                    for (auto& [n, d] : byPath)
-                        if (n.rfind(prefix + path + "/", 0) == 0) under.push_back({n.substr(prefix.size() + path.size() + 1), d});
-                    if (under.empty()) return false;
-                    Patch patch;
-                    std::string err;
-                    if (!fromEntries(std::move(under), patch, err)) return false;
-                    out = writeStored(patch);
-                    return true;
-                };
-                try {
-                    rows = rowsOf(reading, claimed, record);
-                } catch (...) {
-                    s.read = keepRead;
-                    throw;
-                }
-                s.read = keepRead;
-            }
         }
-        Value index = Value::object();
-        index.set("format", Value::string("synpack-index"));
-        index.set("version", Value::number(1));
-        Value packInfo = manifest;
-        packInfo.set("schema", Value::number(kPackSchema));
-        int64_t patches = 0;
-        for (auto& it : rows.items) patches += it.entry < 0 ? 1 : 0;
-        packInfo.set("items", Value::number((double)patches));
-        Value filesJson = Value::array();
-        for (auto& f : rows.files) {
-            Value row = Value::array();
-            row.items.push_back(Value::string(f.path));
-            row.items.push_back(Value::string(f.format));
-            int64_t size = f.size;
-            if (f.format == "synp") {
-                size = 0;
-                for (auto& e : entries)
-                    if (e.name.rfind(id + "/" + f.path + "/", 0) == 0) size += (int64_t)e.data.size();
-            }
-            row.items.push_back(Value::number((double)size));
-            row.items.push_back(f.format == "synp" || f.hash.empty() ? Value() : Value::string(f.hash));
-            row.items.push_back(f.content.empty() ? Value() : Value::string(f.content));
-            filesJson.items.push_back(row);
-        }
-        Value items = Value::array();
-        for (auto& it : rows.items) {
-            Value row = rowJson(it);
-            if (it.file >= 0 && (size_t)it.file < rows.files.size()) row.items[4] = Value::string(rows.files[(size_t)it.file].section);
-            items.items.push_back(row);
-        }
-        Value columns = Value::strings({"key", "file", "entry", "parent", "section", "name", "kind", "synth", "category", "categoryNative",
-                                        "creators", "tags", "group", "variant", "primary", "program", "flags", "preview", "generated",
-                                        "part", "content"});
-        const std::string listed = json::stringify(filesJson, 0) + json::stringify(items, 0);
-        index.set("stamp", Value::string(sha256((const uint8_t*)listed.data(), listed.size()).substr(0, 16)));
-        index.set("pack", packInfo);
-        index.set("files", filesJson);
-        index.set("columns", columns);
-        index.set("items", items);
-        const std::string indexText = json::stringify(index, 0) + "\n";
-        entries.push_back({id + "/index.json", std::vector<uint8_t>(indexText.begin(), indexText.end())});
-        const std::string packText = packJson(manifest);
-        entries.erase(std::remove_if(entries.begin(), entries.end(), [&](const zip::Entry& e) { return e.name == id + "/" + kPackManifest; }), entries.end());
-        entries.push_back({id + "/" + kPackManifest, std::vector<uint8_t>(packText.begin(), packText.end())});
-        if (entries.size() > 65535) fail("limits", "a .synpack holds at most 65,535 entries");
-        ok.set("bytes", Value::binary(packZip(std::move(entries))));
+        ok.set("bytes", Value::binary(synpackBytes(std::move(shape), whole && whole->kind == PackInfo::Index ? whole : nullptr, manifest,
+                                                     id, std::move(entries))));
         return ok;
     }
 
     return Value();
+}
+
+
+std::vector<uint8_t> Library::Core::synpackBytes(PackInfo shape, const PackInfo* indexed, const Value& manifest, const std::string& id,
+                                                 std::vector<zip::Entry> entries) {
+    CatalogPack rows;
+    std::map<std::string, std::string> claimed;
+    Value record = Value::object();
+    if (indexed) {
+        // An index's pack is listed by its index (section 4): its rows go in as the library lists them, which
+        // its files alone may not give (no adapter may read them).
+        rows = rowsOf(*indexed, claimed, record);
+    } else {
+        // Read through a pack whose files come from these entries.
+        std::map<std::string, std::vector<uint8_t>> byPath;
+        for (auto& e : entries) byPath[e.name] = e.data;
+        PackInfo reading = shape;
+        reading.kind = PackInfo::Named;
+        reading.indexDoc = -1;
+        for (auto& f : reading.files)   // read through the entries, as a zipped .synp
+            if (f.kind == FileInfo::Exploded) f.kind = FileInfo::Synp;
+        // rowsOf reads Named packs through the source's read; give it these bytes for the time it runs.
+        LibrarySource& s = config.sources[(size_t)reading.source];
+        auto keepRead = s.read;
+        const std::string prefix = id + "/";
+        s.read = [&](const std::string& name, std::vector<uint8_t>& out) {
+            const std::string path = reading.inSource.empty() ? name : name.substr(reading.inSource.size() + 1);
+            if (auto it = byPath.find(prefix + path); it != byPath.end()) {
+                out = it->second;
+                return true;
+            }
+            std::vector<zip::Entry> under;
+            const std::string folder = prefix + path + "/";   // an exploded patch: its entries, which sort together
+            for (auto it = byPath.lower_bound(folder); it != byPath.end() && it->first.rfind(folder, 0) == 0; ++it)
+                under.push_back({it->first.substr(folder.size()), it->second});
+            if (under.empty()) return false;
+            Patch patch;
+            std::string err;
+            if (!fromEntries(std::move(under), patch, err)) return false;
+            out = writeStored(patch);
+            return true;
+        };
+        try {
+            rows = rowsOf(reading, claimed, record);
+        } catch (...) {
+            s.read = keepRead;
+            throw;
+        }
+        s.read = keepRead;
+    }
+    Value index = Value::object();
+    index.set("format", Value::string("synpack-index"));
+    index.set("version", Value::number(1));
+    Value packInfo = manifest;
+    packInfo.set("schema", Value::number(kPackSchema));
+    int64_t patches = 0;
+    for (auto& it : rows.items) patches += it.entry < 0 ? 1 : 0;
+    packInfo.set("items", Value::number((double)patches));
+    Value filesJson = Value::array();
+    for (auto& f : rows.files) {
+        Value row = Value::array();
+        row.items.push_back(Value::string(f.path));
+        row.items.push_back(Value::string(f.format));
+        int64_t size = f.size;
+        if (f.format == "synp") {
+            size = 0;
+            for (auto& e : entries)
+                if (e.name.rfind(id + "/" + f.path + "/", 0) == 0) size += (int64_t)e.data.size();
+        }
+        row.items.push_back(Value::number((double)size));
+        row.items.push_back(f.format == "synp" || f.hash.empty() ? Value() : Value::string(f.hash));
+        row.items.push_back(f.content.empty() ? Value() : Value::string(f.content));
+        filesJson.items.push_back(row);
+    }
+    Value items = Value::array();
+    for (auto& it : rows.items) {
+        Value row = rowJson(it);
+        if (it.file >= 0 && (size_t)it.file < rows.files.size()) row.items[4] = Value::string(rows.files[(size_t)it.file].section);
+        items.items.push_back(row);
+    }
+    Value columns = Value::strings({"key", "file", "entry", "parent", "section", "name", "kind", "synth", "category", "categoryNative",
+                                    "creators", "tags", "group", "variant", "primary", "program", "flags", "preview", "generated",
+                                    "part", "content"});
+    const std::string listed = json::stringify(filesJson, 0) + json::stringify(items, 0);
+    index.set("stamp", Value::string(sha256((const uint8_t*)listed.data(), listed.size()).substr(0, 16)));
+    index.set("pack", packInfo);
+    index.set("files", filesJson);
+    index.set("columns", columns);
+    index.set("items", items);
+    const std::string indexText = json::stringify(index, 0) + "\n";
+    entries.push_back({id + "/index.json", std::vector<uint8_t>(indexText.begin(), indexText.end())});
+    const std::string packText = packJson(manifest);
+    entries.erase(std::remove_if(entries.begin(), entries.end(), [&](const zip::Entry& e) { return e.name == id + "/" + kPackManifest; }), entries.end());
+    entries.push_back({id + "/" + kPackManifest, std::vector<uint8_t>(packText.begin(), packText.end())});
+    if (entries.size() > 65535) fail("limits", "a .synpack holds at most 65,535 entries");
+    return packZip(std::move(entries));
 }
 
 } // namespace synp

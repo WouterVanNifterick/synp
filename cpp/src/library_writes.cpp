@@ -104,10 +104,11 @@ std::string Library::Core::summaryOf(const Value& e) const {
 }
 
 
-const PackInfo& Library::Core::writablePack(const std::string& slug) {
+const PackInfo& Library::Core::writablePack(const std::string& slug, bool inside) {
     const PackInfo* p = packOf(slug);
     if (!p) notFoundPack(slug);
     if (!p->writable) readOnly(*p);
+    if (inside && p->kind == PackInfo::PackFile && writing) return writing->stage(slug);
     return *p;
 }
 
@@ -122,6 +123,7 @@ std::string Library::Core::uniqueIn(int src, const std::string& folder, const st
     std::set<std::string> names;
     std::error_code ec;
     for (fs::directory_iterator it(absolute(src, folder), ec), end; !ec && it != end; it.increment(ec)) names.insert(lowerAscii(it->path().filename().u8string()));
+    if (pending) pending->names(absolute(src, folder), names);   // a pack file's, not on disk yet (8.5)
     const std::string ext = baseOf(name).rfind('.') != std::string::npos && baseOf(name).rfind('.') > 0 ? name.substr(name.rfind('.')) : "";
     const std::string stem = name.substr(0, name.size() - ext.size());
     std::string out = name;
@@ -533,6 +535,7 @@ Value Library::Core::doWrite(const std::string& op, const Value& r, Tx& tx) {
         if (!p->writable && !takeOver) readOnly(*p);
         if (set && set->get("id") && set->get("id")->str() != p->id) fail("bad-request", "a new id is renamePack's");
         if (set && set->get("schema")) fail("bad-request", "schema cannot be edited");
+        if (p->kind == PackInfo::PackFile) p = &tx.stage(slug);   // its pack.json and cover, in its work folder (8.5)
         if (p->kind != PackInfo::Folder) fail("bad-request", "the loose patches have no pack.json");
         const int src = p->source;
         const std::string packIn = p->inSource, packSlug = p->slug;
@@ -554,17 +557,47 @@ Value Library::Core::doWrite(const std::string& op, const Value& r, Tx& tx) {
     }
 
     if (op == "renamePack") {
-        const PackInfo& p = writablePack(needString(r, "pack"));
-        if (p.kind != PackInfo::Folder || p.inSource.empty()) fail("bad-request", "only a pack's folder can be renamed");
+        const PackInfo& p0 = writablePack(needString(r, "pack"), false);
+        if ((p0.kind != PackInfo::Folder && p0.kind != PackInfo::PackFile) || p0.inSource.empty())
+            fail("bad-request", "only a pack's folder or pack file can be renamed");
         const std::string id = needString(r, "id");
         if (packId(id) != id) fail("bad-request", "an id is lower-case letters, digits and hyphens: " + id);
-        const LibrarySource& s = config.sources[(size_t)p.source];
+        const LibrarySource& s = config.sources[(size_t)p0.source];
         const std::string slug = (s.hasPrefix ? s.prefix : s.id + "/") + id;
-        if (std::find(s.reserved.begin(), s.reserved.end(), id) != s.reserved.end() || (packOf(slug) && slug != p.slug)) {
+        if (std::find(s.reserved.begin(), s.reserved.end(), id) != s.reserved.end() || (packOf(slug) && slug != p0.slug)) {
             Value extra = Value::object();
             extra.set("pack", Value::string(slug));
             fail("exists", "the id " + id + " is taken", extra);
         }
+        if (p0.kind == PackInfo::PackFile) {
+            // Written again whole as <id>.synpack, its entries under <id>/ (8.5).
+            const int src = p0.source;
+            const std::string oldFile = p0.inSource, oldSlug = p0.slug, file = id + ".synpack";
+            if (lowerAscii(file) != lowerAscii(oldFile) && there(absolute(src, file))) taken(file);
+            const PackInfo& p = tx.stage(oldSlug);
+            Value manifest = p.hasManifest ? p.manifest : Value::object();
+            manifest.set("id", Value::string(id));
+            if (!manifest.get("title")) manifest.set("title", Value::string(p.title));
+            if (const std::string title = optString(r, "title"); !title.empty()) manifest.set("title", Value::string(title));
+            const std::string work = p.inSource;
+            for (auto& f : p.files) {
+                tx.noteKeys(src, joinPath(work, f.path));
+                tx.carried.push_back({{src, joinPath(work, f.path)}, {src, joinPath(work, f.path)}});
+            }
+            for (auto& st : tx.staged)
+                if (st.open && st.slug == oldSlug) {
+                    st.id = id;
+                    st.finalSlug = slug;
+                    st.newFileIn = file;
+                    st.changed = true;
+                }
+            tx.replace(src, joinPath(work, kPackManifest), bytesOfText(packJson(manifest)), slug, kPackManifest);
+            tx.slugs.insert(oldSlug);
+            tx.slugs.insert(slug);
+            ok.set("pack", Value::string(slug));
+            return ok;
+        }
+        const PackInfo& p = p0;
         const int src = p.source;
         const std::string oldIn = p.inSource, oldSlug = p.slug;
         Value manifest = p.hasManifest ? p.manifest : Value::object();
@@ -586,8 +619,9 @@ Value Library::Core::doWrite(const std::string& op, const Value& r, Tx& tx) {
     }
 
     if (op == "removePack") {
-        const PackInfo& p = writablePack(needString(r, "pack"));
-        if (p.kind != PackInfo::Folder || p.inSource.empty()) fail("bad-request", "only a pack's folder can be removed");
+        const PackInfo& p = writablePack(needString(r, "pack"), false);
+        if ((p.kind != PackInfo::Folder && p.kind != PackInfo::PackFile) || p.inSource.empty())
+            fail("bad-request", "only a pack's folder or pack file can be removed");
         tx.trash(p.source, p.inSource, p.slug, "");
         return ok;
     }
@@ -665,6 +699,8 @@ Value Library::Core::doWrite(const std::string& op, const Value& r, Tx& tx) {
     }
 
     if (op == "createSection" || op == "renameSection" || op == "removeSection") {
+        if (writablePack(needString(r, "pack"), false).kind == PackInfo::PackFile && op == "createSection")
+            fail("bad-request", "a pack file holds no empty section: save a patch into it");
         const PackInfo& p = writablePack(needString(r, "pack"));
         if (p.kind == PackInfo::Loose) fail("bad-request", "the loose patches have no sections");
         const std::string path = needString(r, "path");
@@ -711,7 +747,7 @@ Value Library::Core::doWrite(const std::string& op, const Value& r, Tx& tx) {
         for (auto& f : found) {
             const PackInfo* from = packOf(f.slug);
             if (!from) notFoundPack(f.slug);
-            if (op == "move" && !from->writable) readOnly(*from);
+            if (op == "move") from = &writablePack(f.slug);   // a pack file's files in its work folder (8.5)
             const PackInfo& dest = op == "duplicate" ? writablePack(f.slug) : writablePack(toSlug);
             const int fromSrc = from->source, destSrc = dest.source;
             const std::string fromIn = inSource(*from, f.path), destSlug = dest.slug, destPackIn = dest.inSource;

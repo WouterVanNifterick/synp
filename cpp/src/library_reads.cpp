@@ -205,6 +205,7 @@ bool Library::Core::fileBytes(const PackInfo& p, const std::string& path, std::v
         return true;
     }
     const fs::path abs = absolute(p.source, inSource(p, path));
+    if (pending) pending->materialize(abs);   // a pack file's, put in its work folder now (8.5)
     std::error_code ec;
     if (fs::is_directory(abs, ec)) {
         folder = true;

@@ -193,8 +193,9 @@ void indexRows(const Value& doc, CatalogPack& cp) {
             r.key = cp.items[(size_t)r.parent].key + "#" + std::to_string(r.entry);
 }
 
-// A pack file's zip: its entries under the folder the pack starts in (format.md 7.2), by their paths there.
-bool packFileEntries(const fs::path& file, std::vector<zip::Entry>& out) {
+} // namespace
+
+bool lib::packFileEntries(const fs::path& file, std::vector<zip::Entry>& out) {
     std::vector<uint8_t> bytes;
     std::vector<zip::Entry> all;
     if (!readBytes(file, bytes) || !zip::read(bytes, all)) return false;
@@ -210,8 +211,6 @@ bool packFileEntries(const fs::path& file, std::vector<zip::Entry>& out) {
         if (e.name.rfind(top, 0) == 0 && e.name.size() > top.size()) out.push_back({e.name.substr(top.size()), std::move(e.data)});
     return true;
 }
-
-} // namespace
 
 // ---- the core's catalog -------------------------------------------------------------------------------------------
 
@@ -365,18 +364,23 @@ void Library::Core::walkFolder(PackInfo& p, const fs::path& dir, const std::stri
             if (depth < 16) walkFolder(p, e.path(), path, depth + 1, walkProblems);
             continue;
         }
-        const std::string ext = extOf(name);
-        if (rel.empty()) {
-            bool own = name == "items.json" || name == "index.json";
-            for (const char* m : kManifests) own |= name == m;
-            if (own) continue;
-        }
-        if (isPackFile(ext)) p.problems.push_back(problem("", path, "a pack file inside a pack"));
-        else if (ext == "synp") p.files.push_back({path, rel, FileInfo::Synp});
-        else if (ext == "fsvr") p.files.push_back({path, rel, FileInfo::Fsvr});
-        else if (std::find(rawExts.begin(), rawExts.end(), ext) != rawExts.end() || namedByItems(p, path))
-            p.files.push_back({path, rel, FileInfo::Raw});
+        fileOf(p, path, rel, name);
     }
+}
+
+// A file a folder's walk finds: a patch, a raw file an adapter or items.json names, or none of the pack's.
+void Library::Core::fileOf(PackInfo& p, const std::string& path, const std::string& rel, const std::string& name) {
+    const std::string ext = extOf(name);
+    if (rel.empty()) {
+        bool own = name == "items.json" || name == "index.json";
+        for (const char* m : kManifests) own |= name == m;
+        if (own) return;
+    }
+    if (isPackFile(ext)) p.problems.push_back(problem("", path, "a pack file inside a pack"));
+    else if (ext == "synp") p.files.push_back({path, rel, FileInfo::Synp});
+    else if (ext == "fsvr") p.files.push_back({path, rel, FileInfo::Fsvr});
+    else if (std::find(rawExts.begin(), rawExts.end(), ext) != rawExts.end() || namedByItems(p, path))
+        p.files.push_back({path, rel, FileInfo::Raw});
 }
 
 void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkProblems) {
@@ -538,16 +542,52 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
             const Value* owner = p.hasManifest ? p.manifest.get("owner") : nullptr;
             const std::vector<std::string> flags = p.hasManifest ? listOf(p.manifest.get("flags")) : std::vector<std::string>{};
             if (!s.writable || s.path.empty()) p.reason = "source";
-            else if (p.kind == PackInfo::PackFile) p.reason = "synpack";
             else if (p.kind == PackInfo::Folder && !p.inSource.empty() && std::find(s.reserved.begin(), s.reserved.end(), p.name) != s.reserved.end())
                 p.reason = "reserved";
-            else if (owner && owner->str() != "own") p.reason = "owner";
+            else if (owner ? owner->str() != "own" : p.kind == PackInfo::PackFile) p.reason = "owner";   // with none, a pack file is a third party's
             else if (std::find(flags.begin(), flags.end(), "factory") != flags.end()) p.reason = "factory";
             p.writable = p.reason.empty();
             out.push_back(std::move(p));
         }
         out.erase(std::remove_if(out.begin(), out.end(), [](const PackInfo& p) { return p.slug.empty(); }), out.end());
     }
+}
+
+void Library::Core::rewalk(PackInfo& p) {
+    const fs::path dir = absolute(p.source, p.inSource);
+    std::vector<Value> ignored;
+    p.files.clear();
+    p.sections.clear();
+    p.problems.clear();
+    p.hasItemsJson = false;
+    p.itemsJson = Value::object();
+    readManifest(dir, p);
+    readItemsJson(dir, p);
+    walkFolder(p, dir, "", 0, ignored);
+    // A pack file's files a write has not put in its work folder (8.5), in the order a walk of them all would give.
+    const std::vector<fs::path> more = pending ? pending->pathsUnder(dir) : std::vector<fs::path>{};
+    if (more.empty()) return;
+    std::set<std::string> sections(p.sections.begin(), p.sections.end());
+    for (auto& at : more) {
+        const std::string path = at.lexically_relative(dir).generic_u8string(), rel = parentOf(path);
+        for (std::string s = rel; !s.empty(); s = parentOf(s))
+            if (sections.insert(s).second) p.sections.push_back(s);
+        fileOf(p, path, rel, baseOf(path));
+    }
+    auto walkOrder = [](const std::string& a, const std::string& b) {   // part by part, as sortedEntries orders each folder
+        size_t i = 0, j = 0;
+        for (;;) {
+            const size_t ea = a.find('/', i), eb = b.find('/', j);
+            const int c = compareNames(a.substr(i, ea == std::string::npos ? std::string::npos : ea - i),
+                                       b.substr(j, eb == std::string::npos ? std::string::npos : eb - j));
+            if (c != 0) return c < 0;
+            if (ea == std::string::npos || eb == std::string::npos) return ea == std::string::npos && eb != std::string::npos;
+            i = ea + 1;
+            j = eb + 1;
+        }
+    };
+    std::stable_sort(p.files.begin(), p.files.end(), [&](const FileInfo& x, const FileInfo& y) { return walkOrder(x.path, y.path); });
+    std::stable_sort(p.sections.begin(), p.sections.end(), walkOrder);
 }
 
 void Library::Core::stampOf(PackInfo& p) {

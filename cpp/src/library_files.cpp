@@ -262,4 +262,60 @@ FileLock::~FileLock() {
 #endif
 }
 
+// ---- a pack file's files a write has not put in its work folder (8.5) -------------------------------------------
+
+thread_local Pending* pending = nullptr;
+
+bool Pending::has(const fs::path& p) const {
+    const std::string k = keyOf(p);
+    if (files.count(k)) return true;
+    const auto it = files.lower_bound(k + "/");
+    return it != files.end() && it->first.rfind(k + "/", 0) == 0;
+}
+
+void Pending::materialize(const fs::path& p) {
+    const std::string k = keyOf(p);
+    for (auto it = files.lower_bound(k); it != files.end();) {
+        if (it->first != k && it->first.rfind(k + "/", 0) != 0) {
+            if (it->first.compare(0, k.size(), k) != 0) break;   // past every key that starts with k
+            ++it;
+            continue;
+        }
+        std::error_code ec;
+        fs::create_directories(it->second.at.parent_path(), ec);
+        std::ofstream f(it->second.at, std::ios::binary | std::ios::trunc);
+        const auto& b = it->second.bytes;
+        if (!f || (!b.empty() && !f.write((const char*)b.data(), (std::streamsize)b.size())) || !f.flush())
+            fail("io", "cannot write " + u8s(it->second.at));
+        it = files.erase(it);
+    }
+}
+
+void Pending::names(const fs::path& dir, std::set<std::string>& out) const {
+    const std::string prefix = keyOf(dir) + "/";
+    for (auto it = files.lower_bound(prefix); it != files.end() && it->first.rfind(prefix, 0) == 0; ++it) {
+        const std::string rest = it->first.substr(prefix.size());
+        out.insert(rest.substr(0, rest.find('/')));
+    }
+}
+
+std::vector<Pending::File> Pending::under(const fs::path& dir) const {
+    std::vector<File> out;
+    const std::string prefix = keyOf(dir) + "/";
+    for (auto it = files.lower_bound(prefix); it != files.end() && it->first.rfind(prefix, 0) == 0; ++it) out.push_back(it->second);
+    return out;
+}
+
+std::vector<fs::path> Pending::pathsUnder(const fs::path& dir) const {
+    std::vector<fs::path> out;
+    const std::string prefix = keyOf(dir) + "/";
+    for (auto it = files.lower_bound(prefix); it != files.end() && it->first.rfind(prefix, 0) == 0; ++it) out.push_back(it->second.at);
+    return out;
+}
+
+void Pending::drop(const fs::path& dir) {
+    const std::string prefix = keyOf(dir) + "/";
+    for (auto it = files.lower_bound(prefix); it != files.end() && it->first.rfind(prefix, 0) == 0;) it = files.erase(it);
+}
+
 } // namespace synp::lib
