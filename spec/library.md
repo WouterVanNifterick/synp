@@ -481,7 +481,8 @@ written again whole:
 
 - **Its files.** For the time of the write, the pack's entries under the folder it starts in, its `index.json` aside,
   are the files of a folder in `<source>/.synp-work/`, which no look lists (3.1). The write does to them what it does
-  in a folder: the same paths, names, uids, history and `change.files`, each in the pack.
+  in a folder: the same paths, names, uids, history and `change.files`, each in the pack. An answer's `file` for a
+  patch in it is the pack file, as a read gives it (6), never a path in the work folder.
 - **Written again.** When the write is done, the pack file is made of those files as a writer makes one (format.md,
   7.2): every file of them, each `.synp` exploded, under a folder named by the pack's id, with an `index.json` made as
   `export` makes one. It keeps its name, but for `renamePack`. The work folder is then deleted.
@@ -622,7 +623,9 @@ An app's bridge (a web view's native functions, an HTTP route) carries the same 
 - **Steps.** Each `request` is sent with `callNow`, in order, and its answer must match `expect`:
   - every member `expect` gives must be in the answer, equal, recursively; members the answer has besides are allowed;
   - an array must have as many elements as `expect`'s, each matching the one at its place in the same way;
-  - an `error`'s `message` is not compared.
+  - an `error`'s `message` is not compared;
+  - `{ "endsWith": "<text>" }` matches a string that ends with the text, a `\` read as `/`: an absolute path, such as
+    `file`, by its end.
 - **After a step,** `tree` names files that must be there: with `from`, `hex` or `text`, holding those bytes; with
   `json`, JSON that matches it as an answer matches `expect`; with `zip`, a zip whose entries, by their names, are
   checked in the same way, an entry given as `{ "absent": true }` being one it must not hold. `absent` names files

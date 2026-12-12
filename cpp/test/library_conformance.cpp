@@ -57,6 +57,17 @@ bool hexBytes(const std::string& hex, std::vector<uint8_t>& out) {
 // Whether an answer holds what expect gives (section 14): members recursively, arrays element by element, an error's
 // message not compared.
 bool matches(const Value& got, const Value& want, const std::string& at, std::string& why, bool inError = false) {
+    // { "endsWith": text }: a string that ends with it, a '\\' read as '/' (an absolute path's end).
+    if (const Value* end = want.type == Value::Object && want.members.size() == 1 ? want.get("endsWith") : nullptr;
+        end && end->type == Value::String) {
+        std::string s = got.type == Value::String ? got.str() : "";
+        std::replace(s.begin(), s.end(), '\\', '/');
+        if (got.type != Value::String || s.size() < end->str().size() || s.compare(s.size() - end->str().size(), end->str().size(), end->str()) != 0) {
+            why = at + " is " + synp::json::stringify(got, 0) + ", which does not end with " + end->str();
+            return false;
+        }
+        return true;
+    }
     if (want.type == Value::Object) {
         if (got.type != Value::Object) {
             why = at + " is not an object: " + synp::json::stringify(got, 0);

@@ -714,7 +714,8 @@
         {
           "request": { "op": "save", "pack": "user/strings", "section": "bowed", "meta": { "name": "Viola", "kind": "voice", "synth": "dx7" },
             "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
-          "expect": { "ok": { "key": "u:01KC50MDG004HMASW9NF6YY093", "pack": "user/strings", "path": "bowed/Viola.synp", "written": true } },
+          "expect": { "ok": { "key": "u:01KC50MDG004HMASW9NF6YY093", "pack": "user/strings", "path": "bowed/Viola.synp", "written": true,
+            "file": { "endsWith": "/user/strings.synpack" } } },
           "tree": { "user/strings.synpack": { "zip": {
             "strings/bowed/Viola.synp/meta.json": { "json": { "uid": "01KC50MDG004HMASW9NF6YY093", "name": "Viola" } },
             "strings/bowed/Viola.synp/patch.syx": { "hex": "F07D00F7" },

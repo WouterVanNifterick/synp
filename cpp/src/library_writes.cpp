@@ -267,7 +267,7 @@ Value Library::Core::doSave(const Value& r, Tx& tx) {
             ok.set("path", Value::string(path));
             ok.set("content", Value::string(oldContent));
             ok.set("written", Value::boolean(false));
-            ok.set("file", Value::string(u8s(absolute(src, in))));
+            ok.set("file", Value::string(tx.answerFile(src, in)));
             return ok;
         }
         patch.meta.set("modified", Value::string(today()));
@@ -286,7 +286,7 @@ Value Library::Core::doSave(const Value& r, Tx& tx) {
     ok.set("path", Value::string(path));
     ok.set("content", Value::string(contentOf(patch)));
     ok.set("written", Value::boolean(true));
-    ok.set("file", Value::string(u8s(absolute(src, in))));
+    ok.set("file", Value::string(tx.answerFile(src, in)));
     return ok;
 }
 

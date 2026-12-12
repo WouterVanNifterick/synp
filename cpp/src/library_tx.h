@@ -236,6 +236,13 @@ struct Library::Core::Tx {
         return p;
     }
 
+    // The file on disk an answer names for a path: for one in a pack file's work folder, the pack file, as a read names
+    // it (6, 8.5); the work folder is gone when the answer is read.
+    std::string answerFile(int src, const std::string& in) {
+        if (const Staged* s = stagedAt(src, in)) return u8s(abs(s->source, s->newFileIn));
+        return u8s(abs(src, in));
+    }
+
     // A work folder's files as a pack file's entries under <id>/: each .synp exploded (format.md 7.2); the pack's
     // index.json and manifest are synpackBytes's.
     void workEntries(const fs::path& dir, const std::string& id, std::vector<zip::Entry>& out) {
