@@ -635,7 +635,8 @@ An app's bridge (a web view's native functions, an HTTP route) carries the same 
     `file`, by its end.
 - **After a step,** `tree` names files that must be there: with `from`, `hex` or `text`, holding those bytes; with
   `json`, JSON that matches it as an answer matches `expect`; with `zip`, a zip whose entries, by their names, are
-  checked in the same way, an entry given as `{ "absent": true }` being one it must not hold. `absent` names files
+  checked in the same way, an entry given as `{ "absent": true }` being one it must not hold, and an entry's `modified`
+  its date as a zip reader reads it (format.md 3.2), the library's clock being UTC's under `test`. `absent` names files
   that must not be there, and
   `treeHash: "start"` asks that the sources' files, those under `.synp-trash/` aside, be byte for byte what they were
   before the first step. Folders count only through their files.

@@ -108,8 +108,13 @@ keep it as `patch.syx`.
   - media (`.ogg`, `.jpg`, `.jpeg`, `.png`, `.webp`), which deflate does not make smaller;
   - an entry whose deflated form is not smaller than it.
 
-  A writer MAY store every entry. Stored, the same patch gives the same bytes in every implementation.
-- **No dates.** Every entry is dated 1980-01-01 00:00.
+  A writer MAY store every entry. Stored, the same patch written at the same time gives the same bytes in every
+  implementation.
+- **Dated when written.** A writer dates every entry of a patch with the time it writes it, to the second, as the
+  clock where it runs shows it: a zip keeps a date and a time of day with no zone (APPNOTE 4.4.6), its seconds rounded
+  down to even. Since a writer does not rewrite a patch whose content would not change (**Stable**, below), the date
+  is when the patch last changed. A reader reads the date back. A time a zip cannot hold, before 1980 or after 2107,
+  is written as 1980-01-01 00:00, the zip's zero.
 - **Name order.** Entries go in name order, sorted by UTF-16 code unit, with `meta.json` among them.
 - **UTF-8 names.** Names are UTF-8, with the zip's UTF-8 flag (bit 11).
 - **Kept.** What a writer does not know is written back as it was: other entries, and the members of `meta.json` it has
@@ -117,8 +122,9 @@ keep it as `patch.syx`.
 - **Stable.** A writer MUST NOT rewrite a patch whose content (3.5) would not change. So saving twice changes nothing on
   disk, whichever implementation saves, though two deflaters may pack the same content differently.
 
-A writer is deterministic: the same entries always give it the same bytes. The exact layout of each record is pinned by
-the vectors in `conformance/zip/`.
+A writer is deterministic: the same entries written at the same time always give it the same bytes. The exact layout of
+each record is pinned by the vectors in `conformance/zip/`; the vectors in `conformance/synp/` are rewritten at the
+time their `writtenAt` gives.
 
 ### 3.3 Limits
 
@@ -378,7 +384,11 @@ A pack may hold raw files beside `.synp` patches or instead of them: a folder of
 - **Patches exploded.** A writer puts each patch in exploded, as `<path>/<name>.synp/` and the entries under it, so the
   pack is one zip deep and every `meta.json` is read without opening another zip. A reader MUST also take a patch kept
   in it as a `.synp` zip.
-- **Written as a patch is.** Its entries are packed, dated and ordered as a patch's are (3.2).
+- **Written as a patch is.** Its entries are packed and ordered as a patch's are (3.2).
+- **Dated as its files are.** A patch's entries keep the dates they have in the patch, so each patch shows when it last
+  changed; a patch written for the pack (exploded on disk, or saved into it) is dated when it is written (3.2). Every
+  other entry (`pack.json`, `index.json`, a cover, a raw file) is dated with the newest of the patches' dates, or when
+  the pack is written if none has one but the zip's zero.
 - **Limits.** At most 65,535 entries, since it is never ZIP64.
 
 ### 7.3 `items.json`

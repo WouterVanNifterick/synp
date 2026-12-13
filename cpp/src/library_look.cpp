@@ -208,7 +208,7 @@ bool lib::packFileEntries(const fs::path& file, std::vector<zip::Entry>& out) {
         if (firsts.size() == 1) top = *firsts.begin() + "/";
     }
     for (auto& e : all)
-        if (e.name.rfind(top, 0) == 0 && e.name.size() > top.size()) out.push_back({e.name.substr(top.size()), std::move(e.data)});
+        if (e.name.rfind(top, 0) == 0 && e.name.size() > top.size()) out.push_back({e.name.substr(top.size()), std::move(e.data), e.modified});
     return true;
 }
 
@@ -679,7 +679,7 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
                 std::vector<zip::Entry> under;
                 for (auto& e : entries)
                     if (e.name == path) bytes = e.data;
-                    else if (e.name.rfind(path + "/", 0) == 0) under.push_back({e.name.substr(path.size() + 1), e.data});
+                    else if (e.name.rfind(path + "/", 0) == 0) under.push_back({e.name.substr(path.size() + 1), e.data, e.modified});
                 std::vector<uint8_t> syx;
                 const Adapter* a = nullptr;
                 if (cp.files[f].format == "synp" || cp.files[f].format == "fsvr") {

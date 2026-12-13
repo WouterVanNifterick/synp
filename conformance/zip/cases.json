@@ -17,7 +17,8 @@
             "name": "a.txt",
             "size": 5,
             "crc32": 907060870,
-            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+            "modified": "1980-01-01T00:00:00"
           }
         ],
         "bytes": {
@@ -47,13 +48,15 @@
             "name": "empty.txt",
             "size": 0,
             "crc32": 0,
-            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "modified": "1980-01-01T00:00:00"
           },
           {
             "name": "b.syx",
             "size": 64,
             "crc32": 1260284246,
-            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854",
+            "modified": "1980-01-01T00:00:00"
           }
         ],
         "bytes": {
@@ -83,13 +86,15 @@
             "name": "données/é.txt",
             "size": 1,
             "crc32": 2363233923,
-            "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+            "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+            "modified": "1980-01-01T00:00:00"
           },
           {
             "name": "b.txt",
             "size": 1,
             "crc32": 4225443349,
-            "sha256": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa"
+            "sha256": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+            "modified": "1980-01-01T00:00:00"
           }
         ],
         "bytes": {
@@ -119,13 +124,15 @@
             "name": "meta.json",
             "size": 1000,
             "crc32": 3608588962,
-            "sha256": "86258d76a1483799a2ee3feb43c347201d0bd751638c8e8d537b024f18692899"
+            "sha256": "86258d76a1483799a2ee3feb43c347201d0bd751638c8e8d537b024f18692899",
+            "modified": "1980-01-01T00:00:00"
           },
           {
             "name": "patch.syx",
             "size": 64,
             "crc32": 1260284246,
-            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854"
+            "sha256": "4985777e0586d899b64e12528929a831c543e8660a3a643bc0bcedea516c2854",
+            "modified": "1980-01-01T00:00:00"
           }
         ]
       }
@@ -146,7 +153,8 @@
             "name": "empty.txt",
             "size": 0,
             "crc32": 0,
-            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "modified": "1980-01-01T00:00:00"
           }
         ]
       }
@@ -244,6 +252,93 @@
       },
       "expect": {
         "refused": true
+      }
+    },
+    {
+      "name": "dated",
+      "file": "dated.zip",
+      "entries": [
+        {
+          "name": "a.txt",
+          "text": "a",
+          "modified": "2026-12-13T15:04:06"
+        },
+        {
+          "name": "b.txt",
+          "text": "b",
+          "modified": "2026-12-13T15:04:07"
+        },
+        {
+          "name": "c.txt",
+          "text": "c",
+          "modified": "2107-12-31T23:59:58"
+        },
+        {
+          "name": "d.txt",
+          "text": "d"
+        },
+        {
+          "name": "e.txt",
+          "text": "e",
+          "modified": "2108-01-01T00:00:00"
+        },
+        {
+          "name": "f.txt",
+          "text": "f",
+          "modified": "2026-12-13"
+        }
+      ],
+      "write": true,
+      "expect": {
+        "entries": [
+          {
+            "name": "a.txt",
+            "size": 1,
+            "crc32": 3904355907,
+            "sha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "modified": "2026-12-13T15:04:06"
+          },
+          {
+            "name": "b.txt",
+            "size": 1,
+            "crc32": 1908338681,
+            "sha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+            "modified": "2026-12-13T15:04:06"
+          },
+          {
+            "name": "c.txt",
+            "size": 1,
+            "crc32": 112844655,
+            "sha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+            "modified": "2107-12-31T23:59:58"
+          },
+          {
+            "name": "d.txt",
+            "size": 1,
+            "crc32": 2564639436,
+            "sha256": "18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4",
+            "modified": "1980-01-01T00:00:00"
+          },
+          {
+            "name": "e.txt",
+            "size": 1,
+            "crc32": 4024072794,
+            "sha256": "3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea",
+            "modified": "1980-01-01T00:00:00"
+          },
+          {
+            "name": "f.txt",
+            "size": 1,
+            "crc32": 1993550816,
+            "sha256": "252f10c83610ebca1a059c0bae8255eba2f95be4d1d7bcfa89d7248a82d9f111",
+            "modified": "1980-01-01T00:00:00"
+          }
+        ],
+        "bytes": {
+          "file": "dated.written.zip",
+          "size": 544,
+          "sha256": "c06046fb51d3ff17f95291c01391621e6472488a6f7fcafd856857867dc8e3ae"
+        }
       }
     }
   ]

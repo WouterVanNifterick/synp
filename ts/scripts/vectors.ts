@@ -100,6 +100,8 @@ area<{ name: string; uid?: { now: number; random: string }; isUid?: { value: str
 // zip and synp: binary inputs made once from their recipes.
 interface EntrySpec extends Bytes {
   name: string;
+  /** Its date as a zip keeps it, `yyyy-mm-ddThh:mm:ss`; 1980-01-01 00:00 when not given. */
+  modified?: string;
 }
 interface Damage {
   kind: 'flip-data' | 'truncate' | 'encrypt-flag' | 'method';
@@ -142,7 +144,8 @@ function damaged(zip: Uint8Array, damage: Damage): Uint8Array {
   return out;
 }
 
-const entryList = (specs: readonly EntrySpec[]): ZipFileEntry[] => specs.map((spec) => ({ name: spec.name, data: bytesOf(spec) }));
+const entryList = (specs: readonly EntrySpec[]): ZipFileEntry[] =>
+  specs.map((spec) => ({ name: spec.name, data: bytesOf(spec), ...(spec.modified === undefined ? {} : { modified: spec.modified }) }));
 
 /** The case's file, made from its recipe when it is not there yet. */
 function input(dir: string, file: string, make: () => Uint8Array): Uint8Array {
@@ -170,7 +173,13 @@ for (const c of zipCases.cases) {
     return c.damage ? damaged(zip, c.damage) : zip;
   });
   const answer = (await refused(async () => ({
-    entries: (await readZipEntries(bytes, SYNP_LIMITS)).map((e) => ({ name: e.name, size: e.data.length, crc32: crc32(e.data), sha256: sha256(e.data) })),
+    entries: (await readZipEntries(bytes, SYNP_LIMITS)).map((e) => ({
+      name: e.name,
+      size: e.data.length,
+      crc32: crc32(e.data),
+      sha256: sha256(e.data),
+      modified: e.modified ?? null,
+    })),
   }))) as Record<string, Json>;
   if (c.write) {
     const written = writeZip(entryList(c.entries ?? []));
@@ -196,7 +205,7 @@ interface SynpCase {
   expect?: Json;
 }
 const synpDir = join(root, 'synp');
-const synpCases = read<Cases<SynpCase>>(join(synpDir, 'cases.json'));
+const synpCases = read<Cases<SynpCase> & { writtenAt: string }>(join(synpDir, 'cases.json'));
 /** The files under a folder, by their paths under it with `/` between folders. */
 const folderFiles = (folder: string): [string, Uint8Array][] =>
   readdirSync(folder).flatMap((name) => {
@@ -217,11 +226,11 @@ for (const c of synpCases.cases) {
         writeFileSync(join(folder, entry.name), entry.data);
       }
     }
-    c.expect = await refused(() => synpAnswer(synpFromEntries(folderFiles(folder))));
+    c.expect = await refused(() => synpAnswer(synpFromEntries(folderFiles(folder)), synpCases.writtenAt));
     continue;
   }
   const bytes = input(synpDir, c.file!, () => (c.raw ? bytesOf(c.raw) : writeZip(entryList(entries), c.deflate ? deflater : undefined)));
-  c.expect = await refused(async () => synpAnswer(await readSynp(bytes)));
+  c.expect = await refused(async () => synpAnswer(await readSynp(bytes), synpCases.writtenAt));
 }
 write(join(synpDir, 'cases.json'), synpCases);
 console.log(`synp: ${synpCases.cases.length} cases`);

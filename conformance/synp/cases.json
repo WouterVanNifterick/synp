@@ -1,5 +1,6 @@
 {
-  "about": ".synp patches and FSVR's XML .fsvr read, and written back (format.md, section 3). The binary files are made once from each case's recipe",
+  "about": ".synp patches and FSVR's XML .fsvr read, and written back (format.md, section 3). The binary files are made once from each case's recipe. Each is rewritten stored with its entries dated writtenAt (3.2)",
+  "writtenAt": "2026-12-13T15:04:06",
   "cases": [
     {
       "name": "voice",
@@ -84,7 +85,7 @@
         "rewritten": {
           "stored": {
             "size": 657,
-            "sha256": "a0093c13e22dc4a97c3f88a644b12391c86e56683291f5ace60498269efdd6e2"
+            "sha256": "3852cb363520722544f7e29954efe4d03e4f67bb58043ff84668799591bf9dd9"
           },
           "content": "f152fcef13bea7e569d9fb24bea94434940299742eefec4d8e3bc28b18693fdd"
         }
@@ -159,7 +160,7 @@
         "rewritten": {
           "stored": {
             "size": 716,
-            "sha256": "a1e7ff22bc10bf25cce9a02a09611e53c2a80be52e45b2e58c1741ea2d593e45"
+            "sha256": "082cfde3144162b446c233b6083394c6093ed8def3e5d171a1d567d682cfe1e8"
           },
           "content": "6403c9a7a17b537d33c4e4043941ff88b3e18119a986b59e1e52db30e40786e3"
         }
@@ -258,7 +259,7 @@
         "rewritten": {
           "stored": {
             "size": 1751,
-            "sha256": "24bb1bf9b661aebd2664cdfe377679a9d81980073cd981b9c747346e82683269"
+            "sha256": "859b9bb4cf6394a75ffe36aa522cc5abfdb7321e6d2229be9589796ddb9f77b6"
           },
           "content": "e1e245ffe636058e8a8a3d73adb0c658a18ec1189479bddc0650468893465c09"
         }
@@ -311,7 +312,7 @@
         "rewritten": {
           "stored": {
             "size": 330,
-            "sha256": "1b554d7f3d5759c96ba055439fa8113810f26f964b1339dc6bd5e7b3db3d7af0"
+            "sha256": "772a4d67d86d4c21f2360a95cafbb0265dd957f6f0431f409d0b3e7f55e2e96f"
           },
           "content": "22547ac84d64bb0f540bb76bc67d82d2c16a81325483ac6ad84951263ef2dfec"
         }
@@ -351,7 +352,7 @@
         "rewritten": {
           "stored": {
             "size": 327,
-            "sha256": "0249039e78eb363b9f0d18d1c398f57635badf810d69c594c3924c59a8161cc2"
+            "sha256": "874b643b6e85cca8fb0696f98a1e9cffcb706cdcf2bb56c4501f92d97b84522f"
           },
           "content": "b7c20c32468c37c6758085cf0f88ef5527aefec70394a65ca28ba78d99a79a94"
         }
@@ -411,7 +412,7 @@
         "rewritten": {
           "stored": {
             "size": 438,
-            "sha256": "d78743315c754586a8c528d01cd14a02bedf9ef604661a26a34453005a0a3117"
+            "sha256": "2de2df20c283aeb6344202cc280ee2016c3e8f046d2c8c9c4496f9ef79942fa9"
           },
           "content": "854173d246f91f9964259774f7921c2467bf481ad56fddc455cd305cdcae13ee"
         }
@@ -475,7 +476,7 @@
         "rewritten": {
           "stored": {
             "size": 615,
-            "sha256": "55dbb8ab7b24b5105e49a07ba49bc73f24f317511590e1059c9d4d145796057e"
+            "sha256": "cd1d1c29e24dec40e48d1016bb6c876fcacf3774c941ab0404a4bec8eca782b4"
           },
           "content": "155eea9dcdfe77355a7e759da760ee6891a51251561bc72f53f3e4bb12076c95"
         }
@@ -569,7 +570,7 @@
         "rewritten": {
           "stored": {
             "size": 668,
-            "sha256": "830a89e12d83001fc56d4c59469041aac58a6e068388bc1ec515235c8b011cad"
+            "sha256": "d92eedc66075780eab42e2c3e8ca09f6c329c69629db554b5b61851321a38537"
           },
           "content": "4c2c9305ef38d80fa13b2fec4e16630f1148835a487acd75397b7d544f7abc66"
         }
@@ -626,7 +627,7 @@
         "rewritten": {
           "stored": {
             "size": 418,
-            "sha256": "66ebf2c80b16f359c0de5eef5b6b4b4023b339aa50b391688607c126d1d103d3"
+            "sha256": "8b34d5c45dbd10456f3eb17aa4944d37faa7331d41c7915bb359f0b91b053caa"
           },
           "content": "7e4aa3df6c7ba9db4fc685034f723b17c3fb1892aacec32162ae7f4f62dba935"
         }
@@ -670,7 +671,7 @@
         "rewritten": {
           "stored": {
             "size": 356,
-            "sha256": "6e94d5cffed4d9c1fb37144bf25821d8de9cd0a9df0405489ac3b0c2c711935e"
+            "sha256": "2f9180d50ae371b857b1fd48a03c5f407bc23c6a6b09f32b9d84e2a6f4f890d4"
           },
           "content": "d045bb63b3e8437dae527a356cd84220e0d973bf5c450c8d642c431ee2689e65"
         }
@@ -798,7 +799,7 @@
         "rewritten": {
           "stored": {
             "size": 906,
-            "sha256": "4fec752b7a84f859758dfaa17dcdcc1d47ad85ab9652abde063251d74489d439"
+            "sha256": "afdc4c8017821ff1f7ec8a8cfab1f701196118fcffd2b1851dfd8cc7de674e91"
           },
           "content": "9e8701a7ff8a1c36da91bd090d1c3ec8f69ca7de91362637de82fc1089d79ba8"
         }
@@ -903,7 +904,7 @@
         "rewritten": {
           "stored": {
             "size": 854,
-            "sha256": "fd4cfe3b4e885e389278f75926b44cbfd2ba851cbceca9efce5d3be00d4a6d8a"
+            "sha256": "de031f45e58cf289f7191bc1dacb0d3fe34245e64d24b7bb79ef8c1a648da9a5"
           },
           "content": "3ecf6a60fdc1db1d0db171c881a3f8a22a84f5cf55de5f8f72c0696a7faa85d5"
         }
@@ -990,7 +991,7 @@
         "rewritten": {
           "stored": {
             "size": 645,
-            "sha256": "1342b703cf1108da5608c3ac14fa7bd5a023cf3dd54fe5d1de96725d0fb70d3d"
+            "sha256": "a0097a2e26bc73d5d00a71a98ecee1733d3cdd076dc183aaca373da88ea13f78"
           },
           "content": "0579990e117e20928641a5611d364fab7473665a1361a4547c00fec51f494adc"
         }
@@ -1092,7 +1093,7 @@
         "rewritten": {
           "stored": {
             "size": 874,
-            "sha256": "0083bf8c1b81dad67e4ee186afcbd7c623d49b3b0f9d88bd1d431b263f39f0ec"
+            "sha256": "df9ff9e4a0f4249a781b2dff31be91ba402373e9106edf40a12bfdf22521c11d"
           },
           "content": "590f70aa7cc8cefd8ea03c64ea0ebbcb3b9ac2ee016f8f28baba464657f92c8a"
         }
@@ -1201,7 +1202,7 @@
         "rewritten": {
           "stored": {
             "size": 968,
-            "sha256": "c4e3d977e144b882a8287cbfc7af1a8a43397b61114b8ccf168adfc4f7cfb54e"
+            "sha256": "899374712231660872f25f9358e1339cd80f4df9c1ed2f2b1d7443cec906d121"
           },
           "content": "c88f0eebed389fe43cce988f5230cfc721285b988ee9ba492d99cda14830cbf9"
         },

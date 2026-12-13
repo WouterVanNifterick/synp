@@ -3,7 +3,9 @@
 #include "synp/zip.h"
 #include "synp/json.h"
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <functional>
 #include <queue>
 
@@ -18,7 +20,6 @@ constexpr size_t   kLocalSize = 30, kCentralSize = 46, kEndSize = 22;
 constexpr int      kStored = 0, kDeflated = 8;
 constexpr uint16_t kUtf8Names = 0x0800, kEncrypted = 0x0001;
 constexpr uint16_t kVersion = 20;
-constexpr uint16_t kNoDate = 0x0021;        // 1 January 1980, the format's zero
 constexpr size_t   kMost = 64u << 20;       // what one archive may unpack to: a patch file is a few kilobytes
 
 uint16_t le16(const uint8_t* p) { return (uint16_t)(p[0] | p[1] << 8); }
@@ -27,7 +28,58 @@ uint32_t le32(const uint8_t* p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | 
 void put16(std::vector<uint8_t>& o, uint32_t v) { o.push_back((uint8_t)v); o.push_back((uint8_t)(v >> 8)); }
 void put32(std::vector<uint8_t>& o, uint32_t v) { put16(o, v & 0xFFFF); put16(o, v >> 16); }
 
+constexpr uint32_t kZeroDos = 0x00210000u;   // 1980-01-01 00:00 as a DOS date (high 16 bits) and time
+
+std::string timeText(int y, int mo, int d, int h, int mi, int s) {
+    char t[32];
+    std::snprintf(t, sizeof t, "%04d-%02d-%02dT%02d:%02d:%02d", y, mo, d, h, mi, s);
+    return t;
+}
+
+// A DOS date and time as yyyy-mm-ddThh:mm:ss, the fields as they are.
+std::string timeOfDos(uint16_t date, uint16_t time) {
+    return timeText(1980 + (date >> 9), (date >> 5) & 15, date & 31, time >> 11, (time >> 5) & 63, (time & 31) * 2);
+}
+
+// yyyy-mm-ddThh:mm:ss as a DOS date and time, seconds rounded down to even. A time a zip cannot hold, before 1980 or
+// after 2107, or not in that form, is the zip's zero.
+uint32_t dosOf(const std::string& t) {
+    if (t.size() != 19 || t[4] != '-' || t[7] != '-' || t[10] != 'T' || t[13] != ':' || t[16] != ':') return kZeroDos;
+    for (size_t k : {0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18})
+        if (t[k] < '0' || t[k] > '9') return kZeroDos;
+    auto num = [&](size_t at, size_t n) {
+        int v = 0;
+        for (size_t k = 0; k < n; ++k) v = v * 10 + (t[at + k] - '0');
+        return v;
+    };
+    const int y = num(0, 4), mo = num(5, 2), d = num(8, 2), h = num(11, 2), mi = num(14, 2), s = num(17, 2);
+    if (y < 1980 || y > 2107 || mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59) return kZeroDos;
+    return (uint32_t)((y - 1980) << 9 | mo << 5 | d) << 16 | (uint32_t)(h << 11 | mi << 5 | s >> 1);
+}
+
 } // namespace
+
+const char* const kTimeZero = "1980-01-01T00:00:00";
+
+std::string timeOf(int64_t ms, bool local) {
+    const std::time_t t = (std::time_t)(ms / 1000 - (ms < 0 && ms % 1000 ? 1 : 0));
+    std::tm tm{};
+#ifdef _WIN32
+    if (local ? localtime_s(&tm, &t) : gmtime_s(&tm, &t)) return kTimeZero;
+#else
+    if (!(local ? localtime_r(&t, &tm) : gmtime_r(&t, &tm))) return kTimeZero;
+#endif
+    return timeText(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
+}
+
+std::string now() { return timeOf((int64_t)std::time(nullptr) * 1000, true); }
+
+std::string newest(const std::vector<Entry>& entries) {
+    std::string best;
+    for (auto& e : entries)
+        if (e.modified > best && e.modified != kTimeZero) best = e.modified;
+    return best;
+}
 
 uint32_t crc32(const std::vector<uint8_t>& d) {
     struct Table {
@@ -521,6 +573,7 @@ bool read(const std::vector<uint8_t>& file, std::vector<Entry>& out) {
         if (n - at - kCentralSize < nameLen + extraLen + commentLen) return false;
         Entry e;
         e.name = entryPath(p + at + kCentralSize, nameLen, flags & kUtf8Names);
+        e.modified = timeOfDos(le16(p + at + 14), le16(p + at + 12));
         at += kCentralSize + nameLen + extraLen + commentLen;
         if (e.name.empty()) continue;   // a folder, a hidden file
         if (flags & kEncrypted) return false;
@@ -550,13 +603,13 @@ std::vector<uint8_t> write(const std::vector<Entry>& entries, const std::vector<
         if (k < tryDeflate.size() && tryDeflate[k] && !e.data.empty()) packed = deflate(e.data);
         const bool deflated = !packed.empty() && packed.size() < e.data.size();
         const std::vector<uint8_t>& body = deflated ? packed : e.data;
-        const uint32_t at = (uint32_t)out.size(), crc = crc32(e.data), size = (uint32_t)e.data.size();
+        const uint32_t at = (uint32_t)out.size(), crc = crc32(e.data), size = (uint32_t)e.data.size(), dos = dosOf(e.modified);
         auto fields = [&](std::vector<uint8_t>& o) {   // what a file's header and its directory entry share
             put16(o, kVersion);
             put16(o, kUtf8Names);
             put16(o, deflated ? kDeflated : kStored);
-            put16(o, 0);   // time
-            put16(o, kNoDate);
+            put16(o, dos & 0xFFFF);   // time
+            put16(o, dos >> 16);      // date
             put32(o, crc);
             put32(o, (uint32_t)body.size());
             put32(o, size);

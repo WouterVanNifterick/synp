@@ -62,6 +62,11 @@
   written, counted with the category's condition left out, as `category`'s is. FSVR's 22 category rows count FS1R
   codes, which the shared words cannot give back: `category` names Rd and Pi both Winds. 3 catalog queries more,
   2 library steps more.
+- Real dates in zips (format.md 3.2, 7.2): a writer dates a patch's entries with the time it writes them, on its own
+  clock, in place of 1980-01-01 00:00; a reader reads them back (`modified`, `yyyy-mm-ddThh:mm:ss`). A `.synpack`'s
+  patches keep their dates, and its other files take the newest. `synp::write`, `writeStored`, `writeSynp`,
+  `writeSynpStored` and `saveSynp` take the time (now when not given). 1 zip case more; the synp cases are rewritten
+  at their `writtenAt`.
 
 ## Revision 2, 2026-12-10
 

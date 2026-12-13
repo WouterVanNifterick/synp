@@ -13,8 +13,9 @@
  * - `readZipEntries` checks each entry's size and CRC-32, holds the archive to limits before anything is inflated, and
  *   refuses rather than skips: a damaged patch is not a patch. Methods 0 and 8 only; no ZIP64, no split archives.
  *
- * Writing (`writeZip`) is deterministic: the entries in the order given, each dated 1980-01-01 00:00, names in UTF-8 with
- * the flag, stored unless the caller's `deflate` packs it. `deflateRaw` and `inflate` are the platform's
+ * Each entry's date is read (`modified`) and written as the zip keeps it, 4.4.6: a clock time with no zone, to two seconds.
+ * Writing (`writeZip`) is deterministic: the entries in the order given, each dated with its `modified`, else 1980-01-01
+ * 00:00, names in UTF-8 with the flag, stored unless the caller's `deflate` packs it. `deflateRaw` and `inflate` are the platform's
  * `CompressionStream` and `DecompressionStream`, in the page and in Node alike.
  */
 
@@ -122,6 +123,8 @@ export interface ZipDirectoryEntry {
   crc: number;
   /** Offset of the local header in the file (after the stub shift). */
   offset: number;
+  /** Its date and time, as `zipTime` gives them: `yyyy-mm-ddThh:mm:ss`. */
+  modified: string;
 }
 
 /** The entries worth opening, in directory order. Throws when the directory is not where the EOCD says. */
@@ -158,6 +161,7 @@ export function readDirectory(b: Uint8Array, eocd: Eocd): ZipDirectoryEntry[] {
       size: u32(b, head + 24),
       crc: u32(b, head + 16),
       offset: u32(b, head + 42) + shift,
+      modified: zipTimeOf(u16(b, head + 14), u16(b, head + 12)),
     });
   }
   return entries;
@@ -194,7 +198,42 @@ export interface ZipFileEntry {
   /** The entry's path, `/` between folders. */
   name: string;
   data: Uint8Array;
+  /**
+   * When it was written, `yyyy-mm-ddThh:mm:ss`, as the clock where it was written showed it (a zip holds no zone). A
+   * read entry has it; one written without it is dated 1980-01-01 00:00.
+   */
+  modified?: string;
 }
+
+const two = (n: number): string => String(n).padStart(2, "0");
+
+/** The zip's zero: 1980-01-01 00:00, the first time a zip can hold. */
+export const ZIP_TIME_ZERO = "1980-01-01T00:00:00";
+
+/** A DOS date and time (APPNOTE 4.4.6) as `yyyy-mm-ddThh:mm:ss`, the fields as they are. */
+export function zipTimeOf(date: number, time: number): string {
+  return `${1980 + (date >> 9)}-${two((date >> 5) & 15)}-${two(date & 31)}T${two(time >> 11)}:${two((time >> 5) & 63)}:${two((time & 31) * 2)}`;
+}
+
+/** The time `when` (else now) on this machine's clock, as `yyyy-mm-ddThh:mm:ss`: the time a writer dates its entries. */
+export function zipTime(when: Date = new Date()): string {
+  return `${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())}T${two(when.getHours())}:${two(when.getMinutes())}:${two(when.getSeconds())}`;
+}
+
+/**
+ * `yyyy-mm-ddThh:mm:ss` as a DOS date (high 16 bits) and time (low 16): seconds rounded down to even. A time a zip cannot
+ * hold, before 1980 or after 2107, or not in that form, is the zip's zero.
+ */
+export function dosTime(modified: string | undefined): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/.exec(modified ?? "");
+  if (!m) return ZERO_DOS;
+  const [year, month, day, hour, minute, second] = m.slice(1).map(Number);
+  if (year < 1980 || year > 2107 || month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) return ZERO_DOS;
+  return ((((year - 1980) << 9) | (month << 5) | day) * 0x10000 + ((hour << 11) | (minute << 5) | (second >> 1))) >>> 0;
+}
+
+/** 1980-01-01 00:00 as a DOS date and time. */
+const ZERO_DOS = ((0 << 9) | (1 << 5) | 1) * 0x10000;
 
 export interface ZipLimits {
   /** Entries at most, folders not counted. */
@@ -244,18 +283,16 @@ export async function readZipEntries(bytes: Uint8Array, limits: ZipLimits): Prom
     }
     if (data.length !== entry.size) throw new ZipError(`${entry.path}: damaged (${data.length} bytes where the directory says ${entry.size})`);
     if (crc32(data) !== entry.crc) throw new ZipError(`${entry.path}: damaged (its checksum does not match)`);
-    out.push({ name: entry.path, data });
+    out.push({ name: entry.path, data, modified: entry.modified });
   }
   return out;
 }
 
-/** 1980-01-01 as a DOS date: the first day a zip can hold. */
-const DOS_DATE = (0 << 9) | (1 << 5) | 1;
 const UTF8_FLAG = 0x0800;
 
 /**
- * A zip archive of the entries, in the order given. `deflate` may pack an entry (raw deflate, as `node:zlib`'s
- * `deflateRawSync` gives it); an entry it returns nothing for is stored.
+ * A zip archive of the entries, in the order given, each dated with its `modified` (else 1980-01-01 00:00). `deflate` may
+ * pack an entry (raw deflate, as `node:zlib`'s `deflateRawSync` gives it); an entry it returns nothing for is stored.
  */
 export function writeZip(entries: readonly ZipFileEntry[], deflate?: (entry: ZipFileEntry) => Uint8Array | undefined): Uint8Array {
   if (entries.length > 0xffff) throw new ZipError("more than 65,535 entries, which needs ZIP64");
@@ -269,6 +306,7 @@ export function writeZip(entries: readonly ZipFileEntry[], deflate?: (entry: Zip
     const body = packed ?? entry.data;
     const method = packed ? 8 : 0;
     const crc = crc32(entry.data);
+    const dos = dosTime(entry.modified);
 
     const local = new Uint8Array(30);
     const l = new DataView(local.buffer);
@@ -276,8 +314,8 @@ export function writeZip(entries: readonly ZipFileEntry[], deflate?: (entry: Zip
     l.setUint16(4, 20, true);
     l.setUint16(6, UTF8_FLAG, true);
     l.setUint16(8, method, true);
-    l.setUint16(10, 0, true);
-    l.setUint16(12, DOS_DATE, true);
+    l.setUint16(10, dos & 0xffff, true);
+    l.setUint16(12, dos >>> 16, true);
     l.setUint32(14, crc, true);
     l.setUint32(18, body.length, true);
     l.setUint32(22, entry.data.length, true);
@@ -291,8 +329,8 @@ export function writeZip(entries: readonly ZipFileEntry[], deflate?: (entry: Zip
     r.setUint16(6, 20, true);
     r.setUint16(8, UTF8_FLAG, true);
     r.setUint16(10, method, true);
-    r.setUint16(12, 0, true);
-    r.setUint16(14, DOS_DATE, true);
+    r.setUint16(12, dos & 0xffff, true);
+    r.setUint16(14, dos >>> 16, true);
     r.setUint32(16, crc, true);
     r.setUint32(20, body.length, true);
     r.setUint32(24, entry.data.length, true);

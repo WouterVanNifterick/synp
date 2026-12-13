@@ -106,6 +106,15 @@ std::vector<Value> casesOf(const std::string& area) {
     return doc.get("cases")->items;
 }
 
+// The time the synp cases are rewritten at: their cases.json's writtenAt (format.md 3.2).
+std::string synpWrittenAt() {
+    std::vector<uint8_t> raw;
+    Value doc;
+    if (!readFile(root / "conformance" / "synp" / "cases.json", raw) || !json::parse(raw, doc)) return "";
+    const Value* at = doc.get("writtenAt");
+    return at && at->type == Value::String ? at->s : "";
+}
+
 struct Count {
     std::string area;
     int run = 0, passed = 0;
@@ -230,6 +239,7 @@ std::string zipCase(const Value& kase, const Value& expect) {
         if (e.name != str(want[k], "name") || (double)e.data.size() != num(want[k], "size") ||
             (double)zip::crc32(e.data) != num(want[k], "crc32") || sha(e.data) != str(want[k], "sha256"))
             return "entry " + std::to_string(k) + " is " + e.name + ", " + std::to_string(e.data.size()) + " bytes";
+        if (e.modified != str(want[k], "modified")) return "entry " + std::to_string(k) + " is dated " + e.modified;
     }
     if (const Value* w = member(kase, "write"); w && w->type == Value::Bool && w->b) {
         const Value& bytes = *expect.get("bytes");
@@ -320,7 +330,9 @@ std::string synpCase(const Value& kase, const Value& expect) {
     }
     // Stored, the bytes are the vectors' to the byte; deflated, this writer's own bytes, which must read back as the
     // same content.
-    const std::vector<uint8_t> stored = synp::writeStored(p), deflated = synp::write(p);
+    static const std::string at = synpWrittenAt();
+    if (at.empty()) return "no writtenAt in synp/cases.json";
+    const std::vector<uint8_t> stored = synp::writeStored(p, at), deflated = synp::write(p, at);
     const Value& rewritten = *expect.get("rewritten");
     const Value& pinned = *rewritten.get("stored");
     if ((double)stored.size() != num(pinned, "size") || sha(stored) != str(pinned, "sha256"))

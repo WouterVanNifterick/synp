@@ -68,8 +68,9 @@ void moveRetry(const fs::path& from, const fs::path& to);
 bool folderEntries(const fs::path& dir, std::vector<zip::Entry>& out);
 // A pack file's zip: its entries under the folder the pack starts in (format.md 7.2), by their paths there.
 bool packFileEntries(const fs::path& file, std::vector<zip::Entry>& out);
-// The entries of a pack file or a .synpack being made: written as a patch's are (format.md 3.2), media stored.
-std::vector<uint8_t> packZip(std::vector<zip::Entry> entries);
+// The entries of a pack file or a .synpack being made: written as a patch's are (format.md 3.2), media stored. An
+// entry with no date of its own (a file of the pack beside its patches) takes the newest of the others', else at.
+std::vector<uint8_t> packZip(std::vector<zip::Entry> entries, const std::string& at);
 
 // The files of the pack files a write works in (spec/library.md 8.5) that are not in their work folders yet: put
 // there only when the write touches them, as a file is what costs on a disk. there(), uniqueIn and a work folder's
@@ -272,6 +273,9 @@ struct Library::Core {
     int64_t nowMs() const;
     std::string today() const;
     std::string nowIso() const;
+    // Now as a zip dates an entry (format.md 3.2): this machine's clock; UTC's under config.test, so the vectors' bytes
+    // are the same on every machine.
+    std::string zipNow() const;
     std::string newUid();
 
     // ---- requests (library_reads.cpp, library_writes.cpp)

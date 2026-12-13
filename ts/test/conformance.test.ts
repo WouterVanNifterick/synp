@@ -52,6 +52,7 @@ interface Entry {
   name: string;
   text?: string;
   hex?: string;
+  modified?: string;
 }
 const entryData = (e: Entry): Uint8Array => (e.text !== undefined ? new TextEncoder().encode(e.text) : fromHex(e.hex ?? ''));
 
@@ -85,12 +86,18 @@ describe('the format vectors', () => {
     'zip %s',
     async (_, c) => {
       const got = await refusedOr(async () => ({
-        entries: (await readZipEntries(bytes(`zip/${c.file}`), SYNP_LIMITS)).map((e) => ({ name: e.name, size: e.data.length, crc32: crc32(e.data), sha256: sha256(e.data) })),
+        entries: (await readZipEntries(bytes(`zip/${c.file}`), SYNP_LIMITS)).map((e) => ({
+          name: e.name,
+          size: e.data.length,
+          crc32: crc32(e.data),
+          sha256: sha256(e.data),
+          modified: e.modified,
+        })),
       }));
       const { bytes: written, ...read } = c.expect;
       expect(got).toEqual(read);
       if (c.write) {
-        const out = writeZip((c.entries ?? []).map((e) => ({ name: e.name, data: entryData(e) })));
+        const out = writeZip((c.entries ?? []).map((e) => ({ name: e.name, data: entryData(e), modified: e.modified })));
         expect({ size: out.length, sha256: sha256(out) }).toEqual({ size: written!.size, sha256: written!.sha256 });
         expect(sha256(bytes(`zip/${written!.file}`))).toBe(written!.sha256);
       }
@@ -102,7 +109,7 @@ describe('the format vectors', () => {
       const synp = c.folder ? synpFromEntries(folderFiles(at(`conformance/synp/${c.folder}`))) : await readSynp(bytes(`synp/${c.file}`));
       const deflated = await writeSynp(synp);
       expect(await synpFileContent(deflated)).toBe(await contentOfSynp(synp));
-      return synpAnswer(synp);
+      return synpAnswer(synp, (json('conformance/synp/cases.json') as { writtenAt: string }).writtenAt);
     });
     expect(got).toEqual(asJson(c.expect));
   });

@@ -286,7 +286,7 @@ Value Library::Core::doSave(const Value& r, Tx& tx) {
     } else {
         patch.meta.set("modified", Value::string(today()));
     }
-    const std::vector<uint8_t> bytes = write(patch);
+    const std::vector<uint8_t> bytes = write(patch, zipNow());
     if (bytes.size() > kMostBytes) fail("limits", "the patch is over format.md's limits");
     tx.write(src, in, bytes);
     Value ok = Value::object();
@@ -404,7 +404,7 @@ std::string Library::Core::editOne(const Found& f, const Value* set, const std::
     patch.meta.set("modified", Value::string(today()));
     tx.carryFrom(src, in, src, in);
     tx.history(src, in, uid);
-    tx.write(src, in, write(patch));
+    tx.write(src, in, write(patch, zipNow()));
     return uidKey(uid);
 }
 
@@ -420,7 +420,7 @@ std::vector<uint8_t> Library::Core::ownUid(const std::vector<uint8_t>& bytes, co
             if (f.slug != slug || f.path != path) mine = false;
     if (mine) return bytes;
     patch.meta.set("uid", Value::string(newUid()));
-    return write(patch);
+    return write(patch, zipNow());
 }
 
 Value Library::Core::doWrite(const std::string& op, const Value& r, Tx& tx) {
@@ -790,7 +790,7 @@ Value Library::Core::doWrite(const std::string& op, const Value& r, Tx& tx) {
                         links.items.push_back(link);
                         patch.meta.set("links", links);
                     }
-                    bytes = write(patch);
+                    bytes = write(patch, zipNow());
                     if (folder && extOf(path) != "synp") path += ".synp";
                 }
                 tx.write(destSrc, destIn, bytes, destSlug, path);

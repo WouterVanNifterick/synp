@@ -77,9 +77,12 @@ export function vectorTable(sql: Sql, name: string): { columns: string[]; rows: 
 const hex = (bytes: ArrayBuffer): string => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const sha256 = async (bytes: Uint8Array): Promise<string> => hex(await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>));
 
-/** The answer to a `.synp` case, in the shape `cases.json` keeps it; a value as JSON gives it back. */
-export async function synpAnswer(synp: Synp): Promise<unknown> {
-  const stored = writeSynpStored(synp);
+/**
+ * The answer to a `.synp` case, in the shape `cases.json` keeps it; a value as JSON gives it back. It is rewritten
+ * stored with its entries dated `at`, the cases' `writtenAt`.
+ */
+export async function synpAnswer(synp: Synp, at: string): Promise<unknown> {
+  const stored = writeSynpStored(synp, at);
   const entries = [];
   for (const [name, data] of [...synp.entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) entries.push({ name, size: data.length, sha256: await sha256(data) });
   return JSON.parse(

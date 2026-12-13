@@ -378,6 +378,9 @@ std::string runCase(const Value& kase, const fs::path& root, const fs::path& fol
                             continue;
                         }
                         if (it == entries.end()) return at + ": " + name + " is not there";
+                        if (const Value* when = e.second.get("modified"); when && when->str() != it->modified)
+                            return at + ": " + name + " is dated " + it->modified + ", not " + when->str();
+                        if (!e.second.get("json") && !e.second.get("hex") && !e.second.get("text") && !e.second.get("from")) continue;
                         if (const std::string bad = check(name, it->data, e.second); !bad.empty()) return at + ": " + bad;
                     }
                     continue;

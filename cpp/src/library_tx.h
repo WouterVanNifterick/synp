@@ -210,14 +210,14 @@ struct Library::Core::Tx {
             if (cut == std::string::npos) files[e.name].push_back(std::move(e));
             else {
                 folders.insert(e.name.substr(0, cut));
-                files[e.name.substr(0, cut)].push_back({e.name.substr(cut + 1), std::move(e.data)});
+                files[e.name.substr(0, cut)].push_back({e.name.substr(cut + 1), std::move(e.data), e.modified});
             }
         }
         std::set<std::string> names;
         for (auto& [path, list] : files) {
             if (!names.insert(lowerAscii(path)).second || (!folders.count(path) && list.size() > 1))
                 fail("io", s.fileIn + " holds two entries of one name: " + path);
-            std::vector<uint8_t> bytes = folders.count(path) ? packZip(std::move(list)) : std::move(list[0].data);
+            std::vector<uint8_t> bytes = folders.count(path) ? packZip(std::move(list), c.zipNow()) : std::move(list[0].data);
             const fs::path to = abs(s.source, joinPath(s.workIn, path));
             if (path.find('/') != std::string::npos || folders.count(path) || extOf(path) == "synp" || extOf(path) == "fsvr") {
                 pend.add(to, std::move(bytes));   // on disk when a write touches it
@@ -250,7 +250,7 @@ struct Library::Core::Tx {
             if (rel == "index.json" || rel == kPackManifest || rel == "collection.json" || rel == "bank.json") return;
             std::vector<zip::Entry> inner;
             if (extOf(rel) == "synp" && zip::is(bytes) && zip::read(bytes, inner)) {
-                for (auto& e : inner) out.push_back({id + "/" + rel + "/" + e.name, std::move(e.data)});
+                for (auto& e : inner) out.push_back({id + "/" + rel + "/" + e.name, std::move(e.data), e.modified});
                 return;
             }
             out.push_back({id + "/" + rel, std::move(bytes)});
@@ -458,7 +458,7 @@ struct Library::Core::Tx {
                 Patch patch;
                 std::string err;
                 if (!folderEntries(abs(src, in), entries) || !fromEntries(std::move(entries), patch, err)) fail("io", "cannot read " + in);
-                writeWhole(abs(src, o.to), writeStored(patch));
+                writeWhole(abs(src, o.to), writeStored(patch, c.zipNow()));
             }
             record(o);
             trash(src, in);
@@ -524,7 +524,7 @@ struct Library::Core::Tx {
             if (fs::is_directory(abs(src, in), ec)) {   // an exploded patch, zipped as a .synp is
                 std::vector<zip::Entry> entries;
                 if (!folderEntries(abs(src, in), entries)) fail("io", "cannot read " + in);
-                bytes = packZip(std::move(entries));
+                bytes = packZip(std::move(entries), c.zipNow());
             } else if (!readBytes(abs(src, in), bytes)) {
                 fail("io", "cannot read " + in);
             }

@@ -64,8 +64,12 @@ Value rowJson(const CatalogItem& r) {
 
 } // namespace
 
-// The entries of a pack file or a .synpack being made: written as a patch's are (format.md 3.2), media stored.
-std::vector<uint8_t> lib::packZip(std::vector<zip::Entry> entries) {
+// The entries of a pack file or a .synpack being made: written as a patch's are (format.md 3.2), media stored; an
+// entry with no date of its own takes the newest of the others', else at.
+std::vector<uint8_t> lib::packZip(std::vector<zip::Entry> entries, const std::string& at) {
+    const std::string newest = zip::newest(entries);
+    for (auto& e : entries)
+        if (e.modified.empty()) e.modified = newest.empty() ? at : newest;
     std::sort(entries.begin(), entries.end(), [](const zip::Entry& a, const zip::Entry& b) { return json::compareUtf16(a.name, b.name) < 0; });
     std::vector<bool> deflate;
     for (auto& e : entries) {
@@ -425,7 +429,7 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
                 if (!config.builder.empty()) origin.set("tool", Value::string(config.builder));
                 patch.meta.set("origin", origin);
                 const std::string file = freeName(safeName(patch.text("name")) + ".synp");
-                tx.write(src, joinPath(folder, file), write(patch));
+                tx.write(src, joinPath(folder, file), write(patch, zipNow()));
                 Value v = Value::object();
                 v.set("name", Value::string(name));
                 v.set("path", Value::string(joinPath(section, file)));
@@ -549,7 +553,7 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
                 if (extOf(path) == "synp" && zip::is(bytes)) {
                     std::vector<zip::Entry> inner;
                     if (!zip::read(bytes, inner)) fail("io", "cannot read " + f.path);
-                    for (auto& e : inner) entries.push_back({id + "/" + path + "/" + e.name, std::move(e.data)});
+                    for (auto& e : inner) entries.push_back({id + "/" + path + "/" + e.name, std::move(e.data), e.modified});
                 } else {
                     entries.push_back({id + "/" + path, std::move(bytes)});
                 }
@@ -635,8 +639,9 @@ std::vector<uint8_t> Library::Core::synpackBytes(PackInfo shape, const PackInfo*
             if (under.empty()) return false;
             Patch patch;
             std::string err;
+            const std::string at = zip::newest(under);
             if (!fromEntries(std::move(under), patch, err)) return false;
-            out = writeStored(patch);
+            out = writeStored(patch, at.empty() ? zipNow() : at);
             return true;
         };
         try {
@@ -692,7 +697,7 @@ std::vector<uint8_t> Library::Core::synpackBytes(PackInfo shape, const PackInfo*
     entries.erase(std::remove_if(entries.begin(), entries.end(), [&](const zip::Entry& e) { return e.name == id + "/" + kPackManifest; }), entries.end());
     entries.push_back({id + "/" + kPackManifest, std::vector<uint8_t>(packText.begin(), packText.end())});
     if (entries.size() > 65535) fail("limits", "a .synpack holds at most 65,535 entries");
-    return packZip(std::move(entries));
+    return packZip(std::move(entries), zipNow());
 }
 
 } // namespace synp

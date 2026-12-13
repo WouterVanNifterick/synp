@@ -361,14 +361,22 @@ static bool media(const std::string& name) {
     return ext == ".ogg" || ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".webp";
 }
 
-std::vector<uint8_t> write(const Patch& p) {
-    const std::vector<zip::Entry> entries = entriesOf(p);
+// The entries as written, each dated at, else now.
+static std::vector<zip::Entry> datedEntriesOf(const Patch& p, const std::string& at) {
+    std::vector<zip::Entry> entries = entriesOf(p);
+    const std::string when = at.empty() ? zip::now() : at;
+    for (auto& e : entries) e.modified = when;
+    return entries;
+}
+
+std::vector<uint8_t> write(const Patch& p, const std::string& at) {
+    const std::vector<zip::Entry> entries = datedEntriesOf(p, at);
     std::vector<bool> deflate;
     for (auto& e : entries) deflate.push_back(!media(e.name));
     return zip::write(entries, deflate);
 }
 
-std::vector<uint8_t> writeStored(const Patch& p) { return zip::write(entriesOf(p)); }
+std::vector<uint8_t> writeStored(const Patch& p, const std::string& at) { return zip::write(datedEntriesOf(p, at)); }
 
 std::string content(const std::vector<zip::Entry>& entries) {
     std::vector<const zip::Entry*> sorted;

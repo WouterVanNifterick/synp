@@ -7,7 +7,7 @@
  * content (`synpContent`) is not written (`saveSynp`). Entries this code does not know are kept as they were.
  */
 
-import { deflateRaw, readZipEntries, writeZip, ZipError, zipEntryNames } from "./zip";
+import { deflateRaw, readZipEntries, writeZip, ZipError, zipEntryNames, zipTime } from "./zip";
 import { emptyMeta, metaJson, parseMeta, type SynpMeta, type SynpPayload } from "./meta";
 
 export const SYNP_EXTENSION = "synp";
@@ -120,25 +120,32 @@ export async function readSynp(bytes: Uint8Array): Promise<Synp> {
   throw new ZipError("not a zip archive and not an FSVR preset");
 }
 
-/** The entries as written: `meta.json` from `meta`, then every entry, all in name order. */
-export function synpEntries(synp: Pick<Synp, "meta" | "entries">): { name: string; data: Uint8Array }[] {
-  const all: { name: string; data: Uint8Array }[] = [{ name: SYNP_META, data: encoder.encode(metaJson(synp.meta)) }];
-  for (const [name, data] of synp.entries) if (name !== SYNP_META) all.push({ name, data });
+/**
+ * The entries as written: `meta.json` from `meta`, then every entry, all in name order, each dated `at` (section 3.2),
+ * `yyyy-mm-ddThh:mm:ss` on the writer's clock; now when not given.
+ */
+export function synpEntries(synp: Pick<Synp, "meta" | "entries">, at: string = zipTime()): { name: string; data: Uint8Array; modified: string }[] {
+  const all: { name: string; data: Uint8Array; modified: string }[] = [{ name: SYNP_META, data: encoder.encode(metaJson(synp.meta)), modified: at }];
+  for (const [name, data] of synp.entries) if (name !== SYNP_META) all.push({ name, data, modified: at });
   return all.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
-/** A `.synp` as bytes with every entry stored: the same patch gives the same bytes in every implementation. */
-export function writeSynpStored(synp: Pick<Synp, "meta" | "entries">): Uint8Array {
-  return writeZip(synpEntries(synp));
+/**
+ * A `.synp` as bytes with every entry stored, dated `at` (now when not given): the same patch written at the same time
+ * gives the same bytes in every implementation.
+ */
+export function writeSynpStored(synp: Pick<Synp, "meta" | "entries">, at?: string): Uint8Array {
+  return writeZip(synpEntries(synp, at));
 }
 
 /**
  * A `.synp` as bytes, as a writer SHOULD write it (section 3.2): each entry deflated, but for media (`SYNP_STORED`) and
- * an entry whose deflated form is not smaller, which are stored. The same patch gives this code the same bytes; another
- * implementation's deflate may pack it otherwise, with the same content.
+ * an entry whose deflated form is not smaller, which are stored; each dated `at`, now when not given. The same patch
+ * written at the same time gives this code the same bytes; another implementation's deflate may pack it otherwise, with
+ * the same content.
  */
-export async function writeSynp(synp: Pick<Synp, "meta" | "entries">): Promise<Uint8Array> {
-  const entries = synpEntries(synp);
+export async function writeSynp(synp: Pick<Synp, "meta" | "entries">, at?: string): Promise<Uint8Array> {
+  const entries = synpEntries(synp, at);
   const packed = new Map<string, Uint8Array>();
   for (const entry of entries) {
     if (entry.data.length === 0 || SYNP_STORED.test(entry.name)) continue;
@@ -175,14 +182,15 @@ export async function synpFileContent(bytes: Uint8Array): Promise<string> {
 
 /**
  * The bytes to save a patch as, or undefined when the file it would replace already holds the same content: a writer
- * MUST NOT rewrite such a file (section 3.2). A file that is not a readable zip is replaced.
+ * MUST NOT rewrite such a file (section 3.2), so a patch's date is when its content last changed. A file that is not a
+ * readable zip is replaced. The entries are dated `at`, now when not given.
  */
-export async function saveSynp(synp: Pick<Synp, "meta" | "entries">, existing?: Uint8Array): Promise<Uint8Array | undefined> {
+export async function saveSynp(synp: Pick<Synp, "meta" | "entries">, existing?: Uint8Array, at?: string): Promise<Uint8Array | undefined> {
   if (existing) {
     const before = await synpFileContent(existing).catch(() => undefined);
     if (before !== undefined && before === (await contentOfSynp(synp))) return undefined;
   }
-  return writeSynp(synp);
+  return writeSynp(synp, at);
 }
 
 /** One load: the payloads of one type, in the order they are sent (section 3.1). */

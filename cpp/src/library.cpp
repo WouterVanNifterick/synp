@@ -95,6 +95,8 @@ std::string Library::Core::today() const {
     return std::to_string(y) + "-" + two(m) + "-" + two(d);
 }
 
+std::string Library::Core::zipNow() const { return zip::timeOf(nowMs(), !config.test); }
+
 std::string Library::Core::nowIso() const {
     const int64_t ms = nowMs();
     const int64_t days = ms / 86400000;

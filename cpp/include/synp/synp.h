@@ -74,12 +74,13 @@ bool fromEntries(std::vector<zip::Entry> entries, Patch& out, std::string& err);
 bool read(const std::vector<uint8_t>& bytes, Patch& out, std::string& err);
 // The entries as written: meta.json from meta, then the rest, all in name order.
 std::vector<zip::Entry> entriesOf(const Patch& p);
-// A .synp as a writer should write it: in name order, dated 1980-01-01, each entry deflated but media (.ogg, .jpg,
-// .jpeg, .png, .webp) and an entry deflate does not make smaller, which are stored. The same patch always gives the
-// same bytes here; another implementation's deflate may pack the same content otherwise.
-std::vector<uint8_t> write(const Patch& p);
+// A .synp as a writer should write it: in name order, every entry dated at (yyyy-mm-ddThh:mm:ss on the writer's
+// clock; now when empty), each deflated but media (.ogg, .jpg, .jpeg, .png, .webp) and an entry deflate does not make
+// smaller, which are stored. The same patch written at the same time always gives the same bytes here; another
+// implementation's deflate may pack the same content otherwise.
+std::vector<uint8_t> write(const Patch& p, const std::string& at = "");
 // The same with every entry stored: the bytes every implementation gives alike.
-std::vector<uint8_t> writeStored(const Patch& p);
+std::vector<uint8_t> writeStored(const Patch& p, const std::string& at = "");
 // A patch's content hash: the SHA-256 of one line "<SHA-256 of the entry's bytes> <name>\n" for each entry,
 // meta.json among them, in name order. However a patch is packed, the same content gives the same hash.
 std::string content(const std::vector<zip::Entry>& entries);

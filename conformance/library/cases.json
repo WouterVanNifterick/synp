@@ -634,7 +634,7 @@
       },
       "steps": [
         { "request": { "op": "refresh" }, "expect": { "ok": {} } },
-        { "request": { "op": "export", "pack": "user/pads", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgIAAAAIQDo7olg5AAAAH8BAAAZAAAAcGFkcy9HbGFzcy5zeW5wL21ldGEuanNvbk2QS4sCMRCE7/MrwpyXxdmXu9725WEXQRF84qGZtE5wJglJlAnifzediOMloT6qupI+ZYzlW2UacPmA5dZLnT8QO6KxQskAi6gPgpOhV/wN35bvk5fV/6Q/6g2fZx+Lp6/X7+InxSQ0SL6p2jo2Bp7oXsiYPipRYkKhyVXEeNtPpASHO2V8gOugA5l6SSOC2CSHQXDK2M7xKSX7baHRNXY2B7s7iw0viQU0oAIDpUMzmINpuoQGXyvgt9ApnrQZUcfvaHBl9Wh9e51ELV5jWpnFO1ypmnftEaVfX/Um3meqzs7ZBVBLAwQUAAAIAAAAACEAVmkeS0AAAABAAAAAGQAAAHBhZHMvR2xhc3Muc3lucC9wYXRjaC5zeXjwfQAAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojv3UEsDBBQAAAgAAAAAIQAWjamzEAAAABAAAAAOAAAAcGFkcy9SRUFETUUubWRBYm91dCB0aGUgcGFkcy4KUEsDBBQAAAgAAAAAIQCkCQd6CAAAAAgAAAAMAAAAcGFkcy9hcnQucG5niVBORw0KGgpQSwMEFAAACAgAAAAhAOcNLqOVAQAAdQIAAA8AAABwYWRzL2luZGV4Lmpzb25NUslu2zAQvfcrgjmzgRbaWm7dUqBFiwYBugk6jKiRTFgiBYp2bQT59w5FuOhFs+jNvMdHPsNg3YwealivZkF1fK1NTxcQcCa3amugTgWsHueFMR0pwr1MMzWUaVVKhoUZqJ9hVQeaEepMgO4ZumC/8m+v/URcfoulnnEMJTp/v5gxdDzNK5O8CBj0RJw2DXyccF3vgyJGxCBlIcxpmhiW7rJB0ZDmHWFBu33VV0OXSa4qKXNZySSrqkJmRAMp2ZeUdyoru7TcV/nQ99C2ApSdTrMJbHCkK0RyDmS8u27HcpwGdlI+2CDA4BwQRzYoqvIHjgo9jXabuaVf0etzgCpH6K3bfMAxhNHZUzjTGZ3Gbf/i2JNI6ezocA5apoheHJ01/QlzZMjx+j5KC4PKGh8ktv88ZONOdZJ+etj/Kh/l78+PxZfkIf9e/cze7t6l70Ek0cFoI694soO/45sJgqxWQXJ/KUA08HQ1od9GbANvjLn7cOFHwCa1XK88GTQc0KHy5Oof6OYbfPskt5CI5r9+2768+gtQSwMEFAAACAgAAAAhAE7oVeQ6AAAASwAAAA4AAABwYWRzL3BhY2suanNvbqvmUlBQKk7OSM1NVLJSMNIBcTNTgEylgsSUYiUwvySzJCcVJBQAF8rMTUwHCyUWlegV5KUrcdVyAQBQSwECFAAUAAAICAAAACEA6O6JYOQAAAB/AQAAGQAAAAAAAAAAAAAAAAAAAAAAcGFkcy9HbGFzcy5zeW5wL21ldGEuanNvblBLAQIUABQAAAgAAAAAIQBWaR5LQAAAAEAAAAAZAAAAAAAAAAAAAAAAABsBAABwYWRzL0dsYXNzLnN5bnAvcGF0Y2guc3l4UEsBAhQAFAAACAAAAAAhABaNqbMQAAAAEAAAAA4AAAAAAAAAAAAAAAAAkgEAAHBhZHMvUkVBRE1FLm1kUEsBAhQAFAAACAAAAAAhAKQJB3oIAAAACAAAAAwAAAAAAAAAAAAAAAAAzgEAAHBhZHMvYXJ0LnBuZ1BLAQIUABQAAAgIAAAAIQDnDS6jlQEAAHUCAAAPAAAAAAAAAAAAAAAAAAACAABwYWRzL2luZGV4Lmpzb25QSwECFAAUAAAICAAAACEATuhV5DoAAABLAAAADgAAAAAAAAAAAAAAAADCAwAAcGFkcy9wYWNrLmpzb25QSwUGAAAAAAYABgB9AQAAKAQAAAAA" } }, "treeHash": "start" }
+        { "request": { "op": "export", "pack": "user/pads", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgIAAAAIQDo7olg5AAAAH8BAAAZAAAAcGFkcy9HbGFzcy5zeW5wL21ldGEuanNvbk2QS4sCMRCE7/MrwpyXxdmXu9725WEXQRF84qGZtE5wJglJlAnifzediOMloT6qupI+ZYzlW2UacPmA5dZLnT8QO6KxQskAi6gPgpOhV/wN35bvk5fV/6Q/6g2fZx+Lp6/X7+InxSQ0SL6p2jo2Bp7oXsiYPipRYkKhyVXEeNtPpASHO2V8gOugA5l6SSOC2CSHQXDK2M7xKSX7baHRNXY2B7s7iw0viQU0oAIDpUMzmINpuoQGXyvgt9ApnrQZUcfvaHBl9Wh9e51ELV5jWpnFO1ypmnftEaVfX/Um3meqzs7ZBVBLAwQUAAAIAAAAACEAVmkeS0AAAABAAAAAGQAAAHBhZHMvR2xhc3Muc3lucC9wYXRjaC5zeXjwfQAAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojv3UEsDBBQAAAgAAKqmilsWjamzEAAAABAAAAAOAAAAcGFkcy9SRUFETUUubWRBYm91dCB0aGUgcGFkcy4KUEsDBBQAAAgAAKqmilukCQd6CAAAAAgAAAAMAAAAcGFkcy9hcnQucG5niVBORw0KGgpQSwMEFAAACAgAqqaKW+cNLqOVAQAAdQIAAA8AAABwYWRzL2luZGV4Lmpzb25NUslu2zAQvfcrgjmzgRbaWm7dUqBFiwYBugk6jKiRTFgiBYp2bQT59w5FuOhFs+jNvMdHPsNg3YwealivZkF1fK1NTxcQcCa3amugTgWsHueFMR0pwr1MMzWUaVVKhoUZqJ9hVQeaEepMgO4ZumC/8m+v/URcfoulnnEMJTp/v5gxdDzNK5O8CBj0RJw2DXyccF3vgyJGxCBlIcxpmhiW7rJB0ZDmHWFBu33VV0OXSa4qKXNZySSrqkJmRAMp2ZeUdyoru7TcV/nQ99C2ApSdTrMJbHCkK0RyDmS8u27HcpwGdlI+2CDA4BwQRzYoqvIHjgo9jXabuaVf0etzgCpH6K3bfMAxhNHZUzjTGZ3Gbf/i2JNI6ezocA5apoheHJ01/QlzZMjx+j5KC4PKGh8ktv88ZONOdZJ+etj/Kh/l78+PxZfkIf9e/cze7t6l70Ek0cFoI694soO/45sJgqxWQXJ/KUA08HQ1od9GbANvjLn7cOFHwCa1XK88GTQc0KHy5Oof6OYbfPskt5CI5r9+2768+gtQSwMEFAAACAgAqqaKW07oVeQ6AAAASwAAAA4AAABwYWRzL3BhY2suanNvbqvmUlBQKk7OSM1NVLJSMNIBcTNTgEylgsSUYiUwvySzJCcVJBQAF8rMTUwHCyUWlegV5KUrcdVyAQBQSwECFAAUAAAICAAAACEA6O6JYOQAAAB/AQAAGQAAAAAAAAAAAAAAAAAAAAAAcGFkcy9HbGFzcy5zeW5wL21ldGEuanNvblBLAQIUABQAAAgAAAAAIQBWaR5LQAAAAEAAAAAZAAAAAAAAAAAAAAAAABsBAABwYWRzL0dsYXNzLnN5bnAvcGF0Y2guc3l4UEsBAhQAFAAACAAAqqaKWxaNqbMQAAAAEAAAAA4AAAAAAAAAAAAAAAAAkgEAAHBhZHMvUkVBRE1FLm1kUEsBAhQAFAAACAAAqqaKW6QJB3oIAAAACAAAAAwAAAAAAAAAAAAAAAAAzgEAAHBhZHMvYXJ0LnBuZ1BLAQIUABQAAAgIAKqmilvnDS6jlQEAAHUCAAAPAAAAAAAAAAAAAAAAAAACAABwYWRzL2luZGV4Lmpzb25QSwECFAAUAAAICACqpopbTuhV5DoAAABLAAAADgAAAAAAAAAAAAAAAADCAwAAcGFkcy9wYWNrLmpzb25QSwUGAAAAAAYABgB9AQAAKAQAAAAA" } }, "treeHash": "start" }
       ]
     },
     {
@@ -680,10 +680,10 @@
             { "do": "write", "pack": "user/strings", "path": "pack.json" }
           ], "packs": ["user/strings"] } } },
           "tree": { "user/strings.synpack": { "zip": {
-            "strings/pack.json": { "json": { "schema": 2, "id": "strings", "title": "Strings", "vendor": "Example", "owner": "own" } },
-            "strings/index.json": { "json": { "format": "synpack-index", "version": 1, "pack": { "id": "strings", "owner": "own", "items": 1 } } },
-            "strings/Cello.synp/meta.json": { "json": { "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "name": "Cello" } },
-            "strings/Cello.synp/patch.syx": { "hex": "F07D0002F7" }
+            "strings/pack.json": { "json": { "schema": 2, "id": "strings", "title": "Strings", "vendor": "Example", "owner": "own" }, "modified": "2025-12-10T20:53:20" },
+            "strings/index.json": { "json": { "format": "synpack-index", "version": 1, "pack": { "id": "strings", "owner": "own", "items": 1 } }, "modified": "2025-12-10T20:53:20" },
+            "strings/Cello.synp/meta.json": { "json": { "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "name": "Cello" }, "modified": "1980-01-01T00:00:00" },
+            "strings/Cello.synp/patch.syx": { "hex": "F07D0002F7", "modified": "1980-01-01T00:00:00" }
           } } },
           "absent": ["user/.synp-work"]
         },
@@ -702,10 +702,11 @@
           ], "packs": ["user/strings"] } } },
           "tree": {
             "user/strings.synpack": { "zip": {
-              "strings/Cello.synp/meta.json": { "json": { "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "name": "Cello 2" } },
+              "strings/Cello.synp/meta.json": { "json": { "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "name": "Cello 2" }, "modified": "2025-12-10T20:53:20" },
+              "strings/Cello.synp/patch.syx": { "hex": "F07D0002F7", "modified": "2025-12-10T20:53:20" },
               "strings/Cello.synp": { "absent": true }
             } },
-            "user/.synp-history/01JF6Y8Q4ZKQ7M0F3V9X2B5C1F/1.synp": { "zip": { "meta.json": { "json": { "name": "Cello" } } } }
+            "user/.synp-history/01JF6Y8Q4ZKQ7M0F3V9X2B5C1F/1.synp": { "zip": { "meta.json": { "json": { "name": "Cello" }, "modified": "1980-01-01T00:00:00" } } }
           },
           "absent": ["user/.synp-work"]
         },
@@ -1417,7 +1418,7 @@
       "tree": { "factory/Bank.syx": { "hex": "F07D000102F7" } },
       "steps": [
         { "request": { "op": "refresh" }, "expect": { "ok": {} } },
-        { "request": { "op": "export", "pack": "factory/bank", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgAAAAAIQDO8z+1BgAAAAYAAAANAAAAYmFuay9CYW5rLnN5ePB9AAEC91BLAwQUAAAICAAAACEA5XZOvo0BAAA2AwAADwAAAGJhbmsvaW5kZXguanNvbrWRwW7bMAyG73sM7qoOlhN7to99gG2H3QIfWIm2hdiSISvJgqLvPtJOt6Io0F4KASIl8ddH/XqELsQJEzSwXP2M5njnvKU/oOBMcXHBQ6MVLAmnmWsesmqXlztt91nVFXXBZaKB5hEWM9CE0OQKnJVS9Ec+Ti6NxMv7bRkuniIv0+CivZsxpivvukTTwqAnBZ0bidPDYVV8W67SyjqXCiyi2XUFFqbOq4eCur3+rrEsygr3na2NqSvimFe72hptsS7rQmdkcrIFmpJA+dM4tq0CE8bT5AUER5IWhMuBfIrX9VWRU0GTSeKCAo+TVBzZn7UlnwaOBhP1YdU8pz8wubOUmkiYQlzEBuwl9DGcZvEWo8P1/jm6CTdkDH3ESXoZt+o50tnRRXTEtvH1dmtNhCb4JC22/+xjz4bmtUWgsvXR2wQsvP3E7X+6RUdQh3Y75/icrtNNqzl5uc9Vb6C+ZgKTIZifXiw4B2foPwZ+oYUPsMAMGNEkis19dP2Q4H26Frq+0X9fwmfR26cvfwFQSwMEFAAACAgAAAAhAFA+QOE/AAAATwAAAA4AAABiYW5rL3BhY2suanNvbqvmUlBQKk7OSM1NVLJSMNIBcTNTgEylpMS8bCUwvySzJCcVJOQEF8ovz0stAgmVZGQWpegWJBaVVCpx1XIBAFBLAQIUABQAAAgAAAAAIQDO8z+1BgAAAAYAAAANAAAAAAAAAAAAAAAAAAAAAABiYW5rL0Jhbmsuc3l4UEsBAhQAFAAACAgAAAAhAOV2Tr6NAQAANgMAAA8AAAAAAAAAAAAAAAAAMQAAAGJhbmsvaW5kZXguanNvblBLAQIUABQAAAgIAAAAIQBQPkDhPwAAAE8AAAAOAAAAAAAAAAAAAAAAAOsBAABiYW5rL3BhY2suanNvblBLBQYAAAAAAwADALQAAABWAgAAAAA=" } } }
+        { "request": { "op": "export", "pack": "factory/bank", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgAAKqmilvO8z+1BgAAAAYAAAANAAAAYmFuay9CYW5rLnN5ePB9AAEC91BLAwQUAAAICACqpopb5XZOvo0BAAA2AwAADwAAAGJhbmsvaW5kZXguanNvbrWRwW7bMAyG73sM7qoOlhN7to99gG2H3QIfWIm2hdiSISvJgqLvPtJOt6Io0F4KASIl8ddH/XqELsQJEzSwXP2M5njnvKU/oOBMcXHBQ6MVLAmnmWsesmqXlztt91nVFXXBZaKB5hEWM9CE0OQKnJVS9Ec+Ti6NxMv7bRkuniIv0+CivZsxpivvukTTwqAnBZ0bidPDYVV8W67SyjqXCiyi2XUFFqbOq4eCur3+rrEsygr3na2NqSvimFe72hptsS7rQmdkcrIFmpJA+dM4tq0CE8bT5AUER5IWhMuBfIrX9VWRU0GTSeKCAo+TVBzZn7UlnwaOBhP1YdU8pz8wubOUmkiYQlzEBuwl9DGcZvEWo8P1/jm6CTdkDH3ESXoZt+o50tnRRXTEtvH1dmtNhCb4JC22/+xjz4bmtUWgsvXR2wQsvP3E7X+6RUdQh3Y75/icrtNNqzl5uc9Vb6C+ZgKTIZifXiw4B2foPwZ+oYUPsMAMGNEkis19dP2Q4H26Frq+0X9fwmfR26cvfwFQSwMEFAAACAgAqqaKW1A+QOE/AAAATwAAAA4AAABiYW5rL3BhY2suanNvbqvmUlBQKk7OSM1NVLJSMNIBcTNTgEylpMS8bCUwvySzJCcVJOQEF8ovz0stAgmVZGQWpegWJBaVVCpx1XIBAFBLAQIUABQAAAgAAKqmilvO8z+1BgAAAAYAAAANAAAAAAAAAAAAAAAAAAAAAABiYW5rL0Jhbmsuc3l4UEsBAhQAFAAACAgAqqaKW+V2Tr6NAQAANgMAAA8AAAAAAAAAAAAAAAAAMQAAAGJhbmsvaW5kZXguanNvblBLAQIUABQAAAgIAKqmiltQPkDhPwAAAE8AAAAOAAAAAAAAAAAAAAAAAOsBAABiYW5rL3BhY2suanNvblBLBQYAAAAAAwADALQAAABWAgAAAAA=" } } }
       ]
     },
     {

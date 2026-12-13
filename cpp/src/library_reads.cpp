@@ -195,13 +195,14 @@ bool Library::Core::fileBytes(const PackInfo& p, const std::string& path, std::v
             }
         std::vector<zip::Entry> under;
         for (auto& e : all)
-            if (e.name.rfind(top + path + "/", 0) == 0) under.push_back({e.name.substr(top.size() + path.size() + 1), e.data});
+            if (e.name.rfind(top + path + "/", 0) == 0) under.push_back({e.name.substr(top.size() + path.size() + 1), e.data, e.modified});
         if (under.empty()) return false;
         folder = true;
         Patch patch;
         std::string err;
+        const std::string at = zip::newest(under);   // an exploded patch in a pack file keeps its dates
         if (!fromEntries(std::move(under), patch, err)) return false;
-        out = writeStored(patch);
+        out = writeStored(patch, at.empty() ? zipNow() : at);
         return true;
     }
     const fs::path abs = absolute(p.source, inSource(p, path));
@@ -213,7 +214,7 @@ bool Library::Core::fileBytes(const PackInfo& p, const std::string& path, std::v
         Patch patch;
         std::string err;
         if (!folderEntries(abs, entries) || !fromEntries(std::move(entries), patch, err)) return false;
-        out = writeStored(patch);
+        out = writeStored(patch, zipNow());
         return true;
     }
     return readBytes(abs, out);
