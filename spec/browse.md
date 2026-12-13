@@ -63,7 +63,8 @@ For the patch under the cursor (`get`):
 - category, the creator's tags, and apart from them the generated `character:` and `feature:` tags (format.md,
   section 5);
 - controller mappings, where the patch has them;
-- the preview (`preview.ogg`, played with Space) and the image;
+- the riff (format.md 3.6), played by a Play button and by Space;
+- the preview (`preview.ogg`, played by Space where the patch has no riff) and the image;
 - created and modified.
 
 ## 6. Marking
@@ -91,7 +92,7 @@ All three are the user's (`library-state.json`): they work on read-only packs to
 | --- | --- |
 | ↑ ↓ | move the cursor; with audition on, the patch under it plays |
 | Enter | load |
-| Space | play the preview |
+| Space | play the patch's riff, else its preview; again, stop it |
 | Esc | clear the search, then close |
 
 An app gives ◀ and ▶ keys of its own choosing, which work outside text fields.

@@ -215,14 +215,13 @@ Value Library::Core::doSave(const Value& r, Tx& tx) {
     const Value given = r.get("meta") && r.get("meta")->type == Value::Object ? *r.get("meta") : Value::object();
     if (r.get("meta") && r.get("meta")->type != Value::Object && r.get("meta")->type != Value::Null) fail("bad-request", "meta must be an object");
 
-    Patch patch;
+    Patch patch, was;   // was: the patch saved over, whose riffs a save keeps (8.2)
     std::string created, modifiedWas, uid, path, oldContent;
     bool hadModified = false;
     if (old) {
         if (extOf(old->path) != "synp") fail("bad-request", "only a .synp can be saved over: " + old->path);
         std::vector<uint8_t> bytes;
         bool folder = false;
-        Patch was;
         std::string err;
         if (!fileBytes(p, old->path, bytes, folder) || !synp::read(bytes, was, err)) fail("io", "cannot read " + old->path + (err.empty() ? "" : ": " + err));
         oldContent = contentAt(absolute(src, inSource(p, old->path)));
@@ -252,6 +251,16 @@ Value Library::Core::doSave(const Value& r, Tx& tx) {
     }
     patch.meta = metaOf(given, uid);
     entriesOf(r, patch);
+    if (old) {
+        // Over a patch, its riffs stay: its meta.riffs when the request gives none, and each riff file named that media
+        // does not give, as it was (library.md 8.2). "riffs": [] drops them.
+        if (!given.get("riffs"))
+            if (const Value* riffs = was.meta.get("riffs")) patch.meta.set("riffs", *riffs);
+        if (const Value* riffs = patch.meta.get("riffs"); riffs && riffs->type == Value::Array)
+            for (auto& one : riffs->items)
+                if (const Value* file = one.get("file"); file && file->type == Value::String && !patch.entry(file->s))
+                    if (const zip::Entry* e = was.entry(file->s)) patch.put(e->name, e->data);
+    }
     if (!created.empty()) patch.meta.set("created", Value::string(created));
     const std::string in = inSource(p, path);
 

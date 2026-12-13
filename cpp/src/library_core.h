@@ -7,6 +7,7 @@
 #include "synp/json.h"
 #include "synp/library.h"
 #include "synp/query.h"
+#include "synp/riff.h"
 #include "synp/synp.h"
 #include "synp/zip.h"
 #include <condition_variable>

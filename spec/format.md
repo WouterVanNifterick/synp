@@ -63,6 +63,7 @@ inside a `.synpack` alike. A reader takes an exploded patch as it takes the zip.
 | `data/*.syx` | the same SysEx split by what each file holds (section 3.1), in place of `patch.syx` |
 | `fs1x.json` | the FS1x editor's document, for what SysEx cannot hold |
 | another payload | another plug-in's state in that plug-in's own format (`state.vstpreset`, `state.clap-preset`, `state.fxp`) |
+| `riff.mid`, `riffs/*.mid` | a riff: the phrase the patch is heard by, a MIDI file (section 3.6) |
 | `preview.ogg` | a clip of the patch played (Opus); generated |
 | `preview.png` | the clip's spectrum strip; generated |
 | `image.jpg`, `image.png`, `image.webp` | a picture |
@@ -155,6 +156,38 @@ lower-case hex, of one line for each entry, in name order (3.2):
 Two patches with the same hash hold the same, however either is packed. A writer compares hashes to tell whether a save
 changes anything (3.2); `index.json` keeps each patch's (7.4).
 
+### 3.6 Riffs
+
+A riff is a phrase of MIDI that the patch is heard by: what a browser plays when the user asks to hear the patch. It is
+a Standard MIDI File in the patch, listed in `meta.riffs` (section 4). The first listed is the one an app plays.
+
+- **Made for this patch.** Its channel messages play the patch as it loads: each on the channel that the part meant to
+  hear it receives on, with the synth's basic channel taken as channel 1. A player sends them as they are.
+- **Nothing that changes the patch.** A riff holds notes, controllers, pitch bend and aftertouch. It holds no program
+  change, bank select, SysEx, or anything else that would change the patch or the synth. A reader leaves out program
+  changes and bank selects (controllers 0 and 32) where a riff holds them.
+- **Once.** A player plays a riff once, from its start to its end. When it stops, early or at the end, it lets go of
+  every note still held and of the sustain pedal.
+- **The file.** Format 0 or 1, its division in ticks per quarter note. A file of format 2, or whose division is in
+  SMPTE frames, is refused.
+
+**Reading.** A reader gives a riff as its channel messages, each with its time in µs, and as its length (library.md's
+`get` answers both; `conformance/riff/` gives the exact answers):
+
+1. **Tracks.** The `MTrk` chunks are read in turn, as many as the header says; a chunk of any other type is passed
+   over. A file that ends before its last track does is refused, and so is one that is not a MIDI file: no `MThd`, a
+   data byte of `80` or above, a status byte that cannot start an event in a track (`F1` to `F6`, `F8` to `FE`), a tempo of 0.
+2. **Events.** Running status is read. SysEx (`F0`, `F7`) and meta events are left out, and end running status. A
+   tempo (meta `51`) goes into the tempo map. End of Track (meta `2F`) ends its track; a track without one ends at its
+   last event.
+3. **Time.** The time of tick *t*, in µs, is ⌊N / ppq⌋, where N is the sum, over the stretches of the tempo map
+   before *t*, of each stretch's ticks times its µs a quarter note. The tempo is 500,000 µs a quarter note until the
+   first tempo event. A tempo event, in any track, holds from its tick; of several at one tick, the last in track
+   order, then in its track's order, holds. N is an integer; a riff whose N would pass 2^53 is refused.
+4. **Order.** The channel messages of every track are merged by tick, then by track, then by their place in the
+   track. A note-on of velocity 0 stays as it is.
+5. **Length.** The time of the latest end of a track.
+
 ## 4. `meta.json`
 
 One JSON object. It is written with its members in the order of this table, unknown members after them in the order
@@ -195,7 +228,8 @@ All JSON in this format is read as JavaScript's `JSON.parse` reads it and writte
 | `licence` | what a user may do with it |
 | `links` | `[{ "rel", "uid" }]`, with `rel` one of `variant-of`, `translation-of`, `remake-of`, `derived-from`; the other patch may be in this pack or another |
 | `analysis` | what a tool measured from a render of the patch: `{ "version", "renderer", "descriptors", "tags" }`. `tags` are generated tags (section 5) |
-| `knownFrom`, `facts`, `reference`, `score`, `steps`, `riffs` | sound-pack members; an implementation that does not know them keeps them as unknown members |
+| `knownFrom`, `facts`, `reference`, `score`, `steps` | sound-pack members; an implementation that does not know them keeps them as unknown members |
+| `riffs` | `[{ "file", "name", "from" }]`: the patch's riffs (section 3.6), the one an app plays first. `file` is the riff's entry; `name` what it is called; `from` where it came from, such as an id in the riff library of the tool that made it (`own/keys`) |
 
 A patch that is not primary leaves out what its group's primary says: `facts`, `knownFrom`, `image`, and `description`
 when it is the same. An index takes these from the primary.
@@ -213,6 +247,8 @@ A reader takes what it can and says what it could not (the vectors in `conforman
   - from a list, only its strings are kept;
   - a string where a list belongs becomes a list of one.
 - **Payloads without a file and a type** are dropped from `payload`.
+- **Riffs without a file** are dropped from `riffs`, with a problem: an older form named a riff by an id alone, which
+  an app without that tool's riff library cannot play. A `riffs` that is not a list is read as an empty one.
 - **An `analysis` that is not an object** is dropped, with a problem. Its `tags` are the strings of its `tags` list; a
   reader ignores anything else there.
 - **Older forms:**

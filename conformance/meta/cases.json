@@ -85,15 +85,12 @@
     },
     {
       "name": "unknown-and-known-sound-members",
-      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"G7\",\"riffs\":[1],\"facts\":[\"f\"],\"knownFrom\":\"x\",\"score\":{\"a\":1},\"steps\":[],\"reference\":{}}",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"G7\",\"facts\":[\"f\"],\"knownFrom\":\"x\",\"score\":{\"a\":1},\"steps\":[],\"reference\":{}}",
       "expect": {
         "meta": {
           "format": "synp",
           "version": 1,
           "name": "G7",
-          "riffs": [
-            1
-          ],
           "facts": [
             "f"
           ],
@@ -105,7 +102,7 @@
           "reference": {}
         },
         "problems": 0,
-        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"G7\",\n  \"knownFrom\": \"x\",\n  \"facts\": [\n    \"f\"\n  ],\n  \"reference\": {},\n  \"score\": {\n    \"a\": 1\n  },\n  \"steps\": [],\n  \"riffs\": [\n    1\n  ]\n}\n"
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"G7\",\n  \"knownFrom\": \"x\",\n  \"facts\": [\n    \"f\"\n  ],\n  \"reference\": {},\n  \"score\": {\n    \"a\": 1\n  },\n  \"steps\": []\n}\n"
       }
     },
     {
@@ -395,6 +392,40 @@
         },
         "problems": 1,
         "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"A\"\n}\n"
+      }
+    },
+    {
+      "name": "riffs-without-a-file",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"Pad\",\"riffs\":[\"own/pad\",{\"id\":\"own/keys\"},{\"file\":\"riff.mid\",\"name\":\"Keys\",\"from\":\"own/keys\"}]}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "Pad",
+          "riffs": [
+            {
+              "file": "riff.mid",
+              "name": "Keys",
+              "from": "own/keys"
+            }
+          ]
+        },
+        "problems": 1,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"Pad\",\n  \"riffs\": [\n    {\n      \"file\": \"riff.mid\",\n      \"name\": \"Keys\",\n      \"from\": \"own/keys\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "riffs-not-a-list",
+      "input": "{\"format\":\"synp\",\"version\":1,\"name\":\"Pad\",\"riffs\":\"own/pad\"}",
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "Pad",
+          "riffs": []
+        },
+        "problems": 1,
+        "written": "{\n  \"format\": \"synp\",\n  \"version\": 1,\n  \"name\": \"Pad\",\n  \"riffs\": []\n}\n"
       }
     }
   ]

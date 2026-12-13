@@ -1606,6 +1606,48 @@
           "expect": { "ok": { "rows": [{ "key": "lib:Copies/A.syx#1", "score": 3 }, { "key": "lib:Copies/B.syx#1", "score": 3 }] } }
         }
       ]
+    },
+    {
+      "name": "get answers a patch's riffs as timed events; a save over it keeps them, and \"riffs\": [] drops them",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/keys/Organ.synp": { "from": "../synp/riff.synp" }, "user/keys/Plain.synp": { "from": "../synp/voice.synp" } },
+      "steps": [
+        {
+          "request": { "op": "refresh" },
+          "expect": { "ok": {} }
+        },
+        {
+          "request": { "op": "get", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1G", "riffs": true },
+          "expect": { "ok": { "riffs": [{ "name": "Organ", "file": "riff.mid", "from": "own/organ", "length": 2000000, "events": [[0, 144, 60, 90], [0, 144, 64, 90], [0, 144, 67, 90], [1000000, 128, 60, 0], [1000000, 128, 64, 0], [1000000, 128, 67, 0]] }, { "name": "Broken", "file": "riffs/not-midi.mid", "error": { "code": "bad-riff" } }] } }
+        },
+        {
+          "request": { "op": "get", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "riffs": true },
+          "expect": { "ok": { "riffs": [] } }
+        },
+        {
+          "request": { "op": "save", "pack": "user/keys", "replace": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1G", "meta": { "name": "Organ Riff 2", "kind": "voice", "synth": "fs1r" }, "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+          "expect": { "ok": { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1G", "written": true } },
+          "tree": { "user/keys/Organ.synp": { "zip": { "meta.json": { "json": { "name": "Organ Riff 2", "riffs": [{ "file": "riff.mid", "name": "Organ", "from": "own/organ" }, { "file": "riffs/not-midi.mid", "name": "Broken" }] } }, "riff.mid": { "hex": "4d546864000000060001000201e04d54726b0000000b00ff510307a12000ff2f004d54726b0000002600ff03046d61696e00903c5a0090405a0090435a8740803c0000804000008043008740ff2f00" }, "riffs/not-midi.mid": { "text": "not a MIDI file" } } } }
+        },
+        {
+          "request": { "op": "save", "pack": "user/keys", "replace": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1G", "meta": { "name": "Organ Riff 3", "kind": "voice", "synth": "fs1r", "riffs": [{ "file": "riff.mid", "name": "Organ" }] }, "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+          "expect": { "ok": { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1G", "written": true } },
+          "tree": { "user/keys/Organ.synp": { "zip": { "riff.mid": { "hex": "4d546864000000060001000201e04d54726b0000000b00ff510307a12000ff2f004d54726b0000002600ff03046d61696e00903c5a0090405a0090435a8740803c0000804000008043008740ff2f00" }, "riffs/not-midi.mid": { "absent": true } } } }
+        },
+        {
+          "request": { "op": "get", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1G", "riffs": true },
+          "expect": { "ok": { "riffs": [{ "name": "Organ", "file": "riff.mid", "length": 2000000, "events": [[0, 144, 60, 90], [0, 144, 64, 90], [0, 144, 67, 90], [1000000, 128, 60, 0], [1000000, 128, 64, 0], [1000000, 128, 67, 0]] }] } }
+        },
+        {
+          "request": { "op": "save", "pack": "user/keys", "replace": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1G", "meta": { "name": "Organ Riff 4", "kind": "voice", "synth": "fs1r", "riffs": [] }, "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+          "expect": { "ok": { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1G", "written": true } },
+          "tree": { "user/keys/Organ.synp": { "zip": { "meta.json": { "json": { "riffs": [] } }, "riff.mid": { "absent": true } } } }
+        },
+        {
+          "request": { "op": "get", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1G", "riffs": true },
+          "expect": { "ok": { "riffs": [] } }
+        }
+      ]
     }
   ]
 }

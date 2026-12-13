@@ -4,6 +4,7 @@
  * (`nodeServe.ts`). Members named `bytes` are `Uint8Array`s here and base64 on the wire.
  */
 
+import type { RiffAnswer } from './riff';
 import type { CatalogQuery } from './query';
 import type { CatalogRoot, CatalogRow } from './types';
 
@@ -77,7 +78,7 @@ export interface LibraryRequests {
   group: { pack: string; group: string };
   entries: { key: Key };
   copies: { key: Key };
-  get: ({ key: Key } | { keys: Key[] }) & { file?: boolean; loads?: boolean };
+  get: ({ key: Key } | { keys: Key[] }) & { file?: boolean; loads?: boolean; riffs?: boolean };
   history: { key: Key };
   diff: { a: { key: Key; version?: number }; b: { key: Key; version?: number } };
   step: { query?: LibraryQuery; fold?: boolean; key: Key; by?: number };
@@ -130,6 +131,8 @@ export interface GetAnswer {
   meta?: Record<string, unknown>;
   loads?: { type: string; files: string[]; bytes: Uint8Array }[];
   bytes?: Uint8Array;
+  /** With `riffs`: a `.synp`'s riffs, each its events or why it cannot be played (library.md 7). */
+  riffs?: RiffAnswer[];
 }
 
 /** Each op's `ok`. Answers grow: a member not named here may be there. */

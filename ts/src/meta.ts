@@ -40,6 +40,14 @@ export interface SynpAnalysis {
   [member: string]: unknown;
 }
 
+/** A riff the patch holds (section 3.6): its entry, what it is called, where it came from. */
+export interface SynpRiff {
+  file: string;
+  name?: string;
+  from?: string;
+  [member: string]: unknown;
+}
+
 export interface SynpMeta {
   format: typeof SYNP_FORMAT;
   /** 0 for FSVR's XML `.fsvr` and a zip with no `meta.json`, which this format grew from. */
@@ -70,6 +78,7 @@ export interface SynpMeta {
   licence?: string;
   links?: SynpLink[];
   analysis?: SynpAnalysis;
+  riffs?: SynpRiff[];
   [member: string]: unknown;
 }
 
@@ -180,6 +189,13 @@ export function parseMeta(text: string): { meta: SynpMeta; problems: string[] } 
     const kept = list.filter((p): p is SynpPayload => isRecord(p) && typeof p.file === "string" && typeof p.type === "string");
     if (kept.length !== list.length || !Array.isArray(meta.payload)) problems.push("payload has entries without a file and a type");
     meta.payload = kept;
+  }
+  if (meta.riffs !== undefined) {
+    // A riff named by an id alone, an older form, cannot be played (section 4.1).
+    const list = Array.isArray(meta.riffs) ? meta.riffs : [];
+    const kept = list.filter((r): r is SynpRiff => isRecord(r) && typeof r.file === "string");
+    if (kept.length !== list.length || !Array.isArray(meta.riffs)) problems.push("riffs has entries without a file");
+    meta.riffs = kept;
   }
   if (meta.analysis !== undefined && !isRecord(meta.analysis)) {
     problems.push("analysis is not an object");

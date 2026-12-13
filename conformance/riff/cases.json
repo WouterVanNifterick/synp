@@ -1,0 +1,315 @@
+{
+  "about": "A riff's MIDI file read as format.md 3.6 says: each case's file as hex, and either its length and events ([µs, status, data...]) or refused. Filled in by ts/scripts/vectors.ts; the C++ runner reads the same.",
+  "cases": [
+    {
+      "name": "format-0",
+      "hex": "4d546864000000060000000100604d54726b0000000c00903c6460803c4060ff2f00",
+      "expect": {
+        "length": 1000000,
+        "events": [
+          [
+            0,
+            144,
+            60,
+            100
+          ],
+          [
+            500000,
+            128,
+            60,
+            64
+          ]
+        ]
+      }
+    },
+    {
+      "name": "format-1-tempo-in-track-0-and-two-lines",
+      "hex": "4d546864000000060001000301e04d54726b0000001300ff51030927c000ff58040402180800ff2f004d54726b0000001500ff03046c65616400904850836080480000ff2f004d54726b0000001500ff03046261737300913060874081300000ff2f00",
+      "expect": {
+        "length": 1200000,
+        "events": [
+          [
+            0,
+            144,
+            72,
+            80
+          ],
+          [
+            0,
+            145,
+            48,
+            96
+          ],
+          [
+            600000,
+            128,
+            72,
+            0
+          ],
+          [
+            1200000,
+            129,
+            48,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-tempo-change-midway",
+      "hex": "4d546864000000060000000100604d54726b0000002200ff510307a12000903c6460ff510303d09000803c0060903e6460803e0000ff2f00",
+      "expect": {
+        "length": 1000000,
+        "events": [
+          [
+            0,
+            144,
+            60,
+            100
+          ],
+          [
+            500000,
+            128,
+            60,
+            0
+          ],
+          [
+            750000,
+            144,
+            62,
+            100
+          ],
+          [
+            1000000,
+            128,
+            62,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "running-status-and-a-note-on-of-velocity-0",
+      "hex": "4d546864000000060000000100604d54726b0000001100903c64303e64303c00303e0000ff2f00",
+      "expect": {
+        "length": 750000,
+        "events": [
+          [
+            0,
+            144,
+            60,
+            100
+          ],
+          [
+            250000,
+            144,
+            62,
+            100
+          ],
+          [
+            500000,
+            144,
+            60,
+            0
+          ],
+          [
+            750000,
+            144,
+            62,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sysex-meta-program-change-and-bank-select-left-out",
+      "hex": "4d546864000000060000000100604d54726b0000002b00f0057e7f0901f700ff03044c65616400b0000000b0200100c00500b04a4000903c6460803c0000ff2f00",
+      "expect": {
+        "length": 500000,
+        "events": [
+          [
+            0,
+            176,
+            74,
+            64
+          ],
+          [
+            0,
+            144,
+            60,
+            100
+          ],
+          [
+            500000,
+            128,
+            60,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pressure-and-bend-kept-same-tick-by-track-and-a-chunk-passed-over",
+      "hex": "4d546864000000060001000200604d54726b000000130090405a00d02830e000483080400000ff2f0058464948000000036162634d54726b0000000c0099246e6089240000ff2f00",
+      "expect": {
+        "length": 500000,
+        "events": [
+          [
+            0,
+            144,
+            64,
+            90
+          ],
+          [
+            0,
+            208,
+            40
+          ],
+          [
+            0,
+            153,
+            36,
+            110
+          ],
+          [
+            250000,
+            224,
+            0,
+            72
+          ],
+          [
+            500000,
+            128,
+            64,
+            0
+          ],
+          [
+            500000,
+            137,
+            36,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "whole-microseconds-rounded-down",
+      "hex": "4d546864000000060000000103c04d54726b0000001400ff510307a12101903c64873e803c0001ff2f00",
+      "expect": {
+        "length": 500001,
+        "events": [
+          [
+            520,
+            144,
+            60,
+            100
+          ],
+          [
+            499480,
+            128,
+            60,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-track-without-end-of-track-ends-at-its-last-event",
+      "hex": "4d546864000000060000000100604d54726b0000000800903c6460803c00",
+      "expect": {
+        "length": 500000,
+        "events": [
+          [
+            0,
+            144,
+            60,
+            100
+          ],
+          [
+            500000,
+            128,
+            60,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "end-of-track-later-than-the-last-note-and-bytes-after-it",
+      "hex": "4d546864000000060000000100604d54726b0000001100903c6460803c008220ff2f0000903c64",
+      "expect": {
+        "length": 2000000,
+        "events": [
+          [
+            0,
+            144,
+            60,
+            100
+          ],
+          [
+            500000,
+            128,
+            60,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "refused-a-data-byte-after-a-meta-event",
+      "hex": "4d546864000000060000000100604d54726b0000001000903c6400ff010141103c0000ff2f00",
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "refused-smpte-division",
+      "hex": "4d5468640000000600000001e7284d54726b0000000800903c6400ff2f00",
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "refused-format-2",
+      "hex": "4d546864000000060002000100604d54726b0000000800903c6400ff2f00",
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "refused-a-track-cut-off",
+      "hex": "4d546864000000060000000100604d54726b0000002800903c6400ff2f00",
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "refused-fewer-tracks-than-the-header-says",
+      "hex": "4d546864000000060001000200604d54726b0000000800903c6400ff2f00",
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "refused-not-a-midi-file",
+      "hex": "524946462400000057415645666d7420",
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "refused-a-data-byte-of-80-or-above",
+      "hex": "4d546864000000060000000100604d54726b000000080090806400ff2f00",
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "refused-a-tempo-of-0",
+      "hex": "4d546864000000060000000100604d54726b0000000f00ff510300000000903c6400ff2f00",
+      "expect": {
+        "refused": true
+      }
+    }
+  ]
+}

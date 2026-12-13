@@ -5,6 +5,7 @@
 // conformance/catalog/packs.json, compares every table with tables.json and asks every question of queries.json.
 // Prints each failure and a count per area; exits non-zero on any failure.
 #include "synp/json.h"
+#include "synp/riff.h"
 #include "synp/synp.h"
 #include "synp/zip.h"
 #include <algorithm>
@@ -256,6 +257,25 @@ bool folderEntries(const fs::path& dir, std::vector<zip::Entry>& out) {
     return synp::isPatchFolder(dir.filename().u8string(), names);
 }
 
+// A riff's MIDI file read as format.md 3.6 says.
+std::string riffCase(const Value& kase, const Value& expect) {
+    synp::Riff r;
+    std::string err;
+    const bool read = synp::readRiff(unhex(str(kase, "hex")), r, err);
+    if (refused(expect)) return read ? "read, where it is refused" : "";
+    if (!read) return "refused: " + err;
+    Value got = Value::object(), events = Value::array();
+    for (const synp::RiffEvent& e : r.events) {
+        Value one = Value::array();
+        one.items.push_back(Value::number((double)e.us));
+        for (int i = 0; i < e.size; ++i) one.items.push_back(Value::number(e.bytes[i]));
+        events.items.push_back(std::move(one));
+    }
+    got.set("length", Value::number((double)r.length));
+    got.set("events", std::move(events));
+    return same(got, expect) ? "" : "read as " + text(got);
+}
+
 std::string synpCase(const Value& kase, const Value& expect) {
     synp::Patch p;
     std::string err;
@@ -292,6 +312,12 @@ std::string synpCase(const Value& kase, const Value& expect) {
         loads.items.push_back(std::move(one));
     }
     if (!same(loads, *expect.get("loads"))) return "loads " + text(loads);
+    const Value riffs = synp::riffAnswers(p);
+    if (const Value* want = expect.get("riffs")) {
+        if (!same(riffs, *want)) return "riffs " + text(riffs);
+    } else if (!riffs.items.empty()) {
+        return "riffs, where the vectors give none";
+    }
     // Stored, the bytes are the vectors' to the byte; deflated, this writer's own bytes, which must read back as the
     // same content.
     const std::vector<uint8_t> stored = synp::writeStored(p), deflated = synp::write(p);
@@ -591,6 +617,7 @@ int main(int argc, char** argv) {
     else std::printf("synp at %s, no SYNP.stamp: the repository itself\n", root.u8string().c_str());
     area("json", jsonCase);
     area("tags", tagCase);
+    area("riff", riffCase);
     area("meta", metaCase);
     area("keys", keyCase);
     area("zip", zipCase);

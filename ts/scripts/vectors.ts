@@ -19,6 +19,7 @@ import { readSynp, SYNP_LIMITS, synpFromEntries } from '../src/synp';
 import { crc32, readZipEntries, writeZip, type ZipFileEntry } from '../src/zip';
 
 import { buildCatalog } from '../src/build';
+import { readRiff } from '../src/riff';
 import { memoryCatalog } from '../src/nodeSqlite';
 import type { CatalogPack } from '../src/types';
 import { answerQuery, type QueryCase, synpAnswer, VECTOR_TABLES, vectorTable } from '../src/vectors';
@@ -71,6 +72,13 @@ area<{ name: string; input: string }>('json', (c) => {
 area<{ name: string; input: string }>('tags', (c) => {
   const { key, value } = parseTag(c.input);
   return { key, value, tag: tagOf(key, value) };
+});
+area<{ name: string; hex: string }>('riff', (c) => {
+  try {
+    return readRiff(fromHex(c.hex));
+  } catch {
+    return { refused: true };
+  }
 });
 const metaAnswers = new Map<string, Json>();
 for (const c of read<Cases<{ name: string; input: string }>>(join(root, 'meta', 'cases.json')).cases) {

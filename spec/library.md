@@ -292,6 +292,7 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 | `limits` | more than the library takes at once: an import of more than 2,000 files, a patch over format.md's limits |
 | `io` | the disk refused, after retrying for up to 2 seconds where another process held the file; `message` says what the system said |
 | `closed` | the library was closed while the request waited |
+| `bad-riff` | not an error answer: a riff of `get`'s `riffs` that the patch does not hold, or that is no MIDI file (7) |
 
 ## 7. Reads
 
@@ -305,7 +306,7 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 | `group` | `pack`, `group` | `rows`: the patches of a group, in place order |
 | `entries` | `key` | `rows`: a patch's entries, in place order |
 | `copies` | `key` | `rows`: the items that hold what the key's item holds, itself among them, in place order (catalog.md 3.5) |
-| `get` | `key`, or `keys` (several); `file` (bool), `loads` (bool) | for one key, as below; for `keys`, `items`, one for each key in the order given, a key not found as `{ "key", "error" }` |
+| `get` | `key`, or `keys` (several); `file` (bool), `loads` (bool), `riffs` (bool) | for one key, as below; for `keys`, `items`, one for each key in the order given, a key not found as `{ "key", "error" }` |
 | `history` | `key` | `versions`: `{ n, modified, size, content }`, newest first (8.3) |
 | `diff` | `a`, `b`: each `{ key, version }` (`version` optional) | `meta`: `{ member, a, b }` for each member that differs; `entries`: `{ name, a, b }` with `size` and `sha256` each; `params` when an adapter gives them (11.1) |
 | `step` | `query`, `fold` (default true), `key`, `by` (default 1) | `key`, `row`, `place`, `total` (7.1) |
@@ -313,6 +314,12 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 
 `get` gives, for a key: `row`, `pack`, `path`, `entry`, `file`; `meta` for a `.synp`; with `loads`, each load's `type`,
 `files` and `bytes` (format.md, 3.1); with `file`, the patch file's `bytes` (an exploded patch zipped, stored).
+
+With `riffs`, `get` also gives `riffs`: for a `.synp`, not one of its entries, each riff its `meta.riffs` lists, in
+that order, as `{ name, file, from, length, events }` (`name` and `from` where the meta gives them). `length` is in
+µs, and `events` are `[µs, status, data…]`, read as format.md 3.6 says. A riff whose file the patch does not hold, or
+that is no MIDI file, is `{ name, file, from, error }`, its `error` `{ code: "bad-riff", message }`. Any other item
+answers `riffs: []`. An app plays the first riff with no `error`.
 
 A `query` is catalog.md's (section 3), its `entries` `true`, `false` or `"programs"` (any other value is refused with
 `bad-request`), with members more, which the library turns into conditions on keys:
@@ -418,7 +425,7 @@ Every write takes `dryRun`. Those on one patch take `ifContent`.
 
 | `op` | Members | What it does |
 | --- | --- | --- |
-| `save` | `pack`, `section`, `path`, `replace` or `item`, `meta`, `payloads`, `media` | Writes a `.synp`. `payloads` are `{ file, type, holds, bytes }` (`patch.syx`, `data/voice-1.syx`, `fs1x.json`, …), written as `meta.payload` lists them; `media` are `{ file, bytes }`. With `replace` (a key) or `item` (`{ pack, path }`) of a `.synp` in a writable pack, it writes over that patch, keeping its `uid` and `created`, at its path unless `path` gives another. Otherwise it makes a new patch with a new uid at `path`, else at `<name>.synp` in `section` (the pack's top when none), its name made as 8.1 says. A new patch's `created` and `modified` are today's date in UTC (`yyyy-mm-dd`). Answers `key`, `pack`, `path`, `content`, `written` |
+| `save` | `pack`, `section`, `path`, `replace` or `item`, `meta`, `payloads`, `media` | Writes a `.synp`. `payloads` are `{ file, type, holds, bytes }` (`patch.syx`, `data/voice-1.syx`, `fs1x.json`, …), written as `meta.payload` lists them; `media` are `{ file, bytes }`. With `replace` (a key) or `item` (`{ pack, path }`) of a `.synp` in a writable pack, it writes over that patch, keeping its `uid` and `created`, at its path unless `path` gives another. Otherwise it makes a new patch with a new uid at `path`, else at `<name>.synp` in `section` (the pack's top when none), its name made as 8.1 says. A new patch's `created` and `modified` are today's date in UTC (`yyyy-mm-dd`). Over a patch, its riffs stay: a `meta` with no `riffs` keeps the patch's `meta.riffs`, and a riff file that the riffs name and `media` does not give is taken from the patch as it was; `"riffs": []` drops them. Answers `key`, `pack`, `path`, `content`, `written` |
 | `put` | `pack`, `section`, `files`: `{ path, bytes }`, `unique` (default true) | Puts files into a pack as they are, raw files or `.synp` made elsewhere, but for a `.synp`'s uid (8.1). A taken path is made unique, or with `"unique": false` refused with `exists` |
 | `describe` | `pack`, `path`, `item`, `entries` | Writes what an app knows of a raw file into the pack's `items.json`: `item` for `<file>`, `entries` for `<file>#<n>`, each any members of format.md section 4. An app that reads a raw file the library cannot sends this once, and the file lists as it describes |
 | `editPatch` | `key` or `item`, `set`, `remove` | Changes members of a patch's `meta.json` (not `format`, `version`, `uid`, `payload`); for a raw file, of its `items.json` members. A `name` or `category` goes through the adapter's `apply` (11.1) where there is one, so the payload says the same; `meta.json` takes what `apply` answers |

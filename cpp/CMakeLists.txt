@@ -37,7 +37,7 @@ function(synp_flags target)
   set_target_properties(${target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 endfunction()
 
-add_library(synp STATIC src/json.cpp src/zip.cpp src/synp.cpp)
+add_library(synp STATIC src/json.cpp src/zip.cpp src/synp.cpp src/riff.cpp)
 add_library(synp::synp ALIAS synp)
 target_include_directories(synp PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 synp_flags(synp)

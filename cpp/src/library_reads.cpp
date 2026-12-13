@@ -571,7 +571,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
         return ok;
     }
     if (op == "get") {
-        const bool withFile = optBool(r, "file", false), withLoads = optBool(r, "loads", false);
+        const bool withFile = optBool(r, "file", false), withLoads = optBool(r, "loads", false), withRiffs = optBool(r, "riffs", false);
         auto one = [&](const Found& f) {
             Value out = Value::object();
             const std::vector<CatalogRow> rows = cat.rowsOf({f.id});
@@ -584,6 +584,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
             out.set("path", Value::string(f.path));
             out.set("entry", f.entry < 0 ? Value() : Value::number(f.entry));
             if (const std::string file = fileOnDisk(*p, f.path); !file.empty()) out.set("file", Value::string(file));
+            if (withRiffs) out.set("riffs", Value::array());   // a .synp's own, below; any other item has none (7)
             if (!withFile && !withLoads && extOf(f.path) != "synp" && extOf(f.path) != "fsvr") return out;
             std::vector<uint8_t> bytes;
             bool folder = false;
@@ -595,6 +596,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
             std::string err;
             const bool isPatch = extOf(f.path) == "synp" || extOf(f.path) == "fsvr" ? synp::read(bytes, patch, err) : false;
             if (isPatch) out.set("meta", patch.meta);
+            if (withRiffs && isPatch && f.entry < 0) out.set("riffs", riffAnswers(patch));
             if (withLoads) {
                 Value list = Value::array();
                 if (isPatch) {

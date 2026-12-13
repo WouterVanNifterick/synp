@@ -143,6 +143,16 @@ bool parseMeta(const std::vector<uint8_t>& bytes, Value& meta, std::vector<std::
         if (kept.items.size() != list.size() || v->type != Value::Array) problems.push_back("payload has entries without a file and a type");
         meta.set("payload", std::move(kept));
     }
+    if (const Value* v = meta.get("riffs")) {   // a riff named by an id alone, an older form, cannot be played (format.md 4.1)
+        const std::vector<Value> list = v->type == Value::Array ? v->items : std::vector<Value>{};
+        Value kept = Value::array();
+        for (auto& r : list) {
+            const Value* file = r.get("file");
+            if (r.type == Value::Object && file && file->type == Value::String) kept.items.push_back(r);
+        }
+        if (kept.items.size() != list.size() || v->type != Value::Array) problems.push_back("riffs has entries without a file");
+        meta.set("riffs", std::move(kept));
+    }
     if (const Value* v = meta.get("analysis"); v && v->type != Value::Object) {
         problems.push_back("analysis is not an object");
         meta.erase("analysis");

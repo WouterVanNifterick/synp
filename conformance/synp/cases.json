@@ -1097,6 +1097,169 @@
           "content": "590f70aa7cc8cefd8ea03c64ea0ebbcb3b9ac2ee016f8f28baba464657f92c8a"
         }
       }
+    },
+    {
+      "name": "riff",
+      "file": "riff.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1G",
+        "name": "Organ Riff",
+        "kind": "voice",
+        "synth": "fs1r",
+        "payload": [
+          {
+            "file": "patch.syx",
+            "type": "sysex",
+            "holds": [
+              "voice"
+            ]
+          }
+        ],
+        "riffs": [
+          {
+            "file": "riff.mid",
+            "name": "Organ",
+            "from": "own/organ"
+          },
+          {
+            "file": "riffs/not-midi.mid",
+            "name": "Broken"
+          }
+        ]
+      },
+      "entries": [
+        {
+          "name": "patch.syx",
+          "hex": "f07d00000102030405060708090a0b0c0d0e0ff7"
+        },
+        {
+          "name": "riff.mid",
+          "hex": "4d546864000000060001000201e04d54726b0000000b00ff510307a12000ff2f004d54726b0000002600ff03046d61696e00903c5a0090405a0090435a8740803c0000804000008043008740ff2f00"
+        },
+        {
+          "name": "riffs/not-midi.mid",
+          "text": "not a MIDI file"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1G",
+          "name": "Organ Riff",
+          "kind": "voice",
+          "synth": "fs1r",
+          "payload": [
+            {
+              "file": "patch.syx",
+              "type": "sysex",
+              "holds": [
+                "voice"
+              ]
+            }
+          ],
+          "riffs": [
+            {
+              "file": "riff.mid",
+              "name": "Organ",
+              "from": "own/organ"
+            },
+            {
+              "file": "riffs/not-midi.mid",
+              "name": "Broken"
+            }
+          ]
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "patch.syx",
+            "size": 20,
+            "sha256": "81eed3f311aa3dfe10d388a5d2dd0187f579c7e75d2e7f9c2e5865ed114842eb"
+          },
+          {
+            "name": "riff.mid",
+            "size": 79,
+            "sha256": "6f368990ba348abd0761aea78c2375292c6f3299b866c6947ce4284f35b0bcf0"
+          },
+          {
+            "name": "riffs/not-midi.mid",
+            "size": 15,
+            "sha256": "f5a4755bb44763054461e8f727f3caff95a185122f727667367336a13a1a02da"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "patch.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 968,
+            "sha256": "c4e3d977e144b882a8287cbfc7af1a8a43397b61114b8ccf168adfc4f7cfb54e"
+          },
+          "content": "c88f0eebed389fe43cce988f5230cfc721285b988ee9ba492d99cda14830cbf9"
+        },
+        "riffs": [
+          {
+            "name": "Organ",
+            "file": "riff.mid",
+            "from": "own/organ",
+            "length": 2000000,
+            "events": [
+              [
+                0,
+                144,
+                60,
+                90
+              ],
+              [
+                0,
+                144,
+                64,
+                90
+              ],
+              [
+                0,
+                144,
+                67,
+                90
+              ],
+              [
+                1000000,
+                128,
+                60,
+                0
+              ],
+              [
+                1000000,
+                128,
+                64,
+                0
+              ],
+              [
+                1000000,
+                128,
+                67,
+                0
+              ]
+            ]
+          },
+          {
+            "name": "Broken",
+            "file": "riffs/not-midi.mid",
+            "error": {
+              "code": "bad-riff",
+              "message": "not a MIDI file: it does not start with MThd"
+            }
+          }
+        ]
+      }
     }
   ]
 }

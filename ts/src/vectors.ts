@@ -4,6 +4,7 @@
  * One answer for the script that writes the expectations and for every test that checks them.
  */
 
+import { riffAnswers } from './riff';
 import { packStamps } from './build';
 import { type CatalogQuery, copiesOf, entriesOf, type Facet, facetCounts, groupItems, idsOfKeys, listPacks, parseText, search, tagCounts } from './query';
 import { contentOfSynp, loadsOf, type Synp, writeSynpStored } from './synp';
@@ -88,6 +89,7 @@ export async function synpAnswer(synp: Synp): Promise<unknown> {
       entries,
       loads: loadsOf(synp).map((load) => ({ type: load.type, files: load.files.map((p) => p.file) })),
       rewritten: { stored: { size: stored.length, sha256: await sha256(stored) }, content: await contentOfSynp(synp) },
+      ...(synp.meta.riffs?.length ? { riffs: riffAnswers(synp.meta, synp.entries) } : {}),
     }),
   );
 }

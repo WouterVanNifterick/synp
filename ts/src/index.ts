@@ -10,6 +10,7 @@ export * from './library';
 export * from './meta';
 export * from './packIndex';
 export * from './query';
+export * from './riff';
 export * from './schema';
 export { type CatalogStatement, sqlBlocks, statement } from './sql';
 export * from './synp';
