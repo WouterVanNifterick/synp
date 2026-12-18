@@ -291,7 +291,7 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 | `gone` | an undo or redo whose entry left the journal, or whose files were emptied from the trash |
 | `limits` | more than the library takes at once: an import of more than 2,000 files, a patch over format.md's limits |
 | `io` | the disk refused, after retrying for up to 2 seconds where another process held the file; `message` says what the system said |
-| `closed` | the library was closed while the request waited |
+| `closed` | the library was closed while the request waited, or while its `refresh` looked through the sources (section 13) |
 | `bad-riff` | not an error answer: a riff of `get`'s `riffs` that the patch does not hold, or that is no MIDI file (7) |
 
 ## 7. Reads
@@ -592,7 +592,10 @@ lib->onEvent([](const synp::json::Value& event) { … });
 - **Threads.** The library has its own thread, on which it answers, calls `read`, the adapters and the services, and
   sends events. `callNow` MUST NOT be called on that thread (from an answer or an event), where it would wait for
   itself. An app never calls the library from its audio thread.
-- **Closing.** When the last open lets go, the requests still waiting are answered `closed`.
+- **Closing.** When the last open lets go, the requests still waiting are answered `closed`. A look through the
+  sources that is under way, the library's own or a `refresh`, ends before the next file it would read: closing waits
+  for that file and for a write being made, never for the rest of the look. The packs the look put in stay in the
+  catalog, the user's tags on them, and the next open reads the others; a `refresh` ended this way is answered `closed`.
 
 **TypeScript** (`@synp/core/library`): the type of every request, answer and event, and a client over any transport
 that carries JSON text: `client.call({ op: 'search', query })` gives a promise of the answer.

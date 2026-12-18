@@ -159,13 +159,16 @@ void Library::Core::serveReads() {
 void Library::Core::run() {
     threadId = std::this_thread::get_id();
     try {
-        look(false);
+        look(false, {}, true);
     } catch (...) {
     }
-    ready = true;
-    Value ev = Value::object();
-    ev.set("event", Value::string("ready"));
-    send(ev);
+    // A look the close stopped is not done: nobody is told ready.
+    if (!quit) {
+        ready = true;
+        Value ev = Value::object();
+        ev.set("event", Value::string("ready"));
+        send(ev);
+    }
     std::unique_lock<std::mutex> lk(m);
     for (;;) {
         if (quit) break;
@@ -174,7 +177,7 @@ void Library::Core::run() {
                 if (!cv.wait_for(lk, std::chrono::milliseconds(config.watch), [&] { return quit || !jobs.empty(); })) {
                     lk.unlock();
                     try {
-                        const Value out = look(false);
+                        const Value out = look(false, {}, true);
                         const Value* changed = out.get("changed");
                         if (changed && !changed->items.empty()) {
                             Value c = Value::object();
@@ -225,6 +228,8 @@ Value Library::Core::answer(const Value& request) {
         return out;
     } catch (Failure& f) {
         return errorAnswer(request, f.code, f.message, &f.extra);
+    } catch (Closing&) {
+        return errorAnswer(request, "closed", "the library was closed");
     } catch (std::exception& e) {
         return errorAnswer(request, "io", e.what());
     }

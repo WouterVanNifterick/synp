@@ -666,6 +666,7 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
         // folder's (section 4), the index's generated tags standing for what the file says.
         if (have && p.kind == PackInfo::PackFile && !config.adapters.empty())
             for (size_t f = 0; f < cp.files.size(); ++f) {
+                stopIfClosing();
                 CatalogItem* top = nullptr;
                 std::vector<CatalogItem*> parts;
                 for (auto& r : cp.items)
@@ -712,6 +713,7 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
     }
 
     for (auto& f : p.files) {
+        stopIfClosing();
         const std::string name = baseOf(f.path);
         std::vector<uint8_t> bytes;
         bool read = false;
@@ -912,11 +914,20 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
 
 // ---- a look --------------------------------------------------------------------------------------------------------
 
-Value Library::Core::look(bool force, const std::set<std::string>& again) {
+Value Library::Core::look(bool force, const std::set<std::string>& again, bool mayStop) {
+    struct Stops {
+        bool& flag;
+        const bool before;
+        Stops(bool& f, bool now) : flag(f), before(f) { flag = now; }
+        ~Stops() { flag = before; }
+    } stops(lookStops, mayStop);
     std::vector<PackInfo> found;
     std::vector<Value> walkProblems;
     walk(found, walkProblems);
-    for (auto& p : found) stampOf(p);
+    for (auto& p : found) {
+        stopIfClosing();
+        stampOf(p);
+    }
     // The packs as found, for reads answered while their rows go in.
     packs = found;
     bySlug.clear();
@@ -930,9 +941,14 @@ Value Library::Core::look(bool force, const std::set<std::string>& again) {
     for (auto& p : found) present.insert(p.slug);
     Value changed = Value::array();
     std::vector<Value> all = walkProblems;
+    // When the library closes while this look goes on, it ends between two packs, or between two files of the pack it
+    // is reading, which is then not put in. Each pack goes in by a transaction of its own, so the catalog holds the
+    // ones done, under their stamps, and the next look reads the others.
+    bool closing = false;
     // Packs that are gone go first, so their places are free for the new ones.
     for (auto& st : stamps) {
         if (present.count(st.first)) continue;
+        if ((closing = lookEnds())) break;
         std::string err;
         execSql(db, "BEGIN IMMEDIATE");
         catalogRemoveRows(db, st.first, err);
@@ -945,6 +961,7 @@ Value Library::Core::look(bool force, const std::set<std::string>& again) {
     const int total = (int)found.size();
     int done = 0;
     for (auto& p : found) {
+        if (closing || (closing = lookEnds())) break;
         Value record;
         bool have = false;
         {
@@ -970,7 +987,13 @@ Value Library::Core::look(bool force, const std::set<std::string>& again) {
         if (need) {
             claimed = was;
             Value fresh = Value::object();
-            CatalogPack cp = rowsOf(p, claimed, fresh);
+            CatalogPack cp;
+            try {
+                cp = rowsOf(p, claimed, fresh);
+            } catch (Closing&) {
+                closing = true;
+                break;
+            }
             std::string err;
             bool ok = execSql(db, "BEGIN IMMEDIATE", &err) && execSql(db, "PRAGMA defer_foreign_keys = ON", &err);
             if (ok) {
@@ -1012,7 +1035,10 @@ Value Library::Core::look(bool force, const std::set<std::string>& again) {
     bySlug.clear();
     for (size_t k = 0; k < packs.size(); ++k) bySlug[packs[k].slug] = k;
     problems = all;
+    // The packs put in have new rows, which the user's tags go on: also when the look ends here, since the next one
+    // may find nothing changed and would leave them without.
     if (!changed.items.empty()) putUserTags();
+    if (closing) throw Closing();
     Value out = Value::object();
     out.set("changed", changed);
     Value probs = Value::array();

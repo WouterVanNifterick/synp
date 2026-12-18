@@ -10,6 +10,7 @@
 #include "synp/riff.h"
 #include "synp/synp.h"
 #include "synp/zip.h"
+#include <atomic>
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
@@ -215,7 +216,7 @@ struct Library::Core {
     std::mutex m;
     std::condition_variable cv;
     std::deque<Job> jobs;
-    bool quit = false;
+    std::atomic<bool> quit{false};                // written with m held; a look reads it as it goes
     std::mutex listenersLock;
     std::map<int, std::function<void(const Value&)>> listeners;
     int nextListener = 0;
@@ -235,8 +236,16 @@ struct Library::Core {
     std::vector<std::vector<Value>> indexDocs;    // each source's index documents, parsed
     std::vector<std::string> rawExts;
     bool openCatalog(std::string& err);
-    // { changed, problems }; the packs in again are put in whether their stamps changed or not
-    Value look(bool force, const std::set<std::string>& again = {});
+    // { changed, problems }; the packs in again are put in whether their stamps changed or not. One that mayStop ends
+    // when the library closes, before the next pack or file it would read, with what it put in settled, and throws
+    // Closing: the library's own looks and a refresh, never the look that follows a write.
+    struct Closing {};
+    Value look(bool force, const std::set<std::string>& again = {}, bool mayStop = false);
+    bool lookStops = false;                       // the look under way mayStop
+    bool lookEnds() const { return lookStops && quit; }
+    void stopIfClosing() const {
+        if (lookEnds()) throw Closing();
+    }
     void walk(std::vector<lib::PackInfo>& out, std::vector<Value>& walkProblems);
     void walkFolder(lib::PackInfo& p, const lib::fs::path& dir, const std::string& rel, int depth, std::vector<Value>& walkProblems);
     void fileOf(lib::PackInfo& p, const std::string& path, const std::string& rel, const std::string& name);

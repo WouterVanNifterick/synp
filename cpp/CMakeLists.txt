@@ -105,5 +105,10 @@ if(SYNP_TESTS)
     add_test(NAME library COMMAND synp_library_conformance "${SYNP_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/library-cases")
     add_test(NAME library-serve COMMAND synp_library_conformance "${SYNP_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/library-serve-cases"
              --serve $<TARGET_FILE:synp_cli>)
+    # Closing a library that is looking through its sources (library.md, section 13): told by the clock, on reads made slow.
+    add_executable(synp_library_close test/library_close.cpp)
+    target_link_libraries(synp_library_close PRIVATE synp_library)
+    synp_flags(synp_library_close)
+    add_test(NAME library-close COMMAND synp_library_close "${CMAKE_CURRENT_BINARY_DIR}/library-close")
   endif()
 endif()

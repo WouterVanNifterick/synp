@@ -121,7 +121,9 @@ public:
     // sources on its own thread. Relative paths in config are taken from the working directory as it is now. Null,
     // with err saying why, when userData is missing or cannot be made.
     static std::shared_ptr<Library> open(const LibraryConfig& config, std::string& err);
-    ~Library();   // lets go of this open; the last one closes the library, answering what still waits "closed"
+    // Lets go of this open; the last one closes the library, answering what still waits "closed". It waits for the
+    // request being answered and for the file a look is reading, not for the rest of the look.
+    ~Library();
     Library(const Library&) = delete;
     Library& operator=(const Library&) = delete;
 

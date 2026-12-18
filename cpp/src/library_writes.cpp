@@ -1012,7 +1012,7 @@ Value Library::Core::writes(const std::string& op, const Value& r, bool& handled
     if (!handled) return Value();
 
     if (op == "refresh") {
-        Value out = look(optBool(r, "force", false));
+        Value out = look(optBool(r, "force", false), {}, true);
         const Value* changed = out.get("changed");
         if (changed && !changed->items.empty()) {
             Value ev = Value::object();
