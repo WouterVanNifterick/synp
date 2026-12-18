@@ -237,8 +237,9 @@ struct Library::Core {
     std::vector<std::string> rawExts;
     bool openCatalog(std::string& err);
     // { changed, problems }; the packs in again are put in whether their stamps changed or not. One that mayStop ends
-    // when the library closes, before the next pack or file it would read, with what it put in settled, and throws
-    // Closing: the library's own looks and a refresh, never the look that follows a write.
+    // when the library closes: before the next pack or file it would read, or while a pack's rows go in, that pack
+    // then left as the catalog had it. What it put in before is settled, and it throws Closing. The library's own
+    // looks and a refresh may stop, never the look that follows a write.
     struct Closing {};
     Value look(bool force, const std::set<std::string>& again = {}, bool mayStop = false);
     bool lookStops = false;                       // the look under way mayStop

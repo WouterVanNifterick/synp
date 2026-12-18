@@ -68,8 +68,10 @@
   `writeSynpStored` and `saveSynp` take the time (now when not given). 1 zip case more; the synp cases are rewritten
   at their `writtenAt`.
 - Closing a library no longer waits for a look through its sources to end (library.md 13): the look stops before the
-  next file, with the packs it put in kept, and the next open reads the others. An app that closed during the first
-  look of a large library waited for all of it, 104 s and more in FS1x. `synp_library_close` holds it by the clock.
+  next file, or in the middle of putting a pack's rows in, that pack rolled back; the packs it put in are kept, and
+  the next open reads the others. An app that closed during the first look of a large library waited for all of it,
+  104 s and more in FS1x, 26 s of it for one pack of 126,695 items. A host's own SQLite needs its progress handler.
+  `synp_library_close` holds it by the clock: 200 slow files, and a pack of 100,000 items closed in 80 ms of 2 s.
 
 ## Revision 2, 2026-12-10
 

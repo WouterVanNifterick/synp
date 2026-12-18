@@ -593,9 +593,11 @@ lib->onEvent([](const synp::json::Value& event) { … });
   sends events. `callNow` MUST NOT be called on that thread (from an answer or an event), where it would wait for
   itself. An app never calls the library from its audio thread.
 - **Closing.** When the last open lets go, the requests still waiting are answered `closed`. A look through the
-  sources that is under way, the library's own or a `refresh`, ends before the next file it would read: closing waits
-  for that file and for a write being made, never for the rest of the look. The packs the look put in stay in the
-  catalog, the user's tags on them, and the next open reads the others; a `refresh` ended this way is answered `closed`.
+  sources that is under way, the library's own or a `refresh`, ends there: before the next file it would read, or in
+  the middle of putting a pack's rows into the catalog, which then holds that pack as it did before. Closing waits for
+  the file being read and for a write being made, never for the rest of the look. The packs the look put in stay in
+  the catalog, the user's tags on them, and the next open reads the others; a `refresh` ended this way is answered
+  `closed`.
 
 **TypeScript** (`@synp/core/library`): the type of every request, answer and event, and a client over any transport
 that carries JSON text: `client.call({ op: 'search', query })` gives a promise of the answer.

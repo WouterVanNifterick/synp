@@ -12,9 +12,10 @@
 #
 # Options, set before add_subdirectory or with -D:
 #   SYNP_CATALOG        build synp_catalog (ON)
-#   SYNP_SQLITE_TARGET  the host's SQLite target, built with SQLITE_ENABLE_FTS5; it may be defined after this
-#                       directory is added. Empty: synp_sqlite3, built from third_party/sqlite, SQLite 3.53.4 as
-#                       released, so a build needs no network
+#   SYNP_SQLITE_TARGET  the host's SQLite target, built with SQLITE_ENABLE_FTS5 and with its progress handler (no
+#                       SQLITE_OMIT_PROGRESS_CALLBACK: a library that closes stops its look by it); it may be defined
+#                       after this directory is added. Empty: synp_sqlite3, built from third_party/sqlite, SQLite
+#                       3.53.4 as released, so a build needs no network
 #   SYNP_TESTS          build synp_conformance and its test (ON when this is the top project)
 #
 #   cmake -B build -S cpp && cmake --build build --config Release && ctest --test-dir build -C Release
@@ -105,7 +106,8 @@ if(SYNP_TESTS)
     add_test(NAME library COMMAND synp_library_conformance "${SYNP_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/library-cases")
     add_test(NAME library-serve COMMAND synp_library_conformance "${SYNP_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/library-serve-cases"
              --serve $<TARGET_FILE:synp_cli>)
-    # Closing a library that is looking through its sources (library.md, section 13): told by the clock, on reads made slow.
+    # Closing a library that is looking through its sources (library.md, section 13): told by the clock, on reads made
+    # slow and on a pack of 100,000 items.
     add_executable(synp_library_close test/library_close.cpp)
     target_link_libraries(synp_library_close PRIVATE synp_library)
     synp_flags(synp_library_close)

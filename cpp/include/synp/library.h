@@ -122,7 +122,8 @@ public:
     // with err saying why, when userData is missing or cannot be made.
     static std::shared_ptr<Library> open(const LibraryConfig& config, std::string& err);
     // Lets go of this open; the last one closes the library, answering what still waits "closed". It waits for the
-    // request being answered and for the file a look is reading, not for the rest of the look.
+    // request being answered and for the file a look is reading, not for the rest of the look: a look ends there, a
+    // pack whose rows were going into the catalog left as it was.
     ~Library();
     Library(const Library&) = delete;
     Library& operator=(const Library&) = delete;

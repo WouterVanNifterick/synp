@@ -4,10 +4,18 @@
 //
 //   synp_library_close <work folder>
 //
-// The source's files are read through a function that takes 20 ms a file and counts what it is asked for: 3 files in
-// the pack "a", 200 in "b", so a look of everything takes 4 seconds and one that stops is told from it by the clock.
+// Two libraries, each in a folder of its own under the work folder:
+//
+//   files  The source's files are read through a function that takes 20 ms a file and counts what it is asked for: 3
+//          files in the pack "a", 200 in "b", so a look of everything takes 4 seconds and one that stops is told from
+//          it by the clock.
+//   large  One pack of 100,000 items that an index describes, so no file is read: what takes time is taking its rows
+//          out of the catalog and putting them in again when the index changed, some 2 seconds. That is measured
+//          first, and a look stopped a quarter of the way must close in a third of it. It leaves the pack as the
+//          catalog had it, which the test reads in the catalog itself (spec/catalog.md).
 #include "synp/json.h"
 #include "synp/library.h"
+#include <sqlite3.h>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -40,6 +48,7 @@ int msSince(Clock::time_point t) { return (int)std::chrono::duration_cast<std::c
 
 constexpr int kSmall = 3, kLarge = 200, kReadMs = 20;
 constexpr int kStopsWithinMs = 1500;   // a look that went on would take the rest of 4,000
+constexpr int kMany = 100000;
 
 struct Reads {
     std::mutex lock;
@@ -60,7 +69,7 @@ std::string nameOf(const char* pack, int n) {
 
 synp::LibraryConfig configOf(const fs::path& work, const std::shared_ptr<Reads>& reads) {
     synp::LibraryConfig config;
-    config.userData = (work / "library").u8string();
+    config.userData = (work / "files").u8string();
     config.watch = 0;
     synp::LibrarySource source;
     source.id = "lib";
@@ -80,6 +89,69 @@ synp::LibraryConfig configOf(const fs::path& work, const std::shared_ptr<Reads>&
     };
     config.sources.push_back(std::move(source));
     return config;
+}
+
+// The library of one pack, "big", of kMany files with an item each, named "<word> 00000" on: made-up, no file read.
+synp::LibraryConfig largeConfig(const fs::path& work, const char* stamp, const char* word) {
+    std::string text = std::string("{\"format\":\"synpack-index\",\"version\":1,\"stamp\":\"") + stamp +
+                       "\",\"pack\":{\"schema\":2,\"id\":\"big\",\"title\":\"Big\",\"owner\":\"third-party\",\"items\":" +
+                       std::to_string(kMany) + "},\"files\":[";
+    char row[240];
+    for (int k = 0; k < kMany; ++k) {
+        std::snprintf(row, sizeof row, "%s[\"%05d.syx\",\"syx\",5,\"%064x\",null]", k ? "," : "", k, k + 1);
+        text += row;
+    }
+    text += "],\"columns\":[\"key\",\"file\",\"entry\",\"parent\",\"section\",\"name\",\"kind\",\"synth\",\"category\","
+            "\"categoryNative\",\"creators\",\"tags\",\"group\",\"variant\",\"primary\",\"program\",\"flags\",\"preview\","
+            "\"generated\"],\"items\":[";
+    for (int k = 0; k < kMany; ++k) {
+        std::snprintf(row, sizeof row, "%s[\"h:%016x\",%d,null,null,\"\",\"%s %05d\",\"voice\",\"made-up\",[\"Brass\"],null,[],[],null,null,0,null,1,0,[]]",
+                      k ? "," : "", k + 1, k, word, k);
+        text += row;
+    }
+    text += "]}";
+    synp::LibraryConfig config;
+    config.userData = (work / "large").u8string();
+    config.watch = 0;
+    synp::LibrarySource source;
+    source.id = "lib";
+    source.root = "library";
+    source.index.push_back(std::vector<uint8_t>(text.begin(), text.end()));
+    config.sources.push_back(std::move(source));
+    return config;
+}
+
+// What the catalog in a library's folder holds of the pack "big": its stamp, and how many items are named "<word> …".
+struct InCatalog {
+    std::string stamp;
+    int named = -1, all = -1;
+};
+
+InCatalog readCatalog(const fs::path& userData, const char* word) {
+    InCatalog out;
+    std::error_code ec;
+    for (auto& entry : fs::directory_iterator(userData, ec)) {
+        const std::string name = entry.path().filename().u8string();
+        if (name.rfind("catalog-", 0) != 0 || entry.path().extension() != ".sqlite") continue;
+        sqlite3* db = nullptr;
+        if (sqlite3_open_v2(entry.path().u8string().c_str(), &db, SQLITE_OPEN_READONLY, nullptr) == SQLITE_OK) {
+            auto one = [&](const std::string& sql, std::string* text) {
+                sqlite3_stmt* s = nullptr;
+                int n = -1;
+                if (sqlite3_prepare_v2(db, sql.c_str(), -1, &s, nullptr) == SQLITE_OK && sqlite3_step(s) == SQLITE_ROW) {
+                    if (text) *text = (const char*)sqlite3_column_text(s, 0);
+                    else n = sqlite3_column_int(s, 0);
+                }
+                sqlite3_finalize(s);
+                return n;
+            };
+            one("SELECT stamp FROM packs WHERE slug = 'lib/big'", &out.stamp);
+            out.named = one(std::string("SELECT count(*) FROM items WHERE name LIKE '") + word + " %'", nullptr);
+            out.all = one("SELECT count(*) FROM items", nullptr);
+        }
+        sqlite3_close(db);
+    }
+    return out;
 }
 
 bool waitFor(const std::function<bool()>& there, int ms) {
@@ -217,6 +289,52 @@ int main(int argc, char** argv) {
         tagged.set("query", query);
         const Value gig = lib->callNow(tagged);
         check(totalOf(gig) == 1, "the tag is on the file the stopped refresh put in again: " + synp::json::stringify(gig, 0).substr(0, 200));
+    }
+
+    // A large pack whose index changed: the look is stopped while it takes the pack's rows out and puts them in.
+    {
+        const fs::path userData = work / "large";
+        // The library opened with the pack's index as stamp says, every item named by word, until its look ends:
+        // how long that took, and what the catalog then holds.
+        auto wholeLook = [&](const char* stamp, const char* word, int& took, InCatalog& holds) {
+            const auto from = Clock::now();
+            auto lib = synp::Library::open(largeConfig(work, stamp, word), err);
+            check(lib != nullptr, std::string("the large library opens, ") + stamp + ": " + err);
+            if (!lib) return false;
+            const Value found = searchWhenReady(*lib, 300000);
+            took = msSince(from);
+            check(totalOf(found) == kMany, std::string("the large pack is listed, ") + stamp + ": " + synp::json::stringify(found, 0).substr(0, 200));
+            lib.reset();
+            holds = readCatalog(userData, word);
+            check(!holds.stamp.empty() && holds.named == kMany && holds.all == kMany,
+                  std::string("the catalog holds the pack by its index, ") + stamp + ": " + std::to_string(holds.named) + " of " + std::to_string(holds.all));
+            return true;
+        };
+        int whole = 0;
+        InCatalog first, second, third;
+        if (!wholeLook("big-1", "Sound", whole, first)) return 1;
+        if (!wholeLook("big-2", "Tone", whole, second)) return 1;
+        check(second.stamp != first.stamp, "the pack's stamp follows its index");
+        check(whole >= 600, "putting the large pack in again takes long enough to tell by the clock: " + std::to_string(whole) + " ms");
+        int took = 0;
+        {
+            auto lib = synp::Library::open(largeConfig(work, "big-3", "Chime"), err);
+            check(lib != nullptr, "the large library opens with its index changed: " + err);
+            if (!lib) return 1;
+            std::this_thread::sleep_for(std::chrono::milliseconds(whole / 4));
+            const auto from = Clock::now();
+            lib.reset();
+            took = msSince(from);
+            check(took < whole / 3, "closing stops a look that is putting a large pack in: it took " + std::to_string(took) + " ms of the " +
+                                        std::to_string(whole) + " the look takes");
+        }
+        const InCatalog stopped = readCatalog(userData, "Tone");
+        check(stopped.stamp == second.stamp && stopped.named == kMany && stopped.all == kMany,
+              "the pack that was going in is as the catalog had it: " + std::to_string(stopped.named) + " of " + std::to_string(stopped.all));
+        int again = 0;
+        if (!wholeLook("big-3", "Chime", again, third)) return 1;
+        check(third.stamp != second.stamp, "the next look puts the pack in by its new index");
+        std::printf("the large pack: put in again in %d ms, closed in %d ms a quarter of the way\n", whole, took);
     }
 
     std::printf("library close: %d checks, %d wrong\n", checks, wrong);

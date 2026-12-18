@@ -914,6 +914,30 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
 
 // ---- a look --------------------------------------------------------------------------------------------------------
 
+namespace {
+
+// While a pack's rows are taken out and put in for a look that may stop, SQLite asks every few thousand steps whether
+// to go on. Told no, because the library closes, it ends the statement with SQLITE_INTERRUPT and rolls the
+// transaction back by itself, so the pack is in the catalog as it was. Taking out a pack of 126,695 items takes some
+// 25 s, which closing waited for.
+class StopsWithLibrary {
+public:
+    StopsWithLibrary(sqlite3* db, const std::atomic<bool>& quit, bool on) : db_(on ? db : nullptr) {
+        if (db_) sqlite3_progress_handler(db_, 4000, [](void* q) { return static_cast<const std::atomic<bool>*>(q)->load() ? 1 : 0; },
+                                          const_cast<std::atomic<bool>*>(&quit));
+    }
+    ~StopsWithLibrary() {
+        if (db_) sqlite3_progress_handler(db_, 0, nullptr, nullptr);
+    }
+    StopsWithLibrary(const StopsWithLibrary&) = delete;
+    StopsWithLibrary& operator=(const StopsWithLibrary&) = delete;
+
+private:
+    sqlite3* db_;
+};
+
+} // namespace
+
 Value Library::Core::look(bool force, const std::set<std::string>& again, bool mayStop) {
     struct Stops {
         bool& flag;
@@ -941,9 +965,10 @@ Value Library::Core::look(bool force, const std::set<std::string>& again, bool m
     for (auto& p : found) present.insert(p.slug);
     Value changed = Value::array();
     std::vector<Value> all = walkProblems;
-    // When the library closes while this look goes on, it ends between two packs, or between two files of the pack it
-    // is reading, which is then not put in. Each pack goes in by a transaction of its own, so the catalog holds the
-    // ones done, under their stamps, and the next look reads the others.
+    // When the library closes while this look goes on, it ends between two packs, between two files of the pack it is
+    // reading, or in the middle of putting a pack's rows in; that pack is then in the catalog as it was. Each pack goes
+    // in by a transaction of its own, so the catalog holds the ones done, under their stamps, and the next look reads
+    // the others.
     bool closing = false;
     // Packs that are gone go first, so their places are free for the new ones.
     for (auto& st : stamps) {
@@ -951,7 +976,16 @@ Value Library::Core::look(bool force, const std::set<std::string>& again, bool m
         if ((closing = lookEnds())) break;
         std::string err;
         execSql(db, "BEGIN IMMEDIATE");
-        catalogRemoveRows(db, st.first, err);
+        bool out;
+        {
+            StopsWithLibrary stops(db, quit, lookStops);
+            out = catalogRemoveRows(db, st.first, err);
+        }
+        if (!out && lookEnds()) {
+            execSql(db, "ROLLBACK");
+            closing = true;
+            break;
+        }
         Stmt del(db, "DELETE FROM meta WHERE key = ?");
         del.text("library:" + st.first).run();
         execSql(db, "COMMIT");
@@ -1008,13 +1042,20 @@ Value Library::Core::look(bool force, const std::set<std::string>& again, bool m
                     place = 1;
                     while (ids.row() && ids.i64(0) == place) ++place;
                 }
-                ok = catalogRemoveRows(db, p.slug, err) && catalogPutRows(db, cp, place, err);
+                {
+                    StopsWithLibrary stops(db, quit, lookStops);
+                    ok = catalogRemoveRows(db, p.slug, err) && catalogPutRows(db, cp, place, err);
+                }
                 if (ok) {
                     Stmt put(db, "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)");
                     ok = put.text("library:" + p.slug).text(json::stringify(fresh, 0)).run();
                 }
                 ok = ok && execSql(db, "COMMIT", &err);
                 if (!ok) execSql(db, "ROLLBACK");
+            }
+            if (!ok && lookEnds()) {
+                closing = true;   // stopped, and rolled back: not a problem of the pack's
+                break;
             }
             if (!ok) all.push_back(problem(p.slug, "", "not put in the catalog: " + err));
             record = fresh;
