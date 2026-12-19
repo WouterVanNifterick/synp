@@ -1,7 +1,8 @@
 /**
  * The conformance vectors (`conformance/README.md`), every case: JSON as JavaScript writes it, tags, `meta.json`, keys,
  * zip archives, `.synp` patches (each also written deflated and read back with the same content), and the catalog's
- * tables and queries in `node:sqlite`. And `src/sql.gen.ts` holds `sql/` as it is.
+ * tables and queries in `node:sqlite`. And `src/sql.gen.ts` holds `sql/` as it is, and taking a pack out reads no table
+ * whole for each row it deletes.
  */
 
 import { createHash } from 'node:crypto';
@@ -15,6 +16,7 @@ import { sqlGenText } from '../scripts/gen-sql';
 import { buildCatalog } from '../src/build';
 import { isUid, metaJson, newUid, parseMeta, parseTag, tagOf } from '../src/meta';
 import { memoryCatalog } from '../src/nodeSqlite';
+import { SCHEMA_SQL, statement } from '../src/sql';
 import { contentOfSynp, readSynp, SYNP_LIMITS, synpFileContent, synpFromEntries, writeSynp } from '../src/synp';
 import type { CatalogPack } from '../src/types';
 import { answerQuery, type QueryCase, synpAnswer, VECTOR_TABLES, vectorTable } from '../src/vectors';
@@ -135,5 +137,18 @@ describe('the SQL', () => {
   it('is what src/sql.gen.ts holds (scripts/gen-sql.ts)', () => {
     const generated = readFileSync(fileURLToPath(new URL('../src/sql.gen.ts', import.meta.url)), 'utf8');
     expect(generated).toBe(sqlGenText(readFileSync(at('sql/schema.sql'), 'utf8'), readFileSync(at('sql/catalog.sql'), 'utf8')));
+  });
+
+  // Taking a pack out (spec/catalog.md, 2.3): a statement that deletes a pack's rows finds the rows that name each of
+  // them by an index. A plan that reads a table from end to end does so once for every row deleted.
+  it.each(['remove_tags', 'remove_links', 'remove_items', 'remove_files'] as const)('%s reads no table whole', (name) => {
+    const { sql, db } = memoryCatalog();
+    sql.exec('PRAGMA foreign_keys = ON;');
+    sql.exec(SCHEMA_SQL);
+    const plan = sql.all(`EXPLAIN QUERY PLAN ${statement(name)}`, [0, 0]).map((step) => String(step.detail));
+    db.close();
+    // The plan holds the statement's own search and one more for each column that names its rows.
+    expect(plan.length).toBeGreaterThan(name === 'remove_items' || name === 'remove_files' ? 1 : 0);
+    expect(plan.filter((step) => step.startsWith('SCAN'))).toEqual([]);
   });
 });

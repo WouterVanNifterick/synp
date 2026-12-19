@@ -2,7 +2,8 @@
 // synp_conformance <synp folder>: synp's conformance vectors (conformance/; its README says what counts as a pass)
 // run against this library. A folder holding SYNP.stamp is an app's copy of synp, which is first checked against the
 // stamp. Built with synp_catalog (SYNP_CONFORMANCE_CATALOG), it also builds the catalog of
-// conformance/catalog/packs.json, compares every table with tables.json and asks every question of queries.json.
+// conformance/catalog/packs.json, compares every table with tables.json, asks every question of queries.json, and
+// checks that taking a pack out reads no table whole for each row it deletes (spec/catalog.md, 2.3).
 // Prints each failure and a count per area; exits non-zero on any failure.
 #include "synp/json.h"
 #include "synp/riff.h"
@@ -605,6 +606,28 @@ void catalogArea() {
         fail("catalog", table, why);
     }
     counts.push_back(tablesCount);
+    // Taking a pack out (spec/catalog.md, 2.3): a statement that deletes a pack's rows finds the rows that name each
+    // of them by an index. A plan that reads a table from end to end does so once for every row deleted.
+    Count plansCount{"plans"};
+    for (const char* name : {"remove_tags", "remove_links", "remove_items", "remove_files"}) {
+        ++plansCount.run;
+        const std::string sql = "EXPLAIN QUERY PLAN " + synp::catalogStatements().at(name);
+        sqlite3_stmt* s = nullptr;
+        if (sqlite3_prepare_v2(db, sql.c_str(), -1, &s, nullptr) != SQLITE_OK) {
+            fail("plans", name, sqlite3_errmsg(db));
+            continue;
+        }
+        std::string scans;
+        while (sqlite3_step(s) == SQLITE_ROW) {
+            const unsigned char* detail = sqlite3_column_text(s, 3);
+            const std::string step = detail ? (const char*)detail : "";
+            if (step.rfind("SCAN", 0) == 0) scans += (scans.empty() ? "" : "; ") + step;
+        }
+        sqlite3_finalize(s);
+        if (scans.empty()) ++plansCount.passed;
+        else fail("plans", name, "reads a table whole for each row it deletes: " + scans);
+    }
+    counts.push_back(plansCount);
     synp::Catalog catalog(db);
     for (const Value& kase : queries.get("cases")->items) {
         ++queriesCount.run;

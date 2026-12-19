@@ -1,4 +1,4 @@
-# synp catalog, schema 5
+# synp catalog, schema 6
 
 The catalog is one SQLite database, `catalog.sqlite`, of every pack's patches and entries. It is made from the packs'
 indexes ([format.md](format.md), section 7.4) and is never edited by hand or committed: delete it and it is made again
@@ -15,7 +15,7 @@ The database needs SQLite with FTS5 and the JSON functions (3.38 or later).
 
 | Table | Holds |
 | --- | --- |
-| `meta` | `schema` (`5`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
+| `meta` | `schema` (`6`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
 | `packs` | one row per pack; its manifest as read in `json` |
 | `files` | one row per file of a pack; `hash` is its SHA-256, `content` a patch's content hash (format.md, 3.5) |
 | `items` | one row per patch and per entry |
@@ -57,7 +57,7 @@ value is not a whole number from 1.
 
 ### 2.1 A new catalog
 
-Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '5')` and `('builder', <who>)`. Then put each
+Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '6')` and `('builder', <who>)`. Then put each
 pack in, in order, at places 1, 2, 3 …
 
 ### 2.2 Putting a pack in
@@ -103,6 +103,12 @@ If anything fails, roll back.
 1. `remove_words(first, past)` and `remove_grams(first, past)`, **before** the rows the words come from are deleted;
 2. `remove_tags`, `remove_links`, `remove_items` and `remove_files`, each on `(first, past)`;
 3. `remove_pack(id)`.
+
+SQLite checks, for each row it deletes, that no row still names it (`REFERENCES`). So each statement of step 2 needs
+an index on the columns that name its rows, or it reads a whole table for every row it deletes: `tags_item`,
+`links_item`, `items_parent`, `items_variants` and, from schema 6, `items_file`. Before that, `remove_files` read
+every item of the catalog once for each file of the pack. `remove_pack` deletes one row, and reads `files` and
+`items` once to check it.
 
 ### 2.4 Finishing
 
@@ -232,3 +238,6 @@ itself among them, whether the query matches them or not; 1 when its content is 
 
 `conformance/catalog/` holds packs, the catalog built from them, and queries with their results. An implementation
 builds the catalog from `packs.json` and MUST give the same table rows and the same answer to every query.
+
+Both implementations also ask SQLite for its plan of each statement of 2.3's step 2 (`EXPLAIN QUERY PLAN`), which
+MUST read no table from end to end.

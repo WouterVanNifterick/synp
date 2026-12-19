@@ -1,4 +1,4 @@
--- The catalog's tables, schema 3 (spec/catalog.md). Every implementation runs this file as it is, in one go, on an
+-- The catalog's tables, schema 6 (spec/catalog.md). Every implementation runs this file as it is, in one go, on an
 -- empty database, then puts `schema` and `builder` into `meta` (catalog.sql, meta_put).
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE packs (
@@ -29,6 +29,9 @@ CREATE INDEX items_variants ON items (head) WHERE head IS NOT NULL;
 CREATE INDEX items_patches ON items (kind, synth, category, category_native, pack, head) WHERE entry IS NULL;
 CREATE INDEX items_parts ON items (parent) WHERE part IS NOT NULL;
 CREATE INDEX items_content ON items (content) WHERE content IS NOT NULL;
+-- A file's items, for taking a pack out (spec/catalog.md, 2.3): SQLite looks for the items of each file it deletes,
+-- and with no index on the column it reads every item of the catalog to find them.
+CREATE INDEX items_file ON items (file);
 CREATE TABLE tags (
   item INTEGER NOT NULL REFERENCES items,
   source TEXT NOT NULL,

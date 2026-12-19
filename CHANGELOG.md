@@ -72,6 +72,13 @@
   the next open reads the others. An app that closed during the first look of a large library waited for all of it,
   104 s and more in FS1x, 26 s of it for one pack of 126,695 items. A host's own SQLite needs its progress handler.
   `synp_library_close` holds it by the clock: 200 slow files, and a pack of 100,000 items closed in 80 ms of 2 s.
+- Catalog schema 6: an index on `items.file` (`items_file`), so that taking a pack out no longer reads every item
+  of the catalog once for each of the pack's files, which SQLite did to check that no item still named the file
+  (catalog.md 2.3). On FS1x's library of 141 packs, 14,998 files and 233,364 items, reading every pack again took
+  199.8 s and takes 13.7 s; in a copy of that catalog, `remove_files` took 174.7 s over all packs and takes 0.06 s.
+  The index is 3.8 MB of a 47 MB catalog, a new catalog fills in the same 8 s, and SQLite's plan of every read is
+  as it was. Both conformance runners check the plans of the statements that take a pack's rows out; 4 checks
+  more.
 
 ## Revision 2, 2026-12-10
 
