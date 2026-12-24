@@ -90,6 +90,8 @@
 - Library interface, draft revision 7: `get` with `version` reads an earlier version without restoring it; the history
   keeps the first version and the newest others; the trash keeps only the last copy of a pack file that is written
   again, and what was removed from it; `emptyTrash` answers `size`. 5 library cases more, 7 changed.
+- Names sort with 2 before 10 (format.md 7.5), in a listing and where two patches have one number: `compareNames`. 3
+  number cases and 1 library case more.
 
 ## Revision 2, 2026-12-10
 

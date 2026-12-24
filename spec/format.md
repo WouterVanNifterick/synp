@@ -474,6 +474,9 @@ them and changes them by renaming.
   the end of the name, and is 1 to 999. In a bank where no `.synp` has a number, the place of each counts, from 1. In a
   bank where some have one, the others have none.
 - **Each kind apart.** Performances, voices and sequences are numbered each on their own.
+- **By name.** Names are compared without their extension, with A to Z folded to lower case and each run of digits
+  padded with zeros to 20, so `Pad 2` comes before `Pad 10`. Where they are still equal, the whole names are compared
+  as they are. Both by UTF-16 code unit.
 - **A number twice.** The first patch by name has it. The variants of a group that are for different synths SHOULD
   share one number, so that each app gives the one it can play.
 - **MIDI.** Bank select MSB is the bank's number, LSB the next 128 programs: LSB 0 has 1 to 128, LSB 1 has 129 to 256.

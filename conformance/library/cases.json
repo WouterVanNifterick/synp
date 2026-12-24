@@ -1782,6 +1782,24 @@
           "expect": { "ok": { "riffs": [] } }
         }
       ]
+    },
+    {
+      "name": "names list with 2 before 10",
+      "sources": [{ "id": "user", "label": "Mine", "root": "user", "writable": true }],
+      "tree": {
+        "user/10 Live/Pad 10.syx": { "hex": "F07D00F7" },
+        "user/10 Live/Pad 2.syx": { "hex": "F07D01F7" },
+        "user/10 Live/Pad.syx": { "hex": "F07D02F7" },
+        "user/5 Leads/Lead.syx": { "hex": "F07D03F7" }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "packs" }, "expect": { "ok": { "packs": [{ "title": "5 Leads" }, { "title": "10 Live" }] } } },
+        {
+          "request": { "op": "search", "query": { "text": "pad" } },
+          "expect": { "ok": { "rows": [{ "name": "Pad" }, { "name": "Pad 2" }, { "name": "Pad 10" }] } }
+        }
+      ]
     }
   ]
 }

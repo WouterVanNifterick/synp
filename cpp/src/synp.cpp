@@ -499,6 +499,25 @@ std::vector<int> programNumbers(const std::vector<std::pair<std::string, std::st
     return out;
 }
 
+// What a name sorts by: without its extension, in lower case, each run of digits padded to 20.
+static std::string sortKey(const std::string& name) {
+    const size_t dot = name.rfind('.');
+    const std::string stem = lower(dot == 0 ? name : name.substr(0, dot));
+    std::string out;
+    for (size_t at = 0; at < stem.size();) {
+        const size_t end = std::min(stem.find_first_not_of("0123456789", at), stem.size());
+        if (end > at && end - at < 20) out.append(20 - (end - at), '0');
+        out.append(stem, at, std::max(end, at + 1) - at);
+        at = std::max(end, at + 1);
+    }
+    return out;
+}
+
+int compareNames(const std::string& a, const std::string& b) {
+    const int keys = json::compareUtf16(sortKey(a), sortKey(b));
+    return keys ? keys : json::compareUtf16(a, b);
+}
+
 // ---- tags -----------------------------------------------------------------------------------------------------
 
 Tag parseTag(const std::string& tag) {

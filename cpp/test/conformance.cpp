@@ -232,6 +232,9 @@ std::string numberCase(const Value& kase, const Value& expect) {
         got = numberOrNull(synp::bankNumber(str(kase, "bank")));
     } else if (member(kase, "program")) {
         got = numberOrNull(synp::programNumber(str(kase, "program")));
+    } else if (const Value* sorted = member(kase, "sorted")) {
+        got = *sorted;
+        std::sort(got.items.begin(), got.items.end(), [](const Value& a, const Value& b) { return synp::compareNames(a.str(), b.str()) < 0; });
     } else {
         std::vector<std::pair<std::string, std::string>> patches;
         for (const Value& p : member(kase, "programs")->items) patches.push_back({p.items[0].str(), p.items[1].str()});

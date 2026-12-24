@@ -147,8 +147,8 @@ whose extension is in `raw`, or that the pack's `items.json`, an `index` or a so
 cover, a README, a clip) is not a patch.
 
 **Order.** A source's packs are listed with its loose patches' pack first, then by name. Inside a pack, sections and
-patches are listed by name. Names are compared with A to Z folded to lower case, then, where they are still equal, by
-UTF-16 code unit. A listing is stable: the same files give the same order every time.
+patches are listed by name, as format.md 7.5 compares names: 2 before 10. A listing is stable: the same files give the
+same order every time.
 
 ### 3.2 Ids and slugs
 

@@ -16,7 +16,7 @@ import { deflateRawSync } from 'node:zlib';
 
 import { isUid, metaJson, newUid, parseMeta, parseTag, tagOf } from '../src/meta';
 import { readSynp, SYNP_LIMITS, synpFromEntries } from '../src/synp';
-import { bankNumber, programNumber, programNumbers } from '../src/numbers';
+import { bankNumber, compareNames, programNumber, programNumbers } from '../src/numbers';
 import { crc32, readZipEntries, writeZip, type ZipFileEntry } from '../src/zip';
 
 import { buildCatalog } from '../src/build';
@@ -97,8 +97,8 @@ area<{ name: string; uid?: { now: number; random: string }; isUid?: { value: str
   if (c.hash) return `h:${sha256(fromHex(c.hash.hex)).slice(0, 16)}`;
   throw new Error(`keys: ${c.name} asks nothing`);
 });
-area<{ name: string; bank?: string; program?: string; programs?: [string, string][] }>('numbers', (c) =>
-  c.bank !== undefined ? bankNumber(c.bank) : c.program !== undefined ? programNumber(c.program) : programNumbers(c.programs!.map(([path, kind]) => ({ path, kind }))),
+area<{ name: string; bank?: string; program?: string; programs?: [string, string][]; sorted?: string[] }>('numbers', (c) =>
+  c.sorted ? [...c.sorted].sort(compareNames) : c.bank !== undefined ? bankNumber(c.bank) : c.program !== undefined ? programNumber(c.program) : programNumbers(c.programs!.map(([path, kind]) => ({ path, kind }))),
 );
 
 // zip and synp: binary inputs made once from their recipes.

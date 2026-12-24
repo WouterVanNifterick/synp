@@ -16,7 +16,7 @@ import { sqlGenText } from '../scripts/gen-sql';
 import { buildCatalog } from '../src/build';
 import { isUid, metaJson, newUid, parseMeta, parseTag, tagOf } from '../src/meta';
 import { memoryCatalog } from '../src/nodeSqlite';
-import { bankNumber, programNumber, programNumbers } from '../src/numbers';
+import { bankNumber, compareNames, programNumber, programNumbers } from '../src/numbers';
 import { SCHEMA_SQL, statement } from '../src/sql';
 import { contentOfSynp, readSynp, SYNP_LIMITS, synpFileContent, synpFromEntries, writeSynp } from '../src/synp';
 import type { CatalogPack } from '../src/types';
@@ -85,9 +85,10 @@ describe('the format vectors', () => {
     else expect(`h:${sha256(fromHex(c.hash!.hex)).slice(0, 16)}`).toBe(c.expect);
   });
 
-  it.each(cases<{ bank?: string; program?: string; programs?: [string, string][]; expect: unknown }>('numbers'))('number %s', (_, c) => {
+  it.each(cases<{ bank?: string; program?: string; programs?: [string, string][]; sorted?: string[]; expect: unknown }>('numbers'))('number %s', (_, c) => {
     if (c.bank !== undefined) expect(bankNumber(c.bank)).toBe(c.expect);
     else if (c.program !== undefined) expect(programNumber(c.program)).toBe(c.expect);
+    else if (c.sorted) expect([...c.sorted].sort(compareNames)).toEqual(c.expect);
     else expect(programNumbers(c.programs!.map(([path, kind]) => ({ path, kind })))).toEqual(c.expect);
   });
 

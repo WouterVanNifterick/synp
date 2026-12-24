@@ -32,11 +32,6 @@ std::string lowerAscii(std::string s) {
     return s;
 }
 
-int compareNames(const std::string& a, const std::string& b) {
-    const int folded = json::compareUtf16(lowerAscii(a), lowerAscii(b));
-    return folded ? folded : json::compareUtf16(a, b);
-}
-
 std::string extOf(const std::string& name) {
     const std::string base = baseOf(name);
     const size_t dot = base.rfind('.');

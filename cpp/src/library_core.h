@@ -44,8 +44,7 @@ struct Failure {
 
 // ---- names and paths ------------------------------------------------------------------------------------------
 
-// Names in a listing's order: A to Z folded to lower case, then UTF-16 code units (3.1).
-int compareNames(const std::string& a, const std::string& b);
+// A to Z in lower case.
 std::string lowerAscii(std::string s);
 std::string extOf(const std::string& name);     // lower case, without the dot; "" for none
 std::string stemOf(const std::string& name);    // the name without its extension

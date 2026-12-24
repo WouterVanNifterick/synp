@@ -1,5 +1,5 @@
 {
-  "about": "The numbers in names (format.md, section 7.5): a bank's, from its folder's or file's name; a patch's, from its file's; and those of all the .synp patches of a bank.",
+  "about": "The numbers in names (format.md, section 7.5): a bank's, from its folder's or file's name; a patch's, from its file's; those of all the .synp patches of a bank; and names in order.",
   "cases": [
     {
       "name": "bank",
@@ -138,6 +138,63 @@
         1,
         2,
         2
+      ]
+    },
+    {
+      "name": "sorted-numbers-count",
+      "sorted": [
+        "Pad 10.synp",
+        "Pad 2.synp",
+        "pad 1.synp",
+        "10 Live",
+        "5 Live",
+        "Internal"
+      ],
+      "expect": [
+        "5 Live",
+        "10 Live",
+        "Internal",
+        "pad 1.synp",
+        "Pad 2.synp",
+        "Pad 10.synp"
+      ]
+    },
+    {
+      "name": "sorted-without-extension",
+      "sorted": [
+        "Pad 2.synp",
+        "Pad.synp",
+        "Pad-1.syx",
+        ".hidden",
+        "v1.10",
+        "v1.9"
+      ],
+      "expect": [
+        ".hidden",
+        "Pad.synp",
+        "Pad 2.synp",
+        "Pad-1.syx",
+        "v1.10",
+        "v1.9"
+      ]
+    },
+    {
+      "name": "sorted-ties",
+      "sorted": [
+        "a1.synp",
+        "A1.synp",
+        "a01.synp",
+        "Ä 2",
+        "ä 2",
+        "ä 10"
+      ],
+      "expect": [
+        "A1.synp",
+        "a01.synp",
+        "a1.synp",
+        "Ä 2",
+        "ä 2",
+        "ä 10"
       ]
     }
   ]

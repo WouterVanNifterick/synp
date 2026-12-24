@@ -13,6 +13,19 @@ export function programNumber(path: string): number | null {
   return Number(/^(\d{3})(?: |\.synp$)/i.exec(name)?.[1] ?? 0) || null;
 }
 
+/** What a name sorts by: without its extension, in lower case, each run of digits padded to 20. */
+const sortKey = (name: string): string =>
+  name
+    .replace(/(?<=.)\.[^.]*$/s, '')
+    .replace(/[A-Z]+/g, (letters) => letters.toLowerCase())
+    .replace(/[0-9]+/g, (digits) => digits.padStart(20, '0'));
+
+/** Below, at or above 0 as name `a` sorts before, with or after `b`: 2 before 10, either case. */
+export function compareNames(a: string, b: string): number {
+  const [x, y] = sortKey(a) === sortKey(b) ? [a, b] : [sortKey(a), sortKey(b)];
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
 /** The program numbers of a bank's `.synp` patches: those of their names or, when none has one, their places among their kind. */
 export function programNumbers(patches: readonly { path: string; kind: string }[]): (number | null)[] {
   const named = patches.map(({ path }) => programNumber(path));
