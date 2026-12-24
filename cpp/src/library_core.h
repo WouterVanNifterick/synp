@@ -195,6 +195,13 @@ struct Found {
     int64_t id = 0;
 };
 
+// The names a bank gives its new patches (format.md 7.5): with the first free number of their kind, or none.
+struct Numbering {
+    bool on = false;
+    std::map<std::string, std::set<int>> taken;   // the numbers in use, by kind
+    std::string name(const std::string& kind, const std::string& name);
+};
+
 } // namespace lib
 
 struct Library::Core {
@@ -311,6 +318,7 @@ struct Library::Core {
     std::vector<uint8_t> synpackBytes(lib::PackInfo shape, const lib::PackInfo* indexed, const Value& manifest, const std::string& id,
                                       std::vector<zip::Entry> entries);
     int sourceIndex(const std::string& id) const;
+    lib::Numbering numberingOf(const lib::PackInfo& p) const;
     std::string uniqueIn(int source, const std::string& folder, const std::string& name) const;
     std::vector<lib::Found> targets(const Value& r);              // keys or items, whole files
     lib::Found target(const Value& r);                            // key or item, a whole file

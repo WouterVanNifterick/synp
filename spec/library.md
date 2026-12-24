@@ -11,7 +11,9 @@ This is a draft. Revision 2 took in FSVR's review of the first (47 points, 2026-
 passes its cases. Revision 3 adds what a browser needs ([browse.md](browse.md)): colour marks and junk (8.4), stepping
 through a list (7.1), similar items (7.2) and the `creator` facet. Revision 4 lists a bank's programs without the parts
 of one sound, a query's `entries: "programs"` (catalog.md 3.2, on catalog schema 3). Revision 5 lists what is in
-several places once, by what it holds and never by its name (catalog.md 3.3, schema 4), and adds `copies`. Revision 6 adds `markName`, the user's own names for the colour marks (8.4). It becomes
+several places once, by what it holds and never by its name (catalog.md 3.3, schema 4), and adds `copies`. Revision 6 adds `markName`, the user's own names for the colour marks (8.4). Revision 7 adds
+bank and program numbers (format.md 7.5), what an app can play (`plays`, catalog.md 3.2), an earlier version read
+without restoring it (`get`'s `version`), and bounds what the history and the trash keep (8.3, 8.5). It becomes
 version 1 when the C++ implementation passes all of `conformance/library/` and two apps use it.
 
 ## 1. What an app gives and what it gets
@@ -90,7 +92,7 @@ opens. From then on the library holds every path absolute, so the working direct
 
 | File | |
 | --- | --- |
-| `catalog-<schema>.sqlite` | the catalog (section 5): `catalog-6.sqlite` for catalog.md's schema 6. A library never changes a catalog of another schema, so two versions of an app keep a catalog each |
+| `catalog-<schema>.sqlite` | the catalog (section 5): `catalog-7.sqlite` for catalog.md's schema 7. A library never changes a catalog of another schema, so two versions of an app keep a catalog each |
 | `library-state.json` | the user's state (format.md, section 8) |
 | `library-journal.jsonl` | the journal (section 9) |
 | `library.lock` | the lock between processes (2.2) |
@@ -301,19 +303,22 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 | `search` | `query`, `offset`, `limit` (at most 10,000), `fold` (default true) | `total`, `rows`, `ready` |
 | `facets` | `query`, `facets` (any of `kind`, `synth`, `category`, `categoryNative`, `pack`, `creator`) | a member for each facet asked, an array of `{ value, count }` |
 | `tags` | `query`, `limit` (default 200) | `tags`: `{ source, key, value, count }`; `markNames`: the user's names for colours (8.4) |
-| `packs` | | `packs`: `{ slug, id, source, root, title, items, writable, reason, stamp, dir }` |
+| `packs` | | `packs`: `{ slug, id, source, root, title, bank, items, writable, reason, stamp, dir }`; `bank` is its number, 0 for `Internal`, null for none (format.md 7.5) |
 | `pack` | `pack` | `pack`: the manifest as read, its `sections` (paths, the empty ones too), its counts, `writable`, `reason`, `dir` |
 | `group` | `pack`, `group` | `rows`: the patches of a group, in place order |
 | `entries` | `key` | `rows`: a patch's entries, in place order |
 | `copies` | `key` | `rows`: the items that hold what the key's item holds, itself among them, in place order (catalog.md 3.5) |
-| `get` | `key`, or `keys` (several); `file` (bool), `loads` (bool), `riffs` (bool) | for one key, as below; for `keys`, `items`, one for each key in the order given, a key not found as `{ "key", "error" }` |
+| `get` | `key`, or `keys` (several); `file` (bool), `loads` (bool), `system` (bool), `riffs` (bool); `version` | for one key, as below; for `keys`, `items`, one for each key in the order given, a key not found as `{ "key", "error" }` |
 | `history` | `key` | `versions`: `{ n, modified, size, content }`, newest first (8.3) |
 | `diff` | `a`, `b`: each `{ key, version }` (`version` optional) | `meta`: `{ member, a, b }` for each member that differs; `entries`: `{ name, a, b }` with `size` and `sha256` each; `params` when an adapter gives them (11.1) |
 | `step` | `query`, `fold` (default true), `key`, `by` (default 1) | `key`, `row`, `place`, `total` (7.1) |
 | `similar` | `key`, `query` (optional), `fold` (default true), `limit` (default 50) | `rows`, most alike first, each with its `score` (7.2) |
 
 `get` gives, for a key: `row`, `pack`, `path`, `entry`, `file`; `meta` for a `.synp`; with `loads`, each load's `type`,
-`files` and `bytes` (format.md, 3.1); with `file`, the patch file's `bytes` (an exploded patch zipped, stored).
+`files` and `bytes` (format.md, 3.1), the system settings a patch holds only with `system`; with `file`, the patch
+file's `bytes` (an exploded patch zipped, stored). With `version`, one of `history`'s, `meta`, `loads`, `riffs` and
+`bytes` are that version's, so that an app can play it and change nothing; one that is not held is refused with
+`not-found`.
 
 With `riffs`, `get` also gives `riffs`: for a `.synp`, not one of its entries, each riff its `meta.riffs` lists, in
 that order, as `{ name, file, from, length, events }` (`name` and `from` where the meta gives them). `length` is in
@@ -399,7 +404,8 @@ gives them (catalog.md 3.3), so a client need not hold the whole list.
   place, retrying for up to 2 seconds while another process holds the file. A write that fails part way puts back what
   it had done and answers the error.
 - **Never lost.** The library never deletes a file of a pack. What a write replaces or removes goes to the source's
-  trash, `<source>/.synp-trash/<journal id>/<path in the source>`. Only `emptyTrash` deletes, when the user asks.
+  trash, `<source>/.synp-trash/<journal id>/<path in the source>`. Only `emptyTrash` deletes, when the user asks, and
+  a write to a pack file, that file's older copy (8.5).
 - **Unchanged is not written.** A write first makes what the file would hold with the dates it holds now (`created`,
   `modified`). If that is what the file holds (the same content for a patch, the same bytes for a JSON file), nothing
   is written: its `files` entry has `"do": "same"`, and the dates stay. Otherwise it is written, with `modified` today.
@@ -425,7 +431,7 @@ Every write takes `dryRun`. Those on one patch take `ifContent`.
 
 | `op` | Members | What it does |
 | --- | --- | --- |
-| `save` | `pack`, `section`, `path`, `replace` or `item`, `meta`, `payloads`, `media` | Writes a `.synp`. `payloads` are `{ file, type, holds, bytes }` (`patch.syx`, `data/voice-1.syx`, `fs1x.json`, …), written as `meta.payload` lists them; `media` are `{ file, bytes }`. With `replace` (a key) or `item` (`{ pack, path }`) of a `.synp` in a writable pack, it writes over that patch, keeping its `uid` and `created`, at its path unless `path` gives another. Otherwise it makes a new patch with a new uid at `path`, else at `<name>.synp` in `section` (the pack's top when none), its name made as 8.1 says. A new patch's `created` and `modified` are today's date in UTC (`yyyy-mm-dd`). Over a patch, its riffs stay: a `meta` with no `riffs` keeps the patch's `meta.riffs`, and a riff file that the riffs name and `media` does not give is taken from the patch as it was; `"riffs": []` drops them. Answers `key`, `pack`, `path`, `content`, `written` |
+| `save` | `pack`, `section`, `path`, `replace` or `item`, `meta`, `payloads`, `media` | Writes a `.synp`. `payloads` are `{ file, type, holds, bytes }` (`patch.syx`, `data/voice-1.syx`, `fs1x.json`, …), written as `meta.payload` lists them; `media` are `{ file, bytes }`. With `replace` (a key) or `item` (`{ pack, path }`) of a `.synp` in a writable pack, it writes over that patch, keeping its `uid` and `created`, at its path unless `path` gives another. Otherwise it makes a new patch with a new uid at `path`, else at `<name>.synp` in `section` (the pack's top when none), its name made as 8.1 says, with a program number before it where format.md 7.5 gives a new patch one. A new patch's `created` and `modified` are today's date in UTC (`yyyy-mm-dd`). Over a patch, its riffs stay: a `meta` with no `riffs` keeps the patch's `meta.riffs`, and a riff file that the riffs name and `media` does not give is taken from the patch as it was; `"riffs": []` drops them. Answers `key`, `pack`, `path`, `content`, `written` |
 | `put` | `pack`, `section`, `files`: `{ path, bytes }`, `unique` (default true) | Puts files into a pack as they are, raw files or `.synp` made elsewhere, but for a `.synp`'s uid (8.1). A taken path is made unique, or with `"unique": false` refused with `exists` |
 | `describe` | `pack`, `path`, `item`, `entries` | Writes what an app knows of a raw file into the pack's `items.json`: `item` for `<file>`, `entries` for `<file>#<n>`, each any members of format.md section 4. An app that reads a raw file the library cannot sends this once, and the file lists as it describes |
 | `editPatch` | `key` or `item`, `set`, `remove` | Changes members of a patch's `meta.json` (not `format`, `version`, `uid`, `payload`); for a raw file, of its `items.json` members. A `name` or `category` goes through the adapter's `apply` (11.1) where there is one, so the payload says the same; `meta.json` takes what `apply` answers |
@@ -442,7 +448,7 @@ Every write takes `dryRun`. Those on one patch take `ifContent`.
 | `duplicate` | `keys` or `items` | A copy beside each, named as 8.1 makes a taken name unique |
 | `remove` | `keys` or `items` | Their files go to the trash. An entry alone is refused with `bad-request` |
 | `restore` | `key` or `item`, `version` | Puts an earlier version back as a save does: the current one goes to history |
-| `emptyTrash` | `before` (a journal id, optional) | Deletes the trash of those journal entries. Their undo answers `gone` after |
+| `emptyTrash` | `before` (a journal id, optional) | Deletes the trash of those journal entries. Their undo answers `gone` after. Answers `deleted`, their ids, and `size`, the bytes it freed: with `dryRun`, what a browser's button shows |
 | `refresh` | `force` | Looks at every source now (section 5); with `force`, puts every pack in again. Answers `changed` and `problems` (3.3). Not a journal entry |
 | `batch` | `requests` | Runs writes in order as one: one change, one journal entry, all done or none. A request in it may not be a `batch`, `undo`, `redo` or `emptyTrash`. Answers `results` (each request's `ok`) and the one `change`; an error answers the failing request's place, from 0, as `at` |
 
@@ -452,8 +458,8 @@ Before a write replaces a `.synp` of a writable pack (a save, `restore`, `editPa
 `<source>/.synp-history/<uid>/<n>.synp`, stored, an exploded patch zipped. `n` counts up from 1 and is never used
 again: the next is one more than the highest held. History follows the uid, wherever the patch moves in its source.
 
-The newest versions are kept, as many as the config's `history`; an older one is deleted, being a copy of a copy.
-`history` lists them, with `modified` from each version's `meta.json`; `diff` compares any two; `restore` puts one back.
+As many are kept as the config's `history`: the oldest held, the patch as it was before its first change, and the newest
+others (with a `history` of 1, the newest). The rest are deleted. `history` lists them, with `modified` from each version's `meta.json`; `diff` compares any two; `restore` puts one back.
 
 ### 8.4 The user's state
 
@@ -495,6 +501,10 @@ written again whole:
   `export` makes one. It keeps its name, but for `renamePack`. The work folder is then deleted.
 - **Whole or nothing.** The new pack file is written under a temporary name beside it and renamed over it (8.1), so a
   reader never sees half of one. The pack file as it was goes to the trash, as a file a write replaces does.
+- **One older copy.** A pack file is large, and each write replaces all of it. So the trash keeps only the copy the last
+  write put there: the write deletes the copies earlier writes left of that file, whose undo then answers `gone`. What
+  the user removed stays until `emptyTrash`: a pack file (`removePack`), and each patch a write took out of one, in
+  `<source>/.synp-trash/<journal id>/<the pack file's name without its extension>/`.
 - **The journal.** The entry keeps the pack file's own operations, the old file to the trash and the new one written,
   and the history versions the write made (8.3); `undo` turns those back, so the pack file is again byte for byte what
   it was. `change.files` lists the operations on the patches, as for a folder.
@@ -529,7 +539,7 @@ These act on many items at once. Each takes `dryRun`, answers a `change` and is 
 | `rename` | `keys`; `names`, or `find` and `replace` (a regular expression when `regex` is true); `paths` | Renames each patch as `editPatch` with `name` does, through the adapter's `apply`. Files keep their names unless `paths` gives new ones |
 | `validate` | `pack` or `keys`; `fix` | Lists `problems`, `{ key, path, problem, fix }`: a damaged file, `meta.json` problems, a missing or duplicate uid, `kind` against what the adapter sniffs, `contents` against what the adapter reads. With `fix`, writes the fixes |
 | `dedupe` | `pack` or none | `groups` of items that hold the same: the same `content`, or the same `h:` key. Removes nothing |
-| `import` | `pack`, `section`; `files` (`{ name, bytes }`) or `paths`; `as` (`raw` or `synp`) | Brings files in, one patch file each. `raw` puts them as they are. `synp` makes a `.synp` of each patch an adapter finds in them, the original kept in its `origin`; a file no adapter claims is listed in `skipped` with `no-adapter` |
+| `import` | `pack`, `section`; `files` (`{ name, bytes }`) or `paths`; `as` (`raw` or `synp`) | Brings files in, one patch file each. `raw` puts them as they are. `synp` makes a `.synp` of each patch an adapter finds in them, named and numbered as `save` does, the original kept in its `origin`; a file no adapter claims is listed in `skipped` with `no-adapter` |
 | `export` | `keys` or `pack`; `to`: `synpack` or `bank`; `kind` | `synpack`: the pack or the patches as a `.synpack` (format.md, 7.2), answered as `bytes`; a folder pack's goes with its cover, its `README.md` and its `items.json`, and no other file of its own. An index's pack is its index's files, read through its source's `read` (2), and its `index.json` lists the index's rows; a source with no `read` answers `not-found`. `bank`: the patches as one bank file through the adapter's `toBank` |
 
 **Later versions** define `normalize` (levels, through the `render` service), `analyse` (generated tags), `feed`,

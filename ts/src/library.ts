@@ -10,7 +10,7 @@ import type { CatalogRoot, CatalogRow } from './types';
 
 export type Key = string;
 
-/** Every op of spec/library.md, revision 5. */
+/** Every op of spec/library.md, revision 7. */
 export const LIBRARY_OPS = [
   'search', 'facets', 'tags', 'packs', 'pack', 'group', 'entries', 'copies', 'get', 'history', 'diff', 'step', 'similar',
   'save', 'put', 'describe', 'editPatch', 'createPack', 'editPack', 'renamePack', 'removePack', 'copyPack',
@@ -78,7 +78,7 @@ export interface LibraryRequests {
   group: { pack: string; group: string };
   entries: { key: Key };
   copies: { key: Key };
-  get: ({ key: Key } | { keys: Key[] }) & { file?: boolean; loads?: boolean; riffs?: boolean };
+  get: ({ key: Key } | { keys: Key[] }) & { file?: boolean; loads?: boolean; system?: boolean; riffs?: boolean; version?: number };
   history: { key: Key };
   diff: { a: { key: Key; version?: number }; b: { key: Key; version?: number } };
   step: { query?: LibraryQuery; fold?: boolean; key: Key; by?: number };
@@ -100,7 +100,7 @@ export interface LibraryRequests {
   duplicate: Write & Targets;
   remove: Write & Targets;
   restore: OnePatch & One & { version: number };
-  emptyTrash: { before?: number };
+  emptyTrash: Write & { before?: number };
   refresh: { force?: boolean };
   batch: Write & { requests: LibraryRequest[] };
   star: Write & { keys: Key[]; on: boolean };
@@ -141,7 +141,7 @@ export interface LibraryAnswers {
   facets: Partial<Record<LibraryFacet, Count[]>> & { ready?: boolean };
   /** `markNames`: the user's names for colours, by the colour's number as a string; `{}` when none. */
   tags: { tags: TagCount[]; markNames: Record<string, string> };
-  packs: { packs: { slug: string; id: string; source: string; root: CatalogRoot; title: string; items: number; writable: boolean; reason?: string; stamp: string; dir?: string }[] };
+  packs: { packs: { slug: string; id: string; source: string; root: CatalogRoot; title: string; bank: number | null; items: number; writable: boolean; reason?: string; stamp: string; dir?: string }[] };
   pack: { pack: Record<string, unknown> & { sections: string[]; writable: boolean; reason?: string; dir?: string } };
   group: { rows: LibraryRow[] };
   entries: { rows: LibraryRow[] };
@@ -168,7 +168,7 @@ export interface LibraryAnswers {
   duplicate: Changed & { keys?: Key[] };
   remove: Changed;
   restore: Changed;
-  emptyTrash: Changed;
+  emptyTrash: { deleted: number[]; size: number };
   refresh: { changed: string[]; problems: Problem[] };
   batch: Changed & { results: unknown[] };
   star: Changed;

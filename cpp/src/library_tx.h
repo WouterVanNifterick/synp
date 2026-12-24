@@ -153,7 +153,7 @@ struct Library::Core::Tx {
         pending = &pend;
     }
     ~Tx() {
-        closeStaged();
+        closeStaged(false);
         c.writing = nullptr;
         pending = nullptr;
     }
@@ -293,14 +293,18 @@ struct Library::Core::Tx {
         }
     }
 
-    // Each pack file as the look found it again, and the work folders gone, with what the trash took from them.
-    void closeStaged() {
+    // Each pack file as the look found it again, and the work folders gone. With keep, what the write took out of a pack
+    // and put nothing in the place of stays in the trash, for longer than the pack file's copy does (pruneTrash).
+    void closeStaged(bool keep) {
         std::set<int> sources;
         for (auto& s : staged) {
             sources.insert(s.source);
             if (!s.open) continue;
             s.open = false;
             if (auto it = c.bySlug.find(s.slug); it != c.bySlug.end() && c.packs[it->second].inSource == s.workIn) c.packs[it->second] = s.was;
+            for (auto& o : ops)
+                if (keep && o.op == "trash" && o.source == s.source && under(o.path, s.workIn) && !there(abs(o.source, o.path)) && there(abs(o.source, o.to)))
+                    moveRetry(abs(o.source, o.to), abs(o.source, trashPath(o.source, stemOf(s.fileIn) + o.path.substr(s.workIn.size()))));
             pend.drop(abs(s.source, s.workIn));
             std::error_code ec;
             fs::remove_all(abs(s.source, s.workIn), ec);
@@ -312,6 +316,13 @@ struct Library::Core::Tx {
             fs::remove_all(abs(src, ".synp-trash/" + std::to_string(id) + "/.synp-work"), ec);
             fs::remove(abs(src, ".synp-trash/" + std::to_string(id)), ec);
         }
+    }
+
+    // The names each bank gives its new patches, one count for all this write saves there.
+    std::map<std::string, Numbering> numbers;
+    Numbering& numbersOf(const PackInfo& p) {
+        auto it = numbers.find(p.slug);
+        return it != numbers.end() ? it->second : numbers.emplace(p.slug, c.numberingOf(p)).first->second;
     }
 
     // The items.json of each pack this write changes, as it will be written when the write settles.
@@ -690,7 +701,7 @@ struct Library::Core::Tx {
         flushItems();
         if (dry) return;
         writePackFiles();
-        closeStaged();
+        closeStaged(true);
         c.look(false, slugs);
         if (carry) carryKeys();
     }
@@ -713,7 +724,7 @@ struct Library::Core::Tx {
             }
         }
         done.clear();
-        closeStaged();
+        closeStaged(false);
         c.state = stateBefore;
         try {
             c.look(false, slugs);
@@ -772,13 +783,44 @@ struct Library::Core::Tx {
         return false;
     }
 
-    // The history's oldest versions past what the config keeps.
+    // The history past what the config keeps: the oldest version stays, the patch as it first was, and the newest (8.3).
     void pruneHistory() {
+        const size_t keep = (size_t)std::max(0, c.config.history), first = keep > 1 ? 1 : 0;
         for (auto& [src, uid] : histories) {
             std::vector<int> ns = c.historyOf(src, uid);
             std::error_code ec;
-            for (size_t k = 0; ns.size() > (size_t)std::max(0, c.config.history) && k < ns.size() - (size_t)std::max(0, c.config.history); ++k)
-                fs::remove(abs(src, ".synp-history/" + uid + "/" + std::to_string(ns[k]) + ".synp"), ec);
+            for (; ns.size() > keep; ns.erase(ns.begin() + (std::ptrdiff_t)first))
+                fs::remove(abs(src, ".synp-history/" + uid + "/" + std::to_string(ns[first]) + ".synp"), ec);
+        }
+    }
+
+    // The copies earlier entries left in the trash of each pack file this one wrote again (8.5). Runs before this write
+    // is in the journal. An undo deletes none, so that the undo before it still works; a pack file that was only taken
+    // away stays.
+    void pruneTrash() {
+        for (auto& o : ops) {
+            if (o.op != "trash" || !packFileName(o.path) || !std::any_of(ops.begin(), ops.end(), [&](const Op& w) {
+                    return w.op == "write" && w.source == o.source && w.path == o.path;
+                }))
+                continue;
+            const std::string source = c.config.sources[(size_t)o.source].id;
+            for (auto& entry : c.journal) {
+                const Value* files = entry.get("change") ? entry.get("change")->get("files") : nullptr;
+                std::vector<std::string> copies;
+                bool again = false;
+                for (auto& f : files ? files->items : std::vector<Value>{}) {
+                    const Value *what = f.get("do"), *in = f.get("in"), *at = f.get("source"), *to = f.get("to");
+                    if (!what || !in || !at || in->str() != o.path || at->str() != source) continue;
+                    if (what->str() == "trash" && to) copies.push_back(to->str());
+                    again |= what->str() == "write" || what->str() == "restore";
+                }
+                std::error_code ec;
+                for (auto& copy : copies)
+                    if (again) {
+                        fs::remove(abs(o.source, copy), ec);
+                        fs::remove(abs(o.source, copy).parent_path(), ec);   // its entry's folder, when it held nothing else
+                    }
+            }
         }
     }
 
@@ -792,6 +834,7 @@ struct Library::Core::Tx {
             c.writeState();
             c.putUserTags();
         }
+        pruneTrash();
         if (entry) {
             Value e = Value::object();
             e.set("id", Value::number((double)id));

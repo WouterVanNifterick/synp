@@ -42,8 +42,11 @@ The bar that shows the loaded patch.
 
 - **It fills its space.** No empty space beside a list that scrolls, and no fixed number of rows. Rows are dense,
   about 20 px.
-- **A row** shows the star, the colour mark, the name (the largest), the category, and smaller and muted, the pack or
-  bank and the program number.
+- **A row** shows the star, the colour mark, the program number, the name (the largest), the category, and smaller and
+  muted, the pack or bank. A list of banks shows each one's number in a narrow column of its own: `5 | Live`,
+  `Int | Internal`. Hovering a number shows what MIDI selects it by: "MSB 5, program 12".
+- **Other synths.** A patch the app cannot play is not listed (`plays`, catalog.md 3.2) until the user turns on "Show
+  other synths". It is never an error.
 - **Variants** fold into their group's row (`fold`), with their count; opening the row shows them.
 - **Copies** fold too: a sound that is in several banks or packs, with the same data, is one row (`fold`, catalog.md
   3.3), with its count (`copies`). Two sounds of one name and other data are two rows.
@@ -97,7 +100,19 @@ All three are the user's (`library-state.json`): they work on read-only packs to
 
 An app gives ◀ and ▶ keys of its own choosing, which work outside text fields.
 
-## 9. What a browser does not do
+## 9. Versions, variants, banks and trash
+
+- **A version** is an older state of the same patch. Save makes one by itself when something changed (library.md 8.3).
+  "Versions" in a patch's menu lists them with their dates: a click plays one and changes no file (`get` with
+  `version`), "Restore" makes it the patch again.
+- **A variant** is another sound that belongs with this one, kept on purpose: "Save as Variant". Dropping a patch on
+  another makes it a variant of that one, "Remove from Group" takes it out. An action on a closed group is on all its
+  variants, and says how many; in an open group it is on one.
+- **Numbers.** A bank's number and a patch's are changed from its menu, which renames the folder or the file
+  (format.md 7.5).
+- **Empty Trash** is a button that shows how much it frees (`emptyTrash` with `dryRun`).
+
+## 10. What a browser does not do
 
 - Reach a patch through nested popup menus.
 - Leave empty space beside a list that scrolls.

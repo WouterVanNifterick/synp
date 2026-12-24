@@ -59,6 +59,7 @@ Value rowJson(const CatalogItem& r) {
     row.items.push_back(Value::strings(r.generated));
     row.items.push_back(r.part < 1 ? Value() : Value::number(r.part));
     row.items.push_back(textOrNull(r.content));
+    row.items.push_back(r.payload.empty() ? Value() : Value::strings(r.payload));
     return row;
 }
 
@@ -366,6 +367,7 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
             return out;
         };
         Value out = Value::array(), skipped = Value::array();
+        Numbering& numbers = tx.numbersOf(p);
         for (auto& [name, bytes] : files) {
             if (as == "raw") {
                 // The name as given, its extension's case kept.
@@ -428,7 +430,7 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
                 origin.set("imported", Value::string(today()));
                 if (!config.builder.empty()) origin.set("tool", Value::string(config.builder));
                 patch.meta.set("origin", origin);
-                const std::string file = freeName(safeName(patch.text("name")) + ".synp");
+                const std::string file = freeName(numbers.name(patch.text("kind"), safeName(patch.text("name"))) + ".synp");
                 tx.write(src, joinPath(folder, file), write(patch, zipNow()));
                 Value v = Value::object();
                 v.set("name", Value::string(name));
@@ -684,7 +686,7 @@ std::vector<uint8_t> Library::Core::synpackBytes(PackInfo shape, const PackInfo*
     }
     Value columns = Value::strings({"key", "file", "entry", "parent", "section", "name", "kind", "synth", "category", "categoryNative",
                                     "creators", "tags", "group", "variant", "primary", "program", "flags", "preview", "generated",
-                                    "part", "content"});
+                                    "part", "content", "payload"});
     const std::string listed = json::stringify(filesJson, 0) + json::stringify(items, 0);
     index.set("stamp", Value::string(sha256((const uint8_t*)listed.data(), listed.size()).substr(0, 16)));
     index.set("pack", packInfo);

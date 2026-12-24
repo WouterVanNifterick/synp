@@ -88,6 +88,7 @@ Value Library::Core::rowValue(const CatalogRow& r) {
     v.set("variants", Value::number((double)r.variants));
     v.set("content", textOrNull(r.content));
     v.set("copies", Value::number((double)r.copies));
+    v.set("payload", Value::strings(r.payload));
     v.set("star", Value::boolean(state.star(r.key)));
     v.set("rating", Value::number(state.rating(r.key)));
     v.set("userTags", Value::strings(state.tags(r.key)));
@@ -128,6 +129,7 @@ void Library::Core::stateQuery(const Value* given, CatalogQuery& q) {
     } else {
         q.entries = optBool(query, "entries", false);
     }
+    if (const Value* plays = query.get("plays"); plays && plays->type != Value::Null) q.plays = needStrings(query, "plays");
     if (const Value* keys = query.get("keys"); keys && keys->type != Value::Null) q.keys = needStrings(query, "keys");
     const bool starred = optBool(query, "starred", false);
     const int64_t rating = optNumber(query, "rating", 0);
@@ -485,6 +487,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
             v.set("source", Value::string(config.sources[(size_t)p.source].id));
             v.set("root", Value::string(config.sources[(size_t)p.source].root));
             v.set("title", Value::string(p.title));
+            v.set("bank", numberOrNull(p.kind == PackInfo::Index ? -1 : bankNumber(p.name)));
             v.set("items", Value::number((double)counts[p.slug]));
             v.set("writable", Value::boolean(p.writable));
             if (!p.writable) v.set("reason", Value::string(p.reason));
@@ -571,7 +574,18 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
         ok.set("ready", Value::boolean(ready));
         return ok;
     }
+    // A version of a patch from its history (8.3), in place of the bytes its file holds now.
+    auto versionOf = [&](const PackInfo& p, const std::string& path, double n, std::vector<uint8_t>& bytes) {
+        Patch now;
+        std::string err;
+        if (!synp::read(bytes, now, err) || !isUid(now.text("uid"))) fail("not-found", "no history for " + path);
+        if (readBytes(absolute(p.source, ".synp-history/" + now.text("uid") + "/" + json::numberText(n) + ".synp"), bytes)) return;
+        Value extra = Value::object();
+        extra.set("path", Value::string(path));
+        fail("not-found", "no version " + json::numberText(n) + " of " + path, extra);
+    };
     if (op == "get") {
+        const Value* version = r.get("version");
         const bool withFile = optBool(r, "file", false), withLoads = optBool(r, "loads", false), withRiffs = optBool(r, "riffs", false);
         auto one = [&](const Found& f) {
             Value out = Value::object();
@@ -593,6 +607,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
                 if (withFile || withLoads) fail("io", "cannot read " + f.slug + " " + f.path);
                 return out;
             }
+            if (version && version->type == Value::Number) versionOf(*p, f.path, version->n, bytes);
             Patch patch;
             std::string err;
             const bool isPatch = extOf(f.path) == "synp" || extOf(f.path) == "fsvr" ? synp::read(bytes, patch, err) : false;
@@ -601,7 +616,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
             if (withLoads) {
                 Value list = Value::array();
                 if (isPatch) {
-                    for (auto& load : loads(patch)) {
+                    for (auto& load : loads(patch, optBool(r, "system", false))) {
                         Value l = Value::object();
                         l.set("type", Value::string(load.type));
                         std::vector<std::string> files;
@@ -700,16 +715,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
             bool folder = false;
             std::string err;
             if (!p || !fileBytes(*p, f.path, bytes, folder)) fail("io", "cannot read " + f.slug + " " + f.path);
-            if (const Value* v = s->get("version"); v && v->type == Value::Number) {
-                Patch now;
-                if (!synp::read(bytes, now, err) || !isUid(now.text("uid"))) fail("not-found", "no history for " + f.path);
-                const fs::path at = absolute(p->source, ".synp-history/" + now.text("uid") + "/" + json::numberText(v->n) + ".synp");
-                if (!readBytes(at, bytes)) {
-                    Value extra = Value::object();
-                    extra.set("path", Value::string(f.path));
-                    fail("not-found", "no version " + json::numberText(v->n) + " of " + f.path, extra);
-                }
-            }
+            if (const Value* v = s->get("version"); v && v->type == Value::Number) versionOf(*p, f.path, v->n, bytes);
             if (!synp::read(bytes, out, err)) {
                 // A raw file compares as one entry of its bytes.
                 out = Patch();

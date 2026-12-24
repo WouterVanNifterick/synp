@@ -131,6 +131,26 @@ std::string Library::Core::uniqueIn(int src, const std::string& folder, const st
     return out;
 }
 
+std::string lib::Numbering::name(const std::string& kind, const std::string& name) {
+    int n = 1;
+    while (taken[kind].count(n)) ++n;
+    if (!on || n > 999) return name;
+    taken[kind].insert(n);
+    const std::string digits = std::to_string(n);
+    return std::string(3 - digits.size(), '0') + digits + " " + name;
+}
+
+lib::Numbering Library::Core::numberingOf(const PackInfo& p) const {
+    Numbering out;
+    Stmt s(db, "SELECT f.path, i.kind FROM items i JOIN files f ON f.id = i.file JOIN packs p ON p.id = i.pack "
+               "WHERE p.slug = ? AND i.entry IS NULL AND f.format = 'synp'");
+    s.text(p.slug);
+    while (s.row())
+        if (const int n = programNumber(s.str(0)); n > 0) out.taken[s.str(1)].insert(n);
+    out.on = p.kind != PackInfo::Loose && (p.files.empty() || !out.taken.empty());
+    return out;
+}
+
 // The files a request names by keys or items, whole files only.
 std::vector<Found> Library::Core::targets(const Value& r) {
     std::vector<Found> out;
@@ -245,7 +265,8 @@ Value Library::Core::doSave(const Value& r, Tx& tx) {
         const std::string name = given.get("name") ? given.get("name")->str() : "";
         const std::string section = optString(r, "section");
         path = optString(r, "path");
-        if (path.empty()) path = joinPath(section, uniqueIn(src, joinPath(packIn, section), safeName(name) + ".synp"));
+        const std::string kind = given.get("kind") ? given.get("kind")->str() : "";
+        if (path.empty()) path = joinPath(section, uniqueIn(src, joinPath(packIn, section), tx.numbersOf(p).name(kind, safeName(name)) + ".synp"));
         else if (there(absolute(src, inSource(p, path)))) taken(path);
         created = today();
     }
@@ -1034,6 +1055,7 @@ Value Library::Core::writes(const std::string& op, const Value& r, bool& handled
     if (op == "emptyTrash") {
         const int64_t before = optNumber(r, "before", -1);
         Value deleted = Value::array();
+        double size = 0;
         std::set<int64_t> ids;
         for (size_t s = 0; s < config.sources.size(); ++s) {
             if (!config.sources[s].writable || config.sources[s].path.empty()) continue;
@@ -1045,6 +1067,8 @@ Value Library::Core::writes(const std::string& op, const Value& r, bool& handled
                 const int64_t id = std::stoll(name);
                 if (before >= 0 && id >= before) continue;
                 ids.insert(id);
+                for (fs::recursive_directory_iterator f(it->path(), ec), last; !ec && f != last; f.increment(ec))
+                    if (f->is_regular_file(ec)) size += (double)f->file_size(ec);
                 if (!dry) {
                     std::error_code rm;
                     fs::remove_all(it->path(), rm);
@@ -1055,6 +1079,7 @@ Value Library::Core::writes(const std::string& op, const Value& r, bool& handled
         for (int64_t id : ids) deleted.items.push_back(Value::number((double)id));
         Value ok = Value::object();
         ok.set("deleted", deleted);
+        ok.set("size", Value::number(size));
         return ok;
     }
 

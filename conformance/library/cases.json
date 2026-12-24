@@ -143,12 +143,12 @@
         {
           "request": { "op": "save", "pack": "user/pads", "meta": { "name": "Glass", "kind": "voice", "synth": "dx7" },
             "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
-          "expect": { "ok": { "key": "u:01KC50MDG004HMASW9NF6YY093", "pack": "user/pads", "path": "Glass.synp", "written": true,
-            "change": { "files": [{ "do": "write", "pack": "user/pads", "path": "Glass.synp" }], "journal": 1 } } }
+          "expect": { "ok": { "key": "u:01KC50MDG004HMASW9NF6YY093", "pack": "user/pads", "path": "001 Glass.synp", "written": true,
+            "change": { "files": [{ "do": "write", "pack": "user/pads", "path": "001 Glass.synp" }], "journal": 1 } } }
         },
         {
           "request": { "op": "get", "key": "u:01KC50MDG004HMASW9NF6YY093", "loads": true },
-          "expect": { "ok": { "pack": "user/pads", "path": "Glass.synp",
+          "expect": { "ok": { "pack": "user/pads", "path": "001 Glass.synp",
             "meta": { "format": "synp", "version": 1, "uid": "01KC50MDG004HMASW9NF6YY093", "name": "Glass", "kind": "voice", "synth": "dx7", "created": "2025-12-10", "modified": "2025-12-10" },
             "loads": [{ "type": "sysex", "files": ["patch.syx"], "bytes": "8H0A9w==" }] } }
         },
@@ -156,8 +156,8 @@
           "request": { "op": "save", "pack": "user/pads", "replace": "u:01KC50MDG004HMASW9NF6YY093",
             "meta": { "name": "Glass", "kind": "voice", "synth": "dx7" },
             "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
-          "expect": { "ok": { "key": "u:01KC50MDG004HMASW9NF6YY093", "path": "Glass.synp", "written": false,
-            "change": { "files": [{ "do": "same", "pack": "user/pads", "path": "Glass.synp" }] } } },
+          "expect": { "ok": { "key": "u:01KC50MDG004HMASW9NF6YY093", "path": "001 Glass.synp", "written": false,
+            "change": { "files": [{ "do": "same", "pack": "user/pads", "path": "001 Glass.synp" }] } } },
           "absent": ["user/.synp-history/01KC50MDG004HMASW9NF6YY093/1.synp"]
         },
         {
@@ -230,16 +230,16 @@
         {
           "request": { "op": "save", "pack": "user/pads", "meta": { "name": "Glass", "kind": "voice", "synth": "dx7" },
             "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
-          "expect": { "ok": { "path": "Glass.synp", "change": { "journal": 1 } } }
+          "expect": { "ok": { "path": "001 Glass.synp", "change": { "journal": 1 } } }
         },
         {
           "request": { "op": "save", "pack": "user/pads", "meta": { "name": "Warm", "kind": "voice", "synth": "dx7" },
             "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0AAfc=" }] },
-          "expect": { "ok": { "key": "u:01KC50MDG08NKRKAYDXW0J6HB7", "path": "Warm.synp", "change": { "journal": 2 } } }
+          "expect": { "ok": { "key": "u:01KC50MDG08NKRKAYDXW0J6HB7", "path": "002 Warm.synp", "change": { "journal": 2 } } }
         },
-        { "request": { "op": "undo" }, "expect": { "ok": { "change": { "journal": 3 } } }, "absent": ["user/pads/Warm.synp"] },
-        { "request": { "op": "undo" }, "expect": { "ok": { "change": { "journal": 4 } } }, "absent": ["user/pads/Glass.synp", "user/pads/Warm.synp"] },
-        { "request": { "op": "redo" }, "expect": { "ok": {} }, "absent": ["user/pads/Warm.synp"] },
+        { "request": { "op": "undo" }, "expect": { "ok": { "change": { "journal": 3 } } }, "absent": ["user/pads/002 Warm.synp"] },
+        { "request": { "op": "undo" }, "expect": { "ok": { "change": { "journal": 4 } } }, "absent": ["user/pads/001 Glass.synp", "user/pads/002 Warm.synp"] },
+        { "request": { "op": "redo" }, "expect": { "ok": {} }, "absent": ["user/pads/002 Warm.synp"] },
         {
           "request": { "op": "search", "query": { "pack": "user/pads" } },
           "expect": { "ok": { "total": 1, "rows": [{ "key": "u:01KC50MDG004HMASW9NF6YY093", "name": "Glass" }] } }
@@ -634,7 +634,7 @@
       },
       "steps": [
         { "request": { "op": "refresh" }, "expect": { "ok": {} } },
-        { "request": { "op": "export", "pack": "user/pads", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgIAAAAIQDo7olg5AAAAH8BAAAZAAAAcGFkcy9HbGFzcy5zeW5wL21ldGEuanNvbk2QS4sCMRCE7/MrwpyXxdmXu9725WEXQRF84qGZtE5wJglJlAnifzediOMloT6qupI+ZYzlW2UacPmA5dZLnT8QO6KxQskAi6gPgpOhV/wN35bvk5fV/6Q/6g2fZx+Lp6/X7+InxSQ0SL6p2jo2Bp7oXsiYPipRYkKhyVXEeNtPpASHO2V8gOugA5l6SSOC2CSHQXDK2M7xKSX7baHRNXY2B7s7iw0viQU0oAIDpUMzmINpuoQGXyvgt9ApnrQZUcfvaHBl9Wh9e51ELV5jWpnFO1ypmnftEaVfX/Um3meqzs7ZBVBLAwQUAAAIAAAAACEAVmkeS0AAAABAAAAAGQAAAHBhZHMvR2xhc3Muc3lucC9wYXRjaC5zeXjwfQAAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojv3UEsDBBQAAAgAAKqmilsWjamzEAAAABAAAAAOAAAAcGFkcy9SRUFETUUubWRBYm91dCB0aGUgcGFkcy4KUEsDBBQAAAgAAKqmilukCQd6CAAAAAgAAAAMAAAAcGFkcy9hcnQucG5niVBORw0KGgpQSwMEFAAACAgAqqaKW+cNLqOVAQAAdQIAAA8AAABwYWRzL2luZGV4Lmpzb25NUslu2zAQvfcrgjmzgRbaWm7dUqBFiwYBugk6jKiRTFgiBYp2bQT59w5FuOhFs+jNvMdHPsNg3YwealivZkF1fK1NTxcQcCa3amugTgWsHueFMR0pwr1MMzWUaVVKhoUZqJ9hVQeaEepMgO4ZumC/8m+v/URcfoulnnEMJTp/v5gxdDzNK5O8CBj0RJw2DXyccF3vgyJGxCBlIcxpmhiW7rJB0ZDmHWFBu33VV0OXSa4qKXNZySSrqkJmRAMp2ZeUdyoru7TcV/nQ99C2ApSdTrMJbHCkK0RyDmS8u27HcpwGdlI+2CDA4BwQRzYoqvIHjgo9jXabuaVf0etzgCpH6K3bfMAxhNHZUzjTGZ3Gbf/i2JNI6ezocA5apoheHJ01/QlzZMjx+j5KC4PKGh8ktv88ZONOdZJ+etj/Kh/l78+PxZfkIf9e/cze7t6l70Ek0cFoI694soO/45sJgqxWQXJ/KUA08HQ1od9GbANvjLn7cOFHwCa1XK88GTQc0KHy5Oof6OYbfPskt5CI5r9+2768+gtQSwMEFAAACAgAqqaKW07oVeQ6AAAASwAAAA4AAABwYWRzL3BhY2suanNvbqvmUlBQKk7OSM1NVLJSMNIBcTNTgEylgsSUYiUwvySzJCcVJBQAF8rMTUwHCyUWlegV5KUrcdVyAQBQSwECFAAUAAAICAAAACEA6O6JYOQAAAB/AQAAGQAAAAAAAAAAAAAAAAAAAAAAcGFkcy9HbGFzcy5zeW5wL21ldGEuanNvblBLAQIUABQAAAgAAAAAIQBWaR5LQAAAAEAAAAAZAAAAAAAAAAAAAAAAABsBAABwYWRzL0dsYXNzLnN5bnAvcGF0Y2guc3l4UEsBAhQAFAAACAAAqqaKWxaNqbMQAAAAEAAAAA4AAAAAAAAAAAAAAAAAkgEAAHBhZHMvUkVBRE1FLm1kUEsBAhQAFAAACAAAqqaKW6QJB3oIAAAACAAAAAwAAAAAAAAAAAAAAAAAzgEAAHBhZHMvYXJ0LnBuZ1BLAQIUABQAAAgIAKqmilvnDS6jlQEAAHUCAAAPAAAAAAAAAAAAAAAAAAACAABwYWRzL2luZGV4Lmpzb25QSwECFAAUAAAICACqpopbTuhV5DoAAABLAAAADgAAAAAAAAAAAAAAAADCAwAAcGFkcy9wYWNrLmpzb25QSwUGAAAAAAYABgB9AQAAKAQAAAAA" } }, "treeHash": "start" }
+        { "request": { "op": "export", "pack": "user/pads", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgIAAAAIQDo7olg5AAAAH8BAAAZAAAAcGFkcy9HbGFzcy5zeW5wL21ldGEuanNvbk2QS4sCMRCE7/MrwpyXxdmXu9725WEXQRF84qGZtE5wJglJlAnifzediOMloT6qupI+ZYzlW2UacPmA5dZLnT8QO6KxQskAi6gPgpOhV/wN35bvk5fV/6Q/6g2fZx+Lp6/X7+InxSQ0SL6p2jo2Bp7oXsiYPipRYkKhyVXEeNtPpASHO2V8gOugA5l6SSOC2CSHQXDK2M7xKSX7baHRNXY2B7s7iw0viQU0oAIDpUMzmINpuoQGXyvgt9ApnrQZUcfvaHBl9Wh9e51ELV5jWpnFO1ypmnftEaVfX/Um3meqzs7ZBVBLAwQUAAAIAAAAACEAVmkeS0AAAABAAAAAGQAAAHBhZHMvR2xhc3Muc3lucC9wYXRjaC5zeXjwfQAAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojv3UEsDBBQAAAgAAKqmilsWjamzEAAAABAAAAAOAAAAcGFkcy9SRUFETUUubWRBYm91dCB0aGUgcGFkcy4KUEsDBBQAAAgAAKqmilukCQd6CAAAAAgAAAAMAAAAcGFkcy9hcnQucG5niVBORw0KGgpQSwMEFAAACAgAqqaKW3h7jjehAQAAiQIAAA8AAABwYWRzL2luZGV4Lmpzb25NUstu3DAMvPcrAp7dwK+11771lQItWiQI0JfhAy3TXmFtyZC02zWC/HsoCxvkYpLyDDkc6QkGbWZ0UINd1YLi+F6qni4QwZmMlVpBnURgHc4LYygeMhqqPC6KLO66kmGeA/UTWHGgGaFOI5A9QxfsLf920k3E5X0o5YyjL9G420WN/sTRbHnIcwSDnIjTpoGvE1p76xUxIoQ8LyN1miaGJbt0EDQkWUdY0q6o+mro0pyrKs+znOWlVVXmKdFAIu/3lHUi3XfJvqiyoe+hbSMQejrNyk+DI60QhnMg5cy6rWU49dNJOG9DBApnjziyQUGVO3AU6GjUG+ea/kQnzx4qDKHTZvMBRx9Go09+pzMaiVv/xbAnYaTRo8HZa5kCejF0lvTf80iR4fZ9kOaJQisXJC64Thp5r1c32cJTHSff7oq/+4f83/eH8kd8l/2q/qQfd5+SzxDFwctgKLd41IO74Tvy0rQUXnx/4ett4HFV91vvDdvAB6Vuvlz4ObBdLdeWmV7NAQ0KR6b+jWa+wrdPfA1x1Lw9Z+5q+am1bfv87gVQSwMEFAAACAgAqqaKW07oVeQ6AAAASwAAAA4AAABwYWRzL3BhY2suanNvbqvmUlBQKk7OSM1NVLJSMNIBcTNTgEylgsSUYiUwvySzJCcVJBQAF8rMTUwHCyUWlegV5KUrcdVyAQBQSwECFAAUAAAICAAAACEA6O6JYOQAAAB/AQAAGQAAAAAAAAAAAAAAAAAAAAAAcGFkcy9HbGFzcy5zeW5wL21ldGEuanNvblBLAQIUABQAAAgAAAAAIQBWaR5LQAAAAEAAAAAZAAAAAAAAAAAAAAAAABsBAABwYWRzL0dsYXNzLnN5bnAvcGF0Y2guc3l4UEsBAhQAFAAACAAAqqaKWxaNqbMQAAAAEAAAAA4AAAAAAAAAAAAAAAAAkgEAAHBhZHMvUkVBRE1FLm1kUEsBAhQAFAAACAAAqqaKW6QJB3oIAAAACAAAAAwAAAAAAAAAAAAAAAAAzgEAAHBhZHMvYXJ0LnBuZ1BLAQIUABQAAAgIAKqmilt4e443oQEAAIkCAAAPAAAAAAAAAAAAAAAAAAACAABwYWRzL2luZGV4Lmpzb25QSwECFAAUAAAICACqpopbTuhV5DoAAABLAAAADgAAAAAAAAAAAAAAAADOAwAAcGFkcy9wYWNrLmpzb25QSwUGAAAAAAYABgB9AQAANAQAAAAA" } }, "treeHash": "start" }
       ]
     },
     {
@@ -668,7 +668,7 @@
       ]
     },
     {
-      "name": "a pack file the user owns is written again whole, and undo gives back its bytes",
+      "name": "a pack file the user owns is written again whole, and the trash keeps its last copy and what was removed from it",
       "sources": [{ "id": "user", "root": "user", "writable": true }],
       "tree": { "user/strings.synpack": { "from": "strings.synpack" } },
       "steps": [
@@ -728,20 +728,32 @@
         {
           "request": { "op": "remove", "keys": ["u:01KC50MDG004HMASW9NF6YY093"] },
           "expect": { "ok": {} },
-          "tree": { "user/strings.synpack": { "zip": { "strings/bowed/Viola.synp/meta.json": { "absent": true }, "strings/index.json": { "json": { "pack": { "items": 1 } } } } } }
+          "tree": {
+            "user/strings.synpack": { "zip": { "strings/bowed/Viola.synp/meta.json": { "absent": true }, "strings/index.json": { "json": { "pack": { "items": 1 } } } } },
+            "user/.synp-trash/4/strings.synpack": { "zip": { "strings/bowed/Viola.synp/meta.json": { "json": { "name": "Viola" } } } },
+            "user/.synp-trash/4/strings/bowed/Viola.synp": { "zip": { "meta.json": { "json": { "name": "Viola" } } } }
+          },
+          "absent": ["user/.synp-trash/1", "user/.synp-trash/2", "user/.synp-trash/3"]
         },
         {
           "request": { "op": "undo" },
           "expect": { "ok": {} },
           "tree": { "user/strings.synpack": { "zip": { "strings/bowed/Viola.synp/meta.json": { "json": { "name": "Viola" } } } } }
         },
-        { "request": { "op": "undo" }, "expect": { "ok": {} } },
         {
           "request": { "op": "undo" },
-          "expect": { "ok": {} },
-          "tree": { "user/strings.synpack": { "zip": { "strings/Cello.synp/meta.json": { "json": { "name": "Cello" } } } } },
-          "absent": ["user/.synp-history/01JF6Y8Q4ZKQ7M0F3V9X2B5C1F/1.synp"]
-        },
+          "expect": { "error": { "code": "gone" } },
+          "tree": { "user/strings.synpack": { "zip": { "strings/bowed/Viola.synp/meta.json": { "json": { "name": "Viola" } } } } }
+        }
+      ]
+    },
+    {
+      "name": "undo gives back a pack file's bytes, and takes the version its write put in the history",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/strings.synpack": { "from": "strings.synpack" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "editPack", "pack": "user/strings", "set": { "owner": "own" } }, "expect": { "ok": {} } },
         { "request": { "op": "undo" }, "expect": { "ok": {} }, "treeHash": "start" },
         { "request": { "op": "packs" }, "expect": { "ok": { "packs": [{ "slug": "user/strings", "writable": false, "reason": "owner" }] } } },
         {
@@ -749,7 +761,14 @@
           "expect": { "ok": {} },
           "tree": { "user/strings.synpack": { "zip": { "strings/pack.json": { "json": { "owner": "own" } } } } }
         },
-        { "request": { "op": "packs" }, "expect": { "ok": { "packs": [{ "slug": "user/strings", "writable": true }] } } }
+        { "request": { "op": "packs" }, "expect": { "ok": { "packs": [{ "slug": "user/strings", "writable": true }] } } },
+        { "request": { "op": "editPatch", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F", "set": { "name": "Cello 2" } }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "undo" },
+          "expect": { "ok": {} },
+          "tree": { "user/strings.synpack": { "zip": { "strings/Cello.synp/meta.json": { "json": { "name": "Cello" } } } } },
+          "absent": ["user/.synp-history/01JF6Y8Q4ZKQ7M0F3V9X2B5C1F/1.synp"]
+        }
       ]
     },
     {
@@ -766,6 +785,8 @@
           "tree": { "user/strings.synpack": { "zip": { "strings/pads/Glass.synp/meta.json": { "json": { "uid": "01JF6Y8Q4ZKQ7M0F3V9X2B5C1D" } } } } },
           "absent": ["user/pads/Glass.synp", "user/.synp-work"]
         },
+        { "request": { "op": "undo" }, "expect": { "ok": {} }, "tree": { "user/pads/Glass.synp": { "from": "../synp/voice.synp" } } },
+        { "request": { "op": "redo" }, "expect": { "ok": {} }, "absent": ["user/pads/Glass.synp"] },
         { "request": { "op": "search", "query": { "pack": "user/strings" } }, "expect": { "ok": { "total": 2 } } },
         {
           "request": { "op": "move", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F"], "to": { "pack": "user/pads" } },
@@ -776,6 +797,8 @@
             "user/strings.synpack": { "zip": { "strings/Cello.synp/meta.json": { "absent": true } } }
           }
         },
+        { "request": { "op": "undo" }, "expect": { "ok": {} }, "absent": ["user/pads/Cello.synp"] },
+        { "request": { "op": "redo" }, "expect": { "ok": {} } },
         { "request": { "op": "search", "query": { "pack": "user/pads" } }, "expect": { "ok": { "total": 1, "rows": [{ "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F" }] } } },
         {
           "request": { "op": "copy", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1F"], "to": { "pack": "user/strings" } },
@@ -785,9 +808,11 @@
           } } }
         },
         { "request": { "op": "undo" }, "expect": { "ok": {} } },
-        { "request": { "op": "undo" }, "expect": { "ok": {} }, "absent": ["user/pads/Cello.synp"] },
-        { "request": { "op": "undo" }, "expect": { "ok": {} }, "tree": { "user/pads/Glass.synp": { "from": "../synp/voice.synp" } } },
-        { "request": { "op": "undo" }, "expect": { "ok": {} }, "treeHash": "start" }
+        {
+          "request": { "op": "undo" },
+          "expect": { "error": { "code": "gone" } },
+          "tree": { "user/pads/Cello.synp": { "zip": { "meta.json": { "json": { "name": "Cello" } } } } }
+        }
       ]
     },
     {
@@ -1041,6 +1066,109 @@
       ]
     },
     {
+      "name": "history keeps the first version and the newest others",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "config": { "history": 3 },
+      "tree": { "user/pads/Glass.synp": { "from": "../synp/voice.synp" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "editPatch", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "set": { "name": "Two" } }, "expect": { "ok": {} } },
+        { "request": { "op": "editPatch", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "set": { "name": "Three" } }, "expect": { "ok": {} } },
+        { "request": { "op": "editPatch", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "set": { "name": "Four" } }, "expect": { "ok": {} } },
+        { "request": { "op": "editPatch", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "set": { "name": "Five" } }, "expect": { "ok": {} } },
+        { "request": { "op": "history", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D" }, "expect": { "ok": { "versions": [{ "n": 4 }, { "n": 3 }, { "n": 1 }] } } }
+      ]
+    },
+    {
+      "name": "get reads an earlier version and changes nothing",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/Glass.synp": { "from": "../synp/voice.synp" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "editPatch", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "set": { "name": "Two" } }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "get", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "version": 1 },
+          "expect": { "ok": { "row": { "name": "Two" }, "meta": { "name": "Soft Pad" } } },
+          "tree": { "user/pads/Glass.synp": { "zip": { "meta.json": { "json": { "name": "Two" } } } } }
+        },
+        { "request": { "op": "get", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "version": 9 }, "expect": { "error": { "code": "not-found" } } }
+      ]
+    },
+    {
+      "name": "get leaves a patch's system settings out unless asked for them",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/All.synp": { "from": "../synp/system-listed.synp" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "get", "key": "pack:user/pads:All.synp", "loads": true },
+          "expect": { "ok": { "loads": [{ "type": "sysex", "files": ["data/performance.syx"], "bytes": "8H0AAAQF9w==" }] } }
+        },
+        {
+          "request": { "op": "get", "key": "pack:user/pads:All.synp", "loads": true, "system": true },
+          "expect": { "ok": { "loads": [{ "type": "sysex", "files": ["data/system.syx", "data/performance.syx"], "bytes": "8H0FAAECA/fwfQAABAX3" }] } }
+        }
+      ]
+    },
+    {
+      "name": "a bank's number is its folder's, and a new patch gets the first free number of its kind",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/5 Live/002 Glass.synp": { "from": "../synp/voice.synp" },
+        "user/Internal/pack.json": { "json": { "schema": 2, "title": "Internal" } },
+        "user/pads/Cello.synp": { "from": "../synp/system-listed.synp" }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "packs" },
+          "expect": { "ok": { "packs": [{ "slug": "user/5-live", "bank": 5 }, { "slug": "user/internal", "bank": 0 }, { "slug": "user/pads", "bank": null }] } }
+        },
+        {
+          "request": { "op": "save", "pack": "user/5-live", "meta": { "name": "Bass", "kind": "voice", "synth": "dx7" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0A9w==" }] },
+          "expect": { "ok": { "path": "001 Bass.synp" } }
+        },
+        {
+          "request": { "op": "save", "pack": "user/5-live", "meta": { "name": "Organ", "kind": "voice", "synth": "dx7" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0B9w==" }] },
+          "expect": { "ok": { "path": "003 Organ.synp" } }
+        },
+        {
+          "request": { "op": "save", "pack": "user/5-live", "meta": { "name": "Set", "kind": "performance", "synth": "fs1r" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["performance"], "bytes": "8H0C9w==" }] },
+          "expect": { "ok": { "path": "001 Set.synp" } }
+        },
+        {
+          "request": { "op": "batch", "requests": [
+            { "op": "save", "pack": "user/5-live", "meta": { "name": "A", "kind": "sequence", "synth": "fs1r" },
+              "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["sequence"], "bytes": "8H0F9w==" }] },
+            { "op": "save", "pack": "user/5-live", "meta": { "name": "B", "kind": "sequence", "synth": "fs1r" },
+              "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["sequence"], "bytes": "8H0G9w==" }] }
+          ] },
+          "expect": { "ok": { "results": [{ "path": "001 A.synp" }, { "path": "002 B.synp" }] } }
+        },
+        {
+          "request": { "op": "save", "pack": "user/internal", "meta": { "name": "Bass", "kind": "voice", "synth": "fs1r" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0D9w==" }] },
+          "expect": { "ok": { "path": "001 Bass.synp" } }
+        },
+        {
+          "request": { "op": "save", "pack": "user/pads", "meta": { "name": "Bass", "kind": "voice", "synth": "fs1r" },
+            "payloads": [{ "file": "patch.syx", "type": "sysex", "holds": ["voice"], "bytes": "8H0E9w==" }] },
+          "expect": { "ok": { "path": "Bass.synp" } }
+        },
+        {
+          "request": { "op": "search", "query": { "pack": "user/5-live", "kind": "voice" } },
+          "expect": { "ok": { "total": 3, "rows": [{ "name": "Bass", "program": 1 }, { "name": "Soft Pad", "program": 2 }, { "name": "Organ", "program": 3 }] } }
+        },
+        {
+          "request": { "op": "search", "query": { "plays": ["sysex:fs1r"], "kind": "voice" } },
+          "expect": { "ok": { "total": 2, "rows": [{ "pack": "user/internal", "payload": ["sysex"] }, { "pack": "user/pads", "payload": ["sysex"] }] } }
+        }
+      ]
+    },
+    {
       "name": "emptying the trash deletes it, and the undo of what put files there answers gone",
       "sources": [{ "id": "user", "root": "user", "writable": true }],
       "tree": { "user/pads/Glass.synp": { "from": "../synp/voice.synp" } },
@@ -1048,8 +1176,13 @@
         { "request": { "op": "refresh" }, "expect": { "ok": {} } },
         { "request": { "op": "remove", "keys": ["u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D"] }, "expect": { "ok": {} } },
         {
+          "request": { "op": "emptyTrash", "dryRun": true },
+          "expect": { "ok": { "deleted": [1], "size": 657 } },
+          "tree": { "user/.synp-trash/1/pads/Glass.synp": { "from": "../synp/voice.synp" } }
+        },
+        {
           "request": { "op": "emptyTrash" },
-          "expect": { "ok": { "deleted": [1] } },
+          "expect": { "ok": { "deleted": [1], "size": 657 } },
           "absent": ["user/.synp-trash/1/pads/Glass.synp"]
         },
         { "request": { "op": "undo" }, "expect": { "error": { "code": "gone" } } },
@@ -1418,7 +1551,7 @@
       "tree": { "factory/Bank.syx": { "hex": "F07D000102F7" } },
       "steps": [
         { "request": { "op": "refresh" }, "expect": { "ok": {} } },
-        { "request": { "op": "export", "pack": "factory/bank", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgAAKqmilvO8z+1BgAAAAYAAAANAAAAYmFuay9CYW5rLnN5ePB9AAEC91BLAwQUAAAICACqpopb5XZOvo0BAAA2AwAADwAAAGJhbmsvaW5kZXguanNvbrWRwW7bMAyG73sM7qoOlhN7to99gG2H3QIfWIm2hdiSISvJgqLvPtJOt6Io0F4KASIl8ddH/XqELsQJEzSwXP2M5njnvKU/oOBMcXHBQ6MVLAmnmWsesmqXlztt91nVFXXBZaKB5hEWM9CE0OQKnJVS9Ec+Ti6NxMv7bRkuniIv0+CivZsxpivvukTTwqAnBZ0bidPDYVV8W67SyjqXCiyi2XUFFqbOq4eCur3+rrEsygr3na2NqSvimFe72hptsS7rQmdkcrIFmpJA+dM4tq0CE8bT5AUER5IWhMuBfIrX9VWRU0GTSeKCAo+TVBzZn7UlnwaOBhP1YdU8pz8wubOUmkiYQlzEBuwl9DGcZvEWo8P1/jm6CTdkDH3ESXoZt+o50tnRRXTEtvH1dmtNhCb4JC22/+xjz4bmtUWgsvXR2wQsvP3E7X+6RUdQh3Y75/icrtNNqzl5uc9Vb6C+ZgKTIZifXiw4B2foPwZ+oYUPsMAMGNEkis19dP2Q4H26Frq+0X9fwmfR26cvfwFQSwMEFAAACAgAqqaKW1A+QOE/AAAATwAAAA4AAABiYW5rL3BhY2suanNvbqvmUlBQKk7OSM1NVLJSMNIBcTNTgEylpMS8bCUwvySzJCcVJOQEF8ovz0stAgmVZGQWpegWJBaVVCpx1XIBAFBLAQIUABQAAAgAAKqmilvO8z+1BgAAAAYAAAANAAAAAAAAAAAAAAAAAAAAAABiYW5rL0Jhbmsuc3l4UEsBAhQAFAAACAgAqqaKW+V2Tr6NAQAANgMAAA8AAAAAAAAAAAAAAAAAMQAAAGJhbmsvaW5kZXguanNvblBLAQIUABQAAAgIAKqmiltQPkDhPwAAAE8AAAAOAAAAAAAAAAAAAAAAAOsBAABiYW5rL3BhY2suanNvblBLBQYAAAAAAwADALQAAABWAgAAAAA=" } } }
+        { "request": { "op": "export", "pack": "factory/bank", "to": "synpack" }, "expect": { "ok": { "bytes": "UEsDBBQAAAgAAKqmilvO8z+1BgAAAAYAAAANAAAAYmFuay9CYW5rLnN5ePB9AAEC91BLAwQUAAAICACqpopbIQnHxpMBAABPAwAADwAAAGJhbmsvaW5kZXguanNvbrVRy27bMBC89zO2V6YwbUuRdMwHtD30ZuiwIVcSYYkUKNquEOTfu0s5LVoUaC8BgX2QO5zh8AW6ECdM0MCy+hnN+cF5S99BwZXi4oKHRitYEk4zzzxaOtRVgV1R6QN2Rx4TDDQvsJiBJoRmr8BZHn1Gf+bj5NJI3D5tbbh5itymwUX7MGNMK++6RNPCRK8KOjcSl6dTRnxaVpGSY6nAIppDV2Bh6n31XFB31I8ay6Ks8NjZ2pi6Is776lBboy3WZV3oHZk92QJNSaD8ZRzbVoEJ42XyQgRnEgnCy4l8imt+VeRSqMkkcUGBx0kmzuxPluTTwNlgoj5kzFv5GZO7yqiJhCnERWzAXlIfw2UWbzE6zPfP0U24UcbQR5xEy7hNz5Gujm6CI7aNr7ebNAGa4NMmccZ1DGih/Wkkuzc0f5oFapefvwVg4P1P7j/VLTqCOrXbOee3Moc7VnPx2342VP2N7+NOGGUJ1xcvjlyDM/SLC75m2f8kBDNgRJMoNk/R9UOC/5SgRYK+S/h2C+8qoX398ANQSwMEFAAACAgAqqaKW1A+QOE/AAAATwAAAA4AAABiYW5rL3BhY2suanNvbqvmUlBQKk7OSM1NVLJSMNIBcTNTgEylpMS8bCUwvySzJCcVJOQEF8ovz0stAgmVZGQWpegWJBaVVCpx1XIBAFBLAQIUABQAAAgAAKqmilvO8z+1BgAAAAYAAAANAAAAAAAAAAAAAAAAAAAAAABiYW5rL0Jhbmsuc3l4UEsBAhQAFAAACAgAqqaKWyEJx8aTAQAATwMAAA8AAAAAAAAAAAAAAAAAMQAAAGJhbmsvaW5kZXguanNvblBLAQIUABQAAAgIAKqmiltQPkDhPwAAAE8AAAAOAAAAAAAAAAAAAAAAAPEBAABiYW5rL3BhY2suanNvblBLBQYAAAAAAwADALQAAABcAgAAAAA=" } } }
       ]
     },
     {

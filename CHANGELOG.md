@@ -79,6 +79,17 @@
   The index is 3.8 MB of a 47 MB catalog, a new catalog fills in the same 8 s, and SQLite's plan of every read is
   as it was. Both conformance runners check the plans of the statements that take a pack's rows out; 4 checks
   more.
+- Banks and program numbers (format.md 7.5): a bank's number starts its folder's or file's name (`5 Live`; `Internal` is
+  0), a patch's its file name (`005 LittleStrg.synp`), else its place counts. `bankNumber`, `programNumber` and
+  `programNumbers` read them in both implementations; the catalog's `program` holds them, `packs` answers `bank`, and a
+  save or an import into a bank numbers its new patches. 19 number vectors.
+- What a load changes (format.md 3.1): a patch replaces what it holds and nothing else, a performance is saved whole,
+  and system settings are left out of `loads` unless `system` asks for them. 2 synp fixtures more.
+- What an app can play: `index.json` has the column `payload` (revision 5) and the catalog, schema 7, `items.payload`,
+  the types of what a patch loads; the query member `plays` lists only what an app takes. 5 catalog queries more.
+- Library interface, draft revision 7: `get` with `version` reads an earlier version without restoring it; the history
+  keeps the first version and the newest others; the trash keeps only the last copy of a pack file that is written
+  again, and what was removed from it; `emptyTrash` answers `size`. 5 library cases more, 7 changed.
 
 ## Revision 2, 2026-12-10
 
