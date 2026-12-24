@@ -31,6 +31,8 @@ struct CatalogQuery {
     // With entries, only those that are programs of their own (a query's entries: "programs"): none of a patch that
     // holds an entry with a part, which is one sound.
     bool programs = false;
+    // What the app can play: payload types, alone ("fs1x") or with a synth ("sysex:fs1r"); none for every patch.
+    std::optional<std::vector<std::string>> plays;
     std::optional<std::vector<std::string>> keys;    // only these keys (the starred ones); none for any
     // Only these items, by id: a library's own choice, such as every copy of a starred h: key, where keys gives one.
     std::optional<std::vector<int64_t>> ids;
@@ -69,6 +71,7 @@ struct CatalogRow {
     int64_t variants = 1;      // its group's count, whether it is the group's head or not
     std::string content;       // what it holds (spec/catalog.md, section 1); "" for not known
     int64_t copies = 1;        // the items that hold what it holds, itself among them, matched or not
+    std::vector<std::string> payload;   // the types of what it loads (fs1x, sysex); empty for not known
 };
 
 struct Page {

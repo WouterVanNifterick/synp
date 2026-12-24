@@ -102,6 +102,18 @@ A file holds every message of its thing, in the order they are sent: a DX7 voice
 table does not name gets a file named for it. Each payload's `holds` names what its file holds. A patch of one thing MAY
 keep it as `patch.syx`.
 
+**What a load changes.** A load replaces what the patch holds and leaves the rest of the instrument as it was:
+
+- a performance: itself, the voices of its parts and its sequence;
+- a voice: the part the user chose, and with a sequence of its own also the sequence, which then plays that part;
+- a sequence: only the sequence.
+
+**System settings** are the user's, not the sound's. A patch MAY hold them, in a payload of their own (`holds` is
+`["system"]`, or without `holds` the file `data/system.syx`). A load leaves them out unless the user asks for them.
+
+**A performance is whole.** A writer MUST save a performance with every voice its parts play and the sequence it plays,
+the synth's factory ones too, so that it sounds the same wherever it is loaded.
+
 ### 3.2 How it is written
 
 - **Compressed.** Entries SHOULD be deflated (method 8). A writer stores (method 0):
@@ -412,9 +424,10 @@ Generated, and shipped in a `.synpack`. It lets a host list a pack without openi
 { "format": "synpack-index", "version": 1, "stamp": "…", "pack": { "…": "pack.json as read, with counts" },
   "files": [["Brass.syx", "syx", 4104, "<sha-256>", null]],
   "columns": ["key","file","entry","parent","section","name","kind","synth","category","categoryNative",
-              "creators","tags","group","variant","primary","program","flags","preview","generated","part","content"],
-  "items": [["h:3f…", 0, 3, null, "", "Brass 4", "voice", "dx7", ["Brass"], null, [], ["era:1983"], null, null, 0, 3, 0, 0, [], null,
-             "dx7:5c0e…"]] }
+              "creators","tags","group","variant","primary","program","flags","preview","generated","part","content",
+              "payload"],
+  "items": [["h:3f…", 0, 3, null, "", "Brass 4", "voice", "dx7", ["Brass"], null, [], ["era:1983"], null, null, 0, 4, 0, 0, [], null,
+             "dx7:5c0e…", ["sysex"]]] }
 ```
 
 - **Rows.** A row carries what a list shows and filters on. It never carries facts, steps or descriptions; those are
@@ -437,10 +450,41 @@ Generated, and shipped in a `.synpack`. It lets a host list a pack without openi
     its folder, its place in a bank or its pack. Writers may derive it differently, so two rows that hold the same may
     still differ in `content`; a writer SHOULD give the same `content` to the same data in any of the formats it reads
     (a voice in a bank and the same voice alone in a file). A missing `content` is null;
+  - `program` is the program number (7.5), from 1, where the row's data gives it: a voice's place in a bank. A writer
+    leaves it null for a `.synp`, whose file name says it;
+  - `payload` lists the types of what a patch loads, in the order of its loads (3.1): `["fs1x", "sysex"]`. With the
+    row's `synth` it tells an app whether it can play the patch. Null for an entry, which has its patch's;
   - `flags` holds CLAP's flags as bits (1 factory, 2 user, 4 demo);
   - `primary` and `preview` are 0 or 1.
 - **`stamp`.** A hash of what the index lists, so that a reader tells a changed pack by it alone.
 - **New columns.** A reader takes the columns by name from `columns`, so a later version MAY add columns.
+
+### 7.5 Banks and program numbers
+
+A pack is a **bank**: MIDI selects it by its number, and a patch in it by a program number. So is a raw bank file that
+is in no pack. Every app gives the same patch for the same numbers. The numbers are in the names, so that a user sees
+them and changes them by renaming.
+
+- **A bank's number** starts the name of its folder or file: `5 Live`, `5 Rave Stabs.synpack`. It is 1 to 3 digits,
+  then a space or the end of the name, and is 1 to 127. Any other name has no number.
+- **`Internal`.** The bank of this name is number 0, the instrument's own internal memory: for an FS1R, the
+  performances, voices and sequences it calls Int. A performance that plays an internal voice or sequence it does not
+  hold takes it from there.
+- **A patch's program number** starts the name of its `.synp`: `005 LittleStrg.synp`. It is 3 digits, then a space or
+  the end of the name, and is 1 to 999. In a bank where no `.synp` has a number, the place of each counts, from 1. In a
+  bank where some have one, the others have none.
+- **Each kind apart.** Performances, voices and sequences are numbered each on their own.
+- **A number twice.** The first patch by name has it. The variants of a group that are for different synths SHOULD
+  share one number, so that each app gives the one it can play.
+- **MIDI.** Bank select MSB is the bank's number, LSB the next 128 programs: LSB 0 has 1 to 128, LSB 1 has 129 to 256.
+  An app for an instrument with bank selects of its own keeps those: an FS1R's MSB 63 stays its internal memory and its
+  preset banks. A program change to a bank or a program that is not there does nothing.
+- **New patches.** A new patch in an empty bank or in one with numbers gets the first free number, in one without
+  numbers none. Giving a patch a number that is taken swaps the two.
+
+A group stays in one bank: a variant saved to another bank is a patch of its own, with a link to the first
+(`variant-of`). So is a patch converted for another synth (`translation-of`), unless it is saved in the same bank,
+where it is a variant.
 
 ## 8. The user's state
 
@@ -473,7 +517,7 @@ the catalog, so a rebuild loses nothing, and not in the packs, so a pack update 
 | --- | --- | --- |
 | `meta.json` | `version` 1 | is read (section 4.1) |
 | `pack.json` | `schema` 2 | is read |
-| `index.json` | `version` 1; revision 2 added `content` to `files` and the column `generated`, revision 3 the column `part`, revision 4 the column `content` | is read: a missing member or column is empty |
+| `index.json` | `version` 1; revision 2 added `content` to `files` and the column `generated`, revision 3 the column `part`, revision 4 the column `content`, revision 5 the column `payload` | is read: a missing member or column is empty |
 | `library-state.json` | `version` 1 | |
 
 Revision 2 changed no version number: a reader of revision 1 already reads deflated entries, keeps members it does not

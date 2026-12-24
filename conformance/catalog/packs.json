@@ -63,13 +63,13 @@
       "stamp": "c1",
       "info": { "id": "my-sounds", "schema": 2, "description": "Café \"quoted\"   line" },
       "files": [
-        { "path": "Leads/Hoover B.synp", "format": "synp", "size": 900, "hash": "dd", "content": "c0ffee01" },
-        { "path": "Leads/Hoover.synp", "format": "synp", "size": 1200, "hash": "ee", "content": "c0ffee02" },
+        { "path": "Leads/007 Hoover B.synp", "format": "synp", "size": 900, "hash": "dd", "content": "c0ffee01" },
+        { "path": "Leads/012 Hoover.synp", "format": "synp", "size": 1200, "hash": "ee", "content": "c0ffee02" },
         { "path": "Pads/Glass \"Pad\".synp", "format": "synp", "size": 800, "hash": null }
       ],
       "items": [
-        { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B", "file": 0, "entry": null, "parent": null, "section": "Leads", "name": "Hoover B", "kind": "performance", "synth": "fs1x", "category": ["SynLead"], "categoryNative": null, "creators": ["Ann Example", "Bo"], "tags": ["rave", "character:Detuned"], "group": "hoover", "variant": "detuned", "primary": false, "program": null, "flags": 2, "preview": false },
-        { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C", "file": 1, "entry": null, "parent": null, "section": "Leads", "name": "Hoover", "kind": "performance", "synth": "fs1x", "category": ["SynLead"], "categoryNative": null, "creators": ["Ann Example"], "tags": ["rave", "era:1991"], "group": "hoover", "variant": null, "primary": true, "program": null, "flags": 2, "preview": true, "generated": ["character:Bright", "noisy"] },
+        { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B", "file": 0, "entry": null, "parent": null, "section": "Leads", "name": "Hoover B", "kind": "performance", "synth": "fs1x", "category": ["SynLead"], "categoryNative": null, "creators": ["Ann Example", "Bo"], "tags": ["rave", "character:Detuned"], "group": "hoover", "variant": "detuned", "primary": false, "program": null, "flags": 2, "preview": false, "payload": ["fs1x"] },
+        { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C", "file": 1, "entry": null, "parent": null, "section": "Leads", "name": "Hoover", "kind": "performance", "synth": "fs1x", "category": ["SynLead"], "categoryNative": null, "creators": ["Ann Example"], "tags": ["rave", "era:1991"], "group": "hoover", "variant": null, "primary": true, "program": null, "flags": 2, "preview": true, "generated": ["character:Bright", "noisy"], "payload": ["fs1x", "sysex"] },
         { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0", "file": 1, "entry": 0, "parent": 1, "section": "Leads", "name": "Hoover Saw", "kind": "voice", "synth": "anx", "category": [], "categoryNative": null, "creators": [], "tags": [], "group": null, "variant": null, "primary": false, "program": null, "flags": 2, "preview": false, "part": 1 },
         { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1", "file": 1, "entry": 1, "parent": 1, "section": "Leads", "name": "Hoover Formant", "kind": "voice", "synth": "fs1r", "category": [], "categoryNative": null, "creators": [], "tags": ["feature:formant"], "group": null, "variant": null, "primary": false, "program": null, "flags": 2, "preview": false, "part": 2 },
         { "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D", "file": 2, "entry": null, "parent": null, "section": "Pads", "name": "Glass \"Pad\" Café", "kind": "voice", "synth": "dx7", "category": ["SynPad"], "categoryNative": "Pd", "creators": ["Bo"], "tags": ["instrument:Synth Pad|Glass", "character:Warm", "soft"], "group": null, "variant": null, "primary": false, "program": null, "flags": 2, "preview": true, "generated": ["character:Dark"] }

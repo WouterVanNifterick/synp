@@ -6,6 +6,7 @@
 
 import { parseTag } from './meta';
 
+import { programNumbers } from './numbers';
 import { CATALOG_SCHEMA, PACK_SPAN } from './schema';
 import { SCHEMA_SQL, statement } from './sql';
 import type { CatalogItem, CatalogPack, Sql, SqlValue } from './types';
@@ -93,6 +94,21 @@ function contentOf(item: CatalogItem, files: CatalogPack['files']): string | nul
   return typeof file === 'string' && file !== '' ? file : null;
 }
 
+/** The types of what an item loads, a line each: its own, its patch's, else its raw file's format; null when not known (spec/catalog.md, section 1). */
+function payloadOf(item: CatalogItem, pack: CatalogPack): string | null {
+  const own = item.payload ?? (item.parent === null ? null : pack.items[item.parent]?.payload);
+  if (own?.length) return lines(own);
+  const format = pack.files[item.file]?.format;
+  return !format || format === 'synp' || format === 'fsvr' ? null : format === 'syx' ? 'sysex' : format;
+}
+
+/** The program numbers of a pack's `.synp` patches that give none, by the item's place (spec/catalog.md, section 1). */
+function programsOf({ files, items }: CatalogPack): Map<number, number | null> {
+  const patches = items.flatMap((item, at) => (item.entry === null && item.program === null && files[item.file]?.format === 'synp' ? [at] : []));
+  const numbers = programNumbers(patches.map((at) => ({ path: files[items[at]!.file]!.path, kind: items[at]!.kind })));
+  return new Map(patches.map((at, n) => [at, numbers[n]!]));
+}
+
 /**
  * A pack put in, in place of any pack of its slug: its files, its items in their order (an entry's parent is a row
  * of the same pack), each item's creator tags, and its words. `place` is its id, its place among the packs, from 1;
@@ -106,6 +122,7 @@ export function putPack(sql: Sql, pack: CatalogPack, place: number): void {
   if (taken !== null) throw new Error(`${pack.slug}: ${String(taken)} is at ${place}`);
   const [first, past] = spanOf(place);
   const { head, variants } = headsOf(pack.items);
+  const programs = programsOf(pack);
   const sections: string[] = [];
   for (const item of pack.items) sections[item.file] ??= item.section;
   sql.exec('BEGIN');
@@ -163,11 +180,12 @@ export function putPack(sql: Sql, pack: CatalogPack, place: number): void {
         item.group,
         item.variant,
         item.primary ? 1 : 0,
-        item.program,
+        programs.get(at) ?? item.program,
         item.flags,
         item.preview ? 1 : 0,
         partOf(item),
         contentOf(item, pack.files),
+        payloadOf(item, pack),
       ]);
       for (const [source, tags] of [['creator', item.tags], ['generated', item.generated ?? []]] as const) {
         for (const tag of tags) {

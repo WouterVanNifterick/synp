@@ -12,7 +12,7 @@
       ],
       [
         "schema",
-        "6"
+        "7"
       ]
     ]
   },
@@ -175,7 +175,7 @@
       [
         50331648,
         3,
-        "Leads/Hoover B.synp",
+        "Leads/007 Hoover B.synp",
         "Leads",
         "synp",
         900,
@@ -185,7 +185,7 @@
       [
         50331649,
         3,
-        "Leads/Hoover.synp",
+        "Leads/012 Hoover.synp",
         "Leads",
         "synp",
         1200,
@@ -247,7 +247,8 @@
       "flags",
       "preview",
       "part",
-      "content"
+      "content",
+      "payload"
     ],
     "rows": [
       [
@@ -272,7 +273,8 @@
         0,
         1,
         null,
-        null
+        null,
+        "fs1"
       ],
       [
         16777217,
@@ -296,7 +298,8 @@
         0,
         0,
         1,
-        null
+        null,
+        "fs1"
       ],
       [
         16777218,
@@ -320,7 +323,8 @@
         0,
         0,
         null,
-        "dx7:g7b"
+        "dx7:g7b",
+        "fs1"
       ],
       [
         16777219,
@@ -344,7 +348,8 @@
         0,
         0,
         null,
-        null
+        null,
+        "fs1"
       ],
       [
         16777220,
@@ -368,7 +373,8 @@
         0,
         0,
         null,
-        null
+        null,
+        "fs1"
       ],
       [
         16777221,
@@ -388,11 +394,12 @@
         null,
         null,
         0,
-        null,
+        1,
         0,
         0,
         null,
-        "c0ffee02"
+        "c0ffee02",
+        null
       ],
       [
         33554432,
@@ -416,7 +423,8 @@
         1,
         0,
         null,
-        null
+        null,
+        "sysex"
       ],
       [
         33554433,
@@ -440,7 +448,8 @@
         1,
         0,
         null,
-        "dx7:brass1"
+        "dx7:brass1",
+        "sysex"
       ],
       [
         33554434,
@@ -464,7 +473,8 @@
         1,
         0,
         null,
-        "dx7:strings1"
+        "dx7:strings1",
+        "sysex"
       ],
       [
         50331648,
@@ -484,11 +494,12 @@
         "hoover",
         "detuned",
         0,
-        null,
+        7,
         2,
         0,
         null,
-        "c0ffee01"
+        "c0ffee01",
+        "fs1x"
       ],
       [
         50331649,
@@ -508,11 +519,12 @@
         "hoover",
         null,
         1,
-        null,
+        12,
         2,
         1,
         null,
-        "c0ffee02"
+        "c0ffee02",
+        "fs1x\nsysex"
       ],
       [
         50331650,
@@ -536,7 +548,8 @@
         2,
         0,
         1,
-        null
+        null,
+        "fs1x\nsysex"
       ],
       [
         50331651,
@@ -560,7 +573,8 @@
         2,
         0,
         2,
-        null
+        null,
+        "fs1x\nsysex"
       ],
       [
         50331652,
@@ -583,6 +597,7 @@
         null,
         2,
         1,
+        null,
         null,
         null
       ],
@@ -608,7 +623,8 @@
         0,
         0,
         null,
-        null
+        null,
+        "sysex"
       ],
       [
         67108865,
@@ -632,7 +648,8 @@
         0,
         0,
         null,
-        "dx7:brass1"
+        "dx7:brass1",
+        "sysex"
       ],
       [
         67108866,
@@ -656,7 +673,8 @@
         0,
         0,
         null,
-        "dx7:brass1-other"
+        "dx7:brass1-other",
+        "sysex"
       ],
       [
         67108867,
@@ -680,7 +698,8 @@
         0,
         0,
         null,
-        "dx7:brass1"
+        "dx7:brass1",
+        "sysex"
       ],
       [
         67108868,
@@ -704,7 +723,8 @@
         0,
         0,
         null,
-        null
+        null,
+        "sysex"
       ],
       [
         67108869,
@@ -728,7 +748,8 @@
         0,
         0,
         null,
-        "dx7:g7b"
+        "dx7:g7b",
+        "sysex"
       ]
     ]
   },

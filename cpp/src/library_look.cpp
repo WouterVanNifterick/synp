@@ -129,6 +129,13 @@ void fromAdapter(CatalogItem& r, const Adapter::Item& it) {
     r.generated = it.generated;
 }
 
+// The types of what a patch loads, in the order of its loads.
+std::vector<std::string> payloadTypes(const Patch& p) {
+    std::vector<std::string> out;
+    for (auto& load : loads(p, true)) out.push_back(load.type);
+    return out;
+}
+
 // The rows of an index.json (format.md 7.4) as a catalog pack's files and items.
 void indexRows(const Value& doc, CatalogPack& cp) {
     const Value* files = doc.get("files");
@@ -178,6 +185,7 @@ void indexRows(const Value& doc, CatalogPack& cp) {
             else if (c == "generated") r.generated = listOf(&v);
             else if (c == "part") r.part = partOf(&v);
             else if (c == "content") r.content = v.type == Value::String ? v.str() : std::string();
+            else if (c == "payload") r.payload = listOf(&v);
         }
         if (r.file >= 0 && (size_t)r.file < cp.files.size() && !sectioned[(size_t)r.file]) {
             cp.files[(size_t)r.file].section = section;
@@ -687,6 +695,7 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
                     Patch patch;
                     std::string err;
                     if (!(under.empty() ? synp::read(bytes, patch, err) : fromEntries(std::move(under), patch, err))) continue;
+                    if (top->payload.empty()) top->payload = payloadTypes(patch);
                     syx = sysex(patch);
                     a = adapterForSynth(top->synth);
                     if (!a && !syx.empty()) a = adapterForFile(kSysex, syx, nullptr);
@@ -864,6 +873,7 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
         if (const Value* v = patch.meta.get("primary")) row.primary = v->type == Value::Bool && v->b;
         row.flags = packBits | flagBitsOf(patch.list("flags"));
         row.preview = patch.entry("preview.ogg") != nullptr;
+        row.payload = payloadTypes(patch);
         const int parent = (int)cp.items.size();
         cp.items.push_back(row);
         const Value* contents = patch.meta.get("contents");

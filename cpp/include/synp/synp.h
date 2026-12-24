@@ -11,6 +11,7 @@
 #include "synp/zip.h"
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace synp {
@@ -90,12 +91,24 @@ bool fileContent(const std::vector<uint8_t>& file, std::string& out);   // a zip
 bool holds(const std::vector<uint8_t>& file, const Patch& p);
 // The loads in the order a reader tries them: the payloads of meta.payload the patch has, by type, the types in
 // the order they first appear; without a list, or when none of it is there, fs1x.json, then patch.syx or else
-// every data/*.syx in name order. A patch holding patch.syx is read without its data/*.syx, listed or not.
-std::vector<Load> loads(const Patch& p);
+// every data/*.syx in name order. A patch holding patch.syx is read without its data/*.syx, listed or not. The system
+// settings a patch holds are the user's, not the sound's: left out unless system is set.
+std::vector<Load> loads(const Patch& p, bool system = false);
 bool isSplitSysex(const std::string& name);       // data/<name>.syx: sysex split by what each file holds
-std::vector<Payload> payloads(const Patch& p);   // each load's files, the loads in order
+std::vector<Payload> payloads(const Patch& p);   // each load's files, the loads in order, system settings too
 // The patch's sysex load as one stream, its files one after another: what a synth loads. Empty when it has none.
 std::vector<uint8_t> sysex(const Patch& p);
+
+// ---- banks and program numbers (format.md, 7.5) ------------------------------------------------------------
+
+// The number MIDI selects a bank by, from the name of its folder, or of its file without the extension: 0 for
+// "Internal", -1 for none.
+int bankNumber(const std::string& name);
+// The program number a .synp's file name gives, from 1; -1 for none.
+int programNumber(const std::string& path);
+// The program numbers of a bank's .synp patches, each given as its path and kind: those of their names or, when none
+// has one, their places among their kind.
+std::vector<int> programNumbers(const std::vector<std::pair<std::string, std::string>>& patches);
 
 // ---- tags ------------------------------------------------------------------------------------------------
 

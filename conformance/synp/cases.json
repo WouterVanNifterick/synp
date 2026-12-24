@@ -1261,6 +1261,146 @@
           }
         ]
       }
+    },
+    {
+      "name": "system-listed",
+      "file": "system-listed.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "name": "With system",
+        "payload": [
+          {
+            "file": "data/system.syx",
+            "type": "sysex",
+            "holds": [
+              "system"
+            ]
+          },
+          {
+            "file": "data/performance.syx",
+            "type": "sysex",
+            "holds": [
+              "performance"
+            ]
+          }
+        ]
+      },
+      "entries": [
+        {
+          "name": "data/system.syx",
+          "hex": "f07d0500010203f7"
+        },
+        {
+          "name": "data/performance.syx",
+          "hex": "f07d00000405f7"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "With system",
+          "payload": [
+            {
+              "file": "data/system.syx",
+              "type": "sysex",
+              "holds": [
+                "system"
+              ]
+            },
+            {
+              "file": "data/performance.syx",
+              "type": "sysex",
+              "holds": [
+                "performance"
+              ]
+            }
+          ]
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "data/performance.syx",
+            "size": 7,
+            "sha256": "b24a4b4e4c3cf7a6118075cb1ce589920af18bba66cc9bac09d29218786f0949"
+          },
+          {
+            "name": "data/system.syx",
+            "size": 8,
+            "sha256": "ca76cf9c6c2ea81b560180d706a242eaa9f8f97fd07af7031f77fcdd4e4fa82f"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "data/performance.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 668,
+            "sha256": "b40db3713bb978c8f92577061c86b28348e781dc26387c62fbb36329fc3d5db3"
+          },
+          "content": "3ab7bf370359da8740e077d70e3885d0287aea7bb362d056e1f97a8d1002b5df"
+        }
+      }
+    },
+    {
+      "name": "system-not-listed",
+      "file": "system-not-listed.synp",
+      "meta": {
+        "format": "synp",
+        "version": 1,
+        "name": "With system"
+      },
+      "entries": [
+        {
+          "name": "data/system.syx",
+          "hex": "f07d0500010203f7"
+        },
+        {
+          "name": "data/performance.syx",
+          "hex": "f07d00000405f7"
+        }
+      ],
+      "expect": {
+        "meta": {
+          "format": "synp",
+          "version": 1,
+          "name": "With system"
+        },
+        "problems": 0,
+        "entries": [
+          {
+            "name": "data/performance.syx",
+            "size": 7,
+            "sha256": "b24a4b4e4c3cf7a6118075cb1ce589920af18bba66cc9bac09d29218786f0949"
+          },
+          {
+            "name": "data/system.syx",
+            "size": 8,
+            "sha256": "ca76cf9c6c2ea81b560180d706a242eaa9f8f97fd07af7031f77fcdd4e4fa82f"
+          }
+        ],
+        "loads": [
+          {
+            "type": "sysex",
+            "files": [
+              "data/performance.syx"
+            ]
+          }
+        ],
+        "rewritten": {
+          "stored": {
+            "size": 417,
+            "sha256": "229b14da6e379d52dc634b044e9d9ff2f52982cb86dbf02c8ce898c70801e4e4"
+          },
+          "content": "617c89c1bc3ccd33ae234743848d495f9e11878d3f58bca2e14c16eb439455f7"
+        }
+      }
     }
   ]
 }

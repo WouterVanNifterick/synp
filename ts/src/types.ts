@@ -99,4 +99,6 @@ export interface CatalogRow {
   content?: string | null;
   /** The items in the catalog that hold what it holds, itself among them, matched or not; 1 when its content is not known. */
   copies?: number;
+  /** The types of what it loads (`fs1x`, `sysex`), empty when not known; optional so that a row made by hand before schema 7 still types. */
+  payload?: string[];
 }

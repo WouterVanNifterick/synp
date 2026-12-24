@@ -276,6 +276,7 @@ CatalogRow rowOf(const Rows& r) {
     row.variants = r.number("variants", 1);
     row.content = r.text("content");
     row.copies = r.number("copies", 1);
+    row.payload = linesOf(r.text("payload"));
     return row;
 }
 
@@ -477,6 +478,21 @@ Where whereOf(Catalog& catalog, const CatalogQuery& query, const Facet* without)
     if (!query.root.empty()) add("i.pack IN (SELECT id FROM packs WHERE root = ?)", {query.root});
     if (!skip(Facet::Creator))
         for (const std::string& creator : parsed.creators) add("lower(coalesce(i.creators, '')) LIKE '%' || lower(?) || '%'", {creator});
+    if (query.plays) {
+        std::string any = "i.payload IS NULL";
+        std::vector<Param> values;
+        for (const std::string& play : *query.plays) {
+            const size_t colon = play.find(':');
+            any += " OR ";
+            if (colon != std::string::npos) {
+                any += "i.synth = ? AND ";
+                values.push_back(play.substr(colon + 1));
+            }
+            any += "instr(char(10) || i.payload || char(10), char(10) || ? || char(10)) > 0";
+            values.push_back(play.substr(0, colon));
+        }
+        add("(" + any + ")", values);
+    }
     std::vector<std::vector<std::string>> tags = parsed.tags;
     for (const std::string& tag : query.tags) {
         auto [key, value] = splitTag(tag);

@@ -31,6 +31,8 @@ export interface CatalogQuery {
   entries?: boolean | 'programs';
   /** Only these keys (the starred ones). */
   keys?: readonly string[] | null;
+  /** What the app can play: payload types, alone (`fs1x`) or with a synth (`sysex:fs1r`); patches for every synth without it. */
+  plays?: readonly string[] | null;
 }
 
 interface Where {
@@ -189,6 +191,15 @@ function whereOf(sql: Sql, query: CatalogQuery, without?: Facet): Where {
     if (source === 'any') add('i.id IN (SELECT item FROM tags WHERE key = ? AND value = ? COLLATE NOCASE)', key, value);
     else add('i.id IN (SELECT item FROM tags WHERE key = ? AND value = ? COLLATE NOCASE AND source = ?)', key, value, source);
   }
+  if (query.plays) {
+    const params: string[] = [];
+    const any = query.plays.map((play) => {
+      const [type, synth] = play.split(/:(.*)/s) as [string, string?];
+      params.push(...(synth === undefined ? [type] : [synth, type]));
+      return `${synth === undefined ? '' : 'i.synth = ? AND '}instr(char(10) || i.payload || char(10), char(10) || ? || char(10)) > 0`;
+    });
+    add(`(${['i.payload IS NULL', ...any].join(' OR ')})`, ...params);
+  }
   if (query.keys) add('i.id IN (SELECT value FROM json_each(?))', JSON.stringify(idsOfKeys(sql, query.keys)));
   return where;
 }
@@ -228,6 +239,7 @@ function rowOf(row: Record<string, SqlValue>): CatalogRow {
     variants: Number(row.variants ?? 1),
     content: row.content === null || row.content === undefined ? null : String(row.content),
     copies: Number(row.copies ?? 1),
+    payload: split(row.payload ?? null),
   };
 }
 

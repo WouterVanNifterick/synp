@@ -225,6 +225,22 @@ std::string keyCase(const Value& kase, const Value& expect) {
     return "no uid, isUid or hash";
 }
 
+std::string numberCase(const Value& kase, const Value& expect) {
+    const auto numberOrNull = [](int n) { return n < 0 ? Value() : Value::number(n); };
+    Value got;
+    if (member(kase, "bank")) {
+        got = numberOrNull(synp::bankNumber(str(kase, "bank")));
+    } else if (member(kase, "program")) {
+        got = numberOrNull(synp::programNumber(str(kase, "program")));
+    } else {
+        std::vector<std::pair<std::string, std::string>> patches;
+        for (const Value& p : member(kase, "programs")->items) patches.push_back({p.items[0].str(), p.items[1].str()});
+        got = Value::array();
+        for (int n : synp::programNumbers(patches)) got.items.push_back(numberOrNull(n));
+    }
+    return same(got, expect) ? "" : "number " + text(got);
+}
+
 std::string zipCase(const Value& kase, const Value& expect) {
     const fs::path dir = root / "conformance" / "zip";
     std::vector<uint8_t> file;
@@ -411,6 +427,7 @@ synp::CatalogPack packOf(const Value& v) {
                                                 part->n == (double)(int64_t)part->n)
             r.part = (int)part->n;
         if (const Value* content = it.get("content"); content && content->type == Value::String) r.content = content->str();
+        r.payload = strings(it, "payload");
         if (r.file >= 0 && (size_t)r.file < p.files.size() && !placed[(size_t)r.file]) {
             p.files[(size_t)r.file].section = str(it, "section");
             placed[(size_t)r.file] = true;
@@ -443,6 +460,7 @@ synp::CatalogQuery queryOf(const Value* q) {
     out.tags = strings(*q, "tags");
     out.entries = flag(*q, "entries") || str(*q, "entries") == "programs";
     out.programs = str(*q, "entries") == "programs";
+    if (const Value* plays = q->get("plays"); plays && plays->type == Value::Array) out.plays = plays->stringList();
     if (const Value* keys = q->get("keys"); keys && keys->type == Value::Array) out.keys = keys->stringList();
     return out;
 }
@@ -655,6 +673,7 @@ int main(int argc, char** argv) {
     area("riff", riffCase);
     area("meta", metaCase);
     area("keys", keyCase);
+    area("numbers", numberCase);
     area("zip", zipCase);
     area("synp", synpCase);
 #ifdef SYNP_CONFORMANCE_CATALOG

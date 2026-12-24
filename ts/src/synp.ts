@@ -199,12 +199,16 @@ export interface SynpLoad {
   files: SynpPayload[];
 }
 
+/** Whether a payload is system settings: the user's, so a load leaves them out unless asked (section 3.1). */
+const isSystem = ({ file, holds }: SynpPayload): boolean => (holds?.length ? holds.every((held) => held === "system") : file === "data/system.syx");
+
 /**
  * The loads in the order a reader tries them (section 3.1): the payloads of `meta.payload` the patch has, by type, the
  * types in the order they first appear; without a list, or when none of it is there, `fs1x.json`, then `patch.syx` or
  * else every `data/*.syx` in name order. A patch that has `patch.syx` and `data/*.syx` both is read without the latter.
+ * The system settings it holds are left out, unless `system` is set.
  */
-export function loadsOf(synp: Pick<Synp, "meta" | "entries">): SynpLoad[] {
+export function loadsOf(synp: Pick<Synp, "meta" | "entries">, system = false): SynpLoad[] {
   const whole = synp.entries.has(SYNP_SYSEX);
   const present = (file: string): boolean => synp.entries.has(file) && !(whole && DATA_SYSEX.test(file));
   let payloads = (synp.meta.payload ?? []).filter((p) => present(p.file));
@@ -216,6 +220,7 @@ export function loadsOf(synp: Pick<Synp, "meta" | "entries">): SynpLoad[] {
   }
   const loads: SynpLoad[] = [];
   for (const payload of payloads) {
+    if (!system && isSystem(payload)) continue;
     const load = loads.find((l) => l.type === payload.type);
     if (load) load.files.push(payload);
     else loads.push({ type: payload.type, files: [payload] });
@@ -223,5 +228,5 @@ export function loadsOf(synp: Pick<Synp, "meta" | "entries">): SynpLoad[] {
   return loads;
 }
 
-/** The payloads in the order a reader tries them: each load's files, the loads in order (`loadsOf`). */
-export const payloadsOf = (synp: Pick<Synp, "meta" | "entries">): SynpPayload[] => loadsOf(synp).flatMap((load) => load.files);
+/** Every payload in the order a reader tries them: each load's files, the loads in order (`loadsOf`), system settings too. */
+export const payloadsOf = (synp: Pick<Synp, "meta" | "entries">): SynpPayload[] => loadsOf(synp, true).flatMap((load) => load.files);

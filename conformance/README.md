@@ -9,6 +9,7 @@ Each area has a `cases.json`: `{ "about": "…", "cases": [ … ] }`. Each case 
 | `json/` | JSON written as JavaScript's `JSON.stringify` writes it |
 | `tags/`, `keys/` | Tags split and joined; uids; `h:` keys |
 | `meta/` | `meta.json` read and written back |
+| `numbers/` | Bank and program numbers in names |
 | `zip/` | Zip archives read, refused when damaged, written stored |
 | `synp/` | Patches read, their loads, their content hash, written back |
 | `catalog/` | The catalog's tables after building, and each query's answer |

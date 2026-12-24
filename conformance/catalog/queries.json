@@ -3020,6 +3020,183 @@
       "call": "copies",
       "key": "dx7:Other/NONE.syx",
       "expect": []
+    },
+    {
+      "name": "plays-a-type",
+      "call": "search",
+      "query": {
+        "plays": [
+          "fs1x"
+        ]
+      },
+      "expect": {
+        "total": 2,
+        "rows": [
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "plays-a-type-of-a-synth",
+      "call": "search",
+      "query": {
+        "plays": [
+          "sysex:dx7"
+        ],
+        "entries": true
+      },
+      "expect": {
+        "total": 9,
+        "rows": [
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "plays-any-of-several",
+      "call": "search",
+      "query": {
+        "plays": [
+          "sysex:fs1r",
+          "fs1"
+        ],
+        "entries": true
+      },
+      "expect": {
+        "total": 7,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777217,
+            "pack:rave-stabs:g7/Chord G7.fs1#0",
+            1
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            16777220,
+            "pack:rave-stabs:g7/Chord G7.fs1#1",
+            1
+          ],
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
+            1
+          ],
+          [
+            50331651,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "plays-nothing-lists-the-unknown",
+      "call": "search",
+      "query": {
+        "plays": []
+      },
+      "expect": {
+        "total": 2,
+        "rows": [
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "plays-in-facets",
+      "call": "facets",
+      "query": {
+        "plays": [
+          "sysex"
+        ]
+      },
+      "facet": "synth",
+      "expect": [
+        [
+          "dx7",
+          4
+        ],
+        [
+          "fs1x",
+          2
+        ]
+      ]
     }
   ]
 }

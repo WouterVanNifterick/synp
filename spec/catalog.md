@@ -1,4 +1,4 @@
-# synp catalog, schema 6
+# synp catalog, schema 7
 
 The catalog is one SQLite database, `catalog.sqlite`, of every pack's patches and entries. It is made from the packs'
 indexes ([format.md](format.md), section 7.4) and is never edited by hand or committed: delete it and it is made again
@@ -15,7 +15,7 @@ The database needs SQLite with FTS5 and the JSON functions (3.38 or later).
 
 | Table | Holds |
 | --- | --- |
-| `meta` | `schema` (`6`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
+| `meta` | `schema` (`7`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
 | `packs` | one row per pack; its manifest as read in `json` |
 | `files` | one row per file of a pack; `hash` is its SHA-256, `content` a patch's content hash (format.md, 3.5) |
 | `items` | one row per patch and per entry |
@@ -53,11 +53,19 @@ folded list shows them once (3.3), wherever they are.
 its index row gives it (format.md, sections 4 and 7.4). It is NULL for a patch, for a bank's program, and wherever the
 value is not a whole number from 1.
 
+**What loads.** `items.payload` lists the types of what an item loads, a line each: the index row's `payload`; else, for
+an entry, its patch's; else, for a file that is no `.synp` or `.fsvr`, its `format`, with `syx` as `sysex`; else NULL,
+not known.
+
+**A program number.** `items.program` is the item's number in its bank, from 1 (format.md, 7.5): the index row's
+`program`, else, for a `.synp`, the number its file name gives, or its place among the pack's `.synp` patches of its
+kind where none of the pack's has one.
+
 ## 2. Building
 
 ### 2.1 A new catalog
 
-Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '6')` and `('builder', <who>)`. Then put each
+Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '7')` and `('builder', <who>)`. Then put each
 pack in, in order, at places 1, 2, 3 …
 
 ### 2.2 Putting a pack in
@@ -73,7 +81,8 @@ gives:
    - The group's head is the first member marked `primary`, else the first member.
    - Every other member's `head` is the head's id.
    - The head's `variants` is the number of members when there are more than one, else NULL.
-5. **In one transaction**, with `PRAGMA defer_foreign_keys = ON`, since a variant may come before its head:
+5. **Work out the program numbers** of the `.synp` patches that have no `program` (section 1).
+6. **In one transaction**, with `PRAGMA defer_foreign_keys = ON`, since a variant may come before its head:
    1. `put_pack` with the pack's columns:
       - `category` as lines;
       - `flags` as bits;
@@ -87,7 +96,8 @@ gives:
       - `is_primary` and `preview` are 0 or 1;
       - `part` is the item's when it is a whole number from 1, else NULL (section 1);
       - `content` is the item's when it is a string that is not empty; else, for an item with no `entry`, its file's
-        `content` when that is one; else NULL (section 1).
+        `content` when that is one; else NULL (section 1);
+      - `payload` is as section 1 says.
    4. `put_tag` for each of its creator tags, split as format.md section 5 splits them, with source `creator`; then
       for each of its generated tags, with source `generated`.
    5. `put_words(first, past)` and `put_grams(first, past)`.
@@ -125,6 +135,7 @@ A query is the text of a search box and the facets chosen:
 | `kind`, `synth`, `category`, `pack` | a facet's value; `category` is a shared category or a synth's own; `pack` is a slug |
 | `root` | only packs of this root |
 | `tags` | tags each row must have, as written (`character:Warm`, `stab`), of any source |
+| `plays` | what the app can play: payload types, each alone (`fs1x`) or with a synth (`sysex:fs1r`). Without it, patches for every synth |
 | `entries` | list entries too, not only patches: `true` every entry; `"programs"` the entries that are programs of their own, not the parts of one sound (3.2) |
 | `keys` | only these keys (the starred ones) |
 
@@ -168,6 +179,7 @@ All conditions must hold:
 | **Root** | the item's pack has that root |
 | **Creator** | for each creator, it is a part of the item's creators text (case ignored) |
 | **Tag** | for each tag, the item has a tag of that key with that value (value case ignored), of the source asked for, or of any source |
+| **Plays** | one of the query's `plays` is one of the item's payload types, and its synth, if it names one, is the item's. An item whose `payload` is NULL holds too: it is not known that the app cannot play it |
 | **Keys** | the item's id is among the ids of the keys (3.5) |
 
 **The ids a word gives.** A word is a part of the item's words wherever it stands, or the start of one of them when

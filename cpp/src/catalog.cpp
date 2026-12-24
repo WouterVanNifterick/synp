@@ -151,6 +151,30 @@ void headsOf(const std::vector<Row>& items, std::vector<int>& head, std::vector<
     }
 }
 
+// The program numbers of a pack's items (spec/catalog.md, section 1): their own, else a .synp's from the files' names.
+std::vector<int> programsOf(const Pack& p) {
+    std::vector<int> out;
+    std::vector<size_t> at;
+    std::vector<std::pair<std::string, std::string>> patches;
+    for (auto& r : p.items) {
+        out.push_back(r.program);
+        if (r.entry >= 0 || r.program >= 0 || r.file < 0 || (size_t)r.file >= p.files.size() || p.files[(size_t)r.file].format != "synp") continue;
+        at.push_back(out.size() - 1);
+        patches.push_back({p.files[(size_t)r.file].path, r.kind});
+    }
+    const std::vector<int> numbers = programNumbers(patches);
+    for (size_t k = 0; k < at.size(); ++k) out[at[k]] = numbers[k];
+    return out;
+}
+
+// The types of what an item loads, a line each: its own, its patch's, else its raw file's format; "" for not known.
+std::string payloadOf(const Pack& p, const Row& r) {
+    const Row& of = r.payload.empty() && r.parent >= 0 && (size_t)r.parent < p.items.size() ? p.items[(size_t)r.parent] : r;
+    if (!of.payload.empty()) return lines(of.payload);
+    const std::string format = r.file >= 0 && (size_t)r.file < p.files.size() ? p.files[(size_t)r.file].format : "";
+    return format == "synp" || format == "fsvr" ? "" : format == "syx" ? "sysex" : format;
+}
+
 // The statements a builder runs, prepared once for every pack.
 struct Builder {
     Statement pack, file, item, tag, words, grams;
@@ -170,6 +194,7 @@ bool putRows(sqlite3* db, Builder& put, const Pack& p, int64_t place, std::strin
     const int64_t first = place * kPackSpan;
     std::vector<int> head, variants;
     headsOf(p.items, head, variants);
+    const std::vector<int> programs = programsOf(p);
     auto failed = [&] {
         err = sqlite3_errmsg(db);
         return false;
@@ -197,11 +222,12 @@ bool putRows(sqlite3* db, Builder& put, const Pack& p, int64_t place, std::strin
             .numberOrNull(first + r.parent, r.parent < 0).numberOrNull(first + head[at], head[at] < 0)
             .numberOrNull(variants[at], variants[at] == 0).text(r.name).text(r.kind).textOrNull(r.synth)
             .textOrNull(lines(r.category)).textOrNull(r.categoryNative).textOrNull(lines(r.creators)).textOrNull(r.group)
-            .textOrNull(r.variant).number(r.primary ? 1 : 0).numberOrNull(r.program, r.program < 0).number(r.flags)
+            .textOrNull(r.variant).number(r.primary ? 1 : 0).numberOrNull(programs[at], programs[at] < 0).number(r.flags)
             .number(r.preview ? 1 : 0).numberOrNull(r.part, r.part < 1);
         // What it holds: its own content, else a patch's file's content hash, else none (spec/catalog.md, section 1).
         const bool ownFile = r.entry < 0 && r.file >= 0 && (size_t)r.file < p.files.size();
-        put.item.textOrNull(!r.content.empty() ? r.content : ownFile ? p.files[(size_t)r.file].content : std::string());
+        put.item.textOrNull(!r.content.empty() ? r.content : ownFile ? p.files[(size_t)r.file].content : std::string())
+            .textOrNull(payloadOf(p, r));
         if (!put.item.run()) return failed();
         const std::pair<const char*, const std::vector<std::string>*> sources[] = {{"creator", &r.tags}, {"generated", &r.generated}};
         for (const auto& source : sources)
@@ -308,6 +334,7 @@ std::string packStamp(const Pack& p) {
         s += r.key + "|" + r.name + "|" + r.kind + "|" + std::to_string(r.entry);
         if (r.part >= 1) s += "|part " + std::to_string(r.part);   // only where there is one: other stamps stay
         if (!r.content.empty()) s += "|content " + r.content;
+        for (auto& t : r.payload) s += "|payload " + t;
         for (auto& g : r.generated) s += "|" + g;
         s += "\n";
     }

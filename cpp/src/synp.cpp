@@ -4,7 +4,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <map>
 #include <random>
 
 namespace synp {
@@ -411,7 +413,11 @@ bool isSplitSysex(const std::string& name) {
     return lower(name.substr(name.size() - 4)) == ".syx";
 }
 
-std::vector<Load> loads(const Patch& p) {
+static bool isSystem(const Payload& p) {
+    return p.holds.empty() ? p.file == "data/system.syx" : std::all_of(p.holds.begin(), p.holds.end(), [](const std::string& h) { return h == "system"; });
+}
+
+std::vector<Load> loads(const Patch& p, bool system) {
     const bool whole = p.entry(kSysex) != nullptr;   // patch.syx: the split files beside it are not read
     auto present = [&](const std::string& file) { return p.entry(file) && !(whole && isSplitSysex(file)); };
     std::vector<Payload> listed;
@@ -436,6 +442,7 @@ std::vector<Load> loads(const Patch& p) {
     }
     std::vector<Load> out;
     for (auto& one : listed) {
+        if (!system && isSystem(one)) continue;
         auto load = std::find_if(out.begin(), out.end(), [&](const Load& l) { return l.type == one.type; });
         if (load == out.end()) out.push_back({one.type, {one}});
         else load->files.push_back(one);
@@ -445,7 +452,7 @@ std::vector<Load> loads(const Patch& p) {
 
 std::vector<Payload> payloads(const Patch& p) {
     std::vector<Payload> out;
-    for (auto& load : loads(p)) out.insert(out.end(), load.files.begin(), load.files.end());
+    for (auto& load : loads(p, true)) out.insert(out.end(), load.files.begin(), load.files.end());
     return out;
 }
 
@@ -457,6 +464,38 @@ std::vector<uint8_t> sysex(const Patch& p) {
             if (const zip::Entry* e = p.entry(payload.file)) out.insert(out.end(), e->data.begin(), e->data.end());
         break;
     }
+    return out;
+}
+
+// ---- banks and program numbers --------------------------------------------------------------------------------
+
+// The number of 1 to 3 digits a name starts with, a space or its end after them; 0 for none.
+static int leadingNumber(const std::string& name, size_t& digits) {
+    digits = std::min(name.find(' '), name.size());
+    return digits <= 3 && name.find_first_not_of("0123456789") >= digits ? std::atoi(name.c_str()) : 0;
+}
+
+int bankNumber(const std::string& name) {
+    if (name == "Internal") return 0;
+    size_t digits;
+    const int n = leadingNumber(name, digits);
+    return n >= 1 && n <= 127 ? n : -1;
+}
+
+int programNumber(const std::string& path) {
+    std::string name = path.substr(path.rfind('/') + 1);
+    if (name.size() >= 5 && lower(name.substr(name.size() - 5)) == ".synp") name.resize(name.size() - 5);
+    size_t digits;
+    const int n = leadingNumber(name, digits);
+    return n >= 1 && digits == 3 ? n : -1;
+}
+
+std::vector<int> programNumbers(const std::vector<std::pair<std::string, std::string>>& patches) {
+    std::vector<int> out;
+    for (auto& p : patches) out.push_back(programNumber(p.first));
+    if (std::any_of(out.begin(), out.end(), [](int n) { return n > 0; })) return out;
+    std::map<std::string, int> counts;
+    for (size_t k = 0; k < out.size(); ++k) out[k] = ++counts[patches[k].second];
     return out;
 }
 

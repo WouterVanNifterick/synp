@@ -1,0 +1,144 @@
+{
+  "about": "The numbers in names (format.md, section 7.5): a bank's, from its folder's or file's name; a patch's, from its file's; and those of all the .synp patches of a bank.",
+  "cases": [
+    {
+      "name": "bank",
+      "bank": "5 Live",
+      "expect": 5
+    },
+    {
+      "name": "bank-number-alone",
+      "bank": "12",
+      "expect": 12
+    },
+    {
+      "name": "bank-leading-zeros",
+      "bank": "005 Live",
+      "expect": 5
+    },
+    {
+      "name": "bank-internal",
+      "bank": "Internal",
+      "expect": 0
+    },
+    {
+      "name": "bank-internal-is-the-whole-name",
+      "bank": "Internal 2",
+      "expect": null
+    },
+    {
+      "name": "bank-zero",
+      "bank": "0 Live",
+      "expect": null
+    },
+    {
+      "name": "bank-over-127",
+      "bank": "128 Live",
+      "expect": null
+    },
+    {
+      "name": "bank-year",
+      "bank": "1983 Hits",
+      "expect": null
+    },
+    {
+      "name": "bank-no-space",
+      "bank": "80s Pads",
+      "expect": null
+    },
+    {
+      "name": "bank-no-number",
+      "bank": "Live",
+      "expect": null
+    },
+    {
+      "name": "program",
+      "program": "005 LittleStrg.synp",
+      "expect": 5
+    },
+    {
+      "name": "program-in-a-section",
+      "program": "12 Pads/128 Glass.synp",
+      "expect": 128
+    },
+    {
+      "name": "program-number-alone",
+      "program": "999.synp",
+      "expect": 999
+    },
+    {
+      "name": "program-two-digits",
+      "program": "05 LittleStrg.synp",
+      "expect": null
+    },
+    {
+      "name": "program-four-digits",
+      "program": "1999 Rave.synp",
+      "expect": null
+    },
+    {
+      "name": "program-zero",
+      "program": "000 LittleStrg.synp",
+      "expect": null
+    },
+    {
+      "name": "program-no-space",
+      "program": "808Kick.synp",
+      "expect": null
+    },
+    {
+      "name": "bank-by-names",
+      "programs": [
+        [
+          "003 A.synp",
+          "performance"
+        ],
+        [
+          "B.synp",
+          "performance"
+        ],
+        [
+          "003 C.synp",
+          "voice"
+        ],
+        [
+          "010 D.synp",
+          "performance"
+        ]
+      ],
+      "expect": [
+        3,
+        null,
+        3,
+        10
+      ]
+    },
+    {
+      "name": "bank-by-places",
+      "programs": [
+        [
+          "A.synp",
+          "performance"
+        ],
+        [
+          "B.synp",
+          "voice"
+        ],
+        [
+          "Pads/C.synp",
+          "performance"
+        ],
+        [
+          "Pads/D.synp",
+          "voice"
+        ]
+      ],
+      "expect": [
+        1,
+        1,
+        2,
+        2
+      ]
+    }
+  ]
+}
