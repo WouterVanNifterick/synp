@@ -95,6 +95,9 @@
   kept and listed as generated tags. C++ brings one, `synp/character.h`: Bright, Dark, Fast and Slow from the sound of a
   note the app's engine plays. An adapter's item can give `loads`, what loads it where that is more than its own bytes.
   2 library cases and the test `library-analyse` more.
+- Library interface, draft revision 9: `pack` with `cover` gives the pack's cover. A pack whose manifest gives an id
+  another has, such as a copy of it, is listed under `<id>-2` and no longer left out. `editPack` gives a folder without a
+  `pack.json` a `uid`. 2 library cases more.
 - Names sort with 2 before 10 (format.md 7.5), in a listing and where two patches have one number: `compareNames`. 3
   number cases and 1 library case more.
 

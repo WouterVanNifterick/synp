@@ -566,27 +566,11 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
                 shape.files.push_back(fi);
             }
             if (whole && whole->kind == PackInfo::Folder) {
-                // The pack folder's own files beside its patches (format.md 7.2): its cover, the one pack.json's image
-                // names or else the first of cover.jpg, .png, .webp, .svg (7.1); README.md; and items.json, which
-                // the rows below read.
-                std::vector<std::string> covers = {"cover.jpg", "cover.png", "cover.webp", "cover.svg"};
-                if (const Value* image = manifest.get("image"); image && image->type == Value::String) {
-                    const std::string& name = image->s;
-                    const bool plain = !name.empty() && name != "." && name != ".." && name.find('/') == std::string::npos &&
-                                       name.find('\\') == std::string::npos;
-                    covers = plain ? std::vector<std::string>{name} : std::vector<std::string>{};
-                }
-                std::vector<std::string> own;
-                for (auto& c : covers) {
-                    bool folder = false;
-                    std::vector<uint8_t> probe;
-                    if (fileBytes(*whole, c, probe, folder) && !folder) {
-                        own.push_back(c);
-                        break;
-                    }
-                }
-                own.push_back("README.md");
-                own.push_back("items.json");
+                // The pack folder's own files beside its patches (format.md 7.2): its cover, README.md and items.json,
+                // which the rows below read.
+                std::vector<std::string> own = {"README.md", "items.json"};
+                std::string cover;
+                if (std::vector<uint8_t> probe; coverOf(*whole, cover, probe)) own.insert(own.begin(), cover);
                 for (auto& name : own) {
                     bool folder = false;
                     std::vector<uint8_t> bytes;

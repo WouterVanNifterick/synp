@@ -14,8 +14,9 @@ of one sound, a query's `entries: "programs"` (catalog.md 3.2, on catalog schema
 several places once, by what it holds and never by its name (catalog.md 3.3, schema 4), and adds `copies`. Revision 6 adds `markName`, the user's own names for the colour marks (8.4). Revision 7 adds
 bank and program numbers (format.md 7.5), what an app can play (`plays`, catalog.md 3.2), an earlier version read
 without restoring it (`get`'s `version`), and bounds what the history and the trash keep (8.3, 8.5). Revision 8 adds
-analysers, which work out tags by playing a patch or in any way the app has (11.2). It becomes version 1 when the C++
-implementation passes all of `conformance/library/` and two apps use it.
+analysers, which work out tags by playing a patch or in any way the app has (11.2). Revision 9 gives a pack's cover
+(`pack`'s `cover`) and lists a copy of a pack beside it (3.2). It becomes version 1 when the C++ implementation passes
+all of `conformance/library/` and two apps use it.
 
 ## 1. What an app gives and what it gets
 
@@ -158,12 +159,13 @@ same order every time.
 ### 3.2 Ids and slugs
 
 - **A derived id** is the name with A to Z made lower case, each run of characters other than `a`–`z` and `0`–`9`
-  made one `-`, and no `-` at either end; `pack` when nothing is left. When two packs of a source derive the same id,
-  the later in listing order takes `<id>-2`, then `<id>-3` and so on, past every id the source's manifests give.
+  made one `-`, and no `-` at either end; `pack` when nothing is left.
+- **Two of one id.** When two packs of a source derive the same id, or their manifests give it, as a pack and a copy of
+  it do, the later in listing order takes `<id>-2`, then `<id>-3` and so on, past every id the source's manifests give.
 - **The loose patches' pack** has the source's id, and the slug of the source's `prefix` without its `/` (or the
   source's id when `prefix` is `""`). Its title is the source's label.
 - **A slug** is the source's `prefix` followed by the pack's id. A slug never holds `:`.
-- **A clash.** Two manifests that give the same slug are an error of the library's files: the second pack is left out,
+- **A clash.** Two packs that still have one slug are an error of the library's files: the second pack is left out,
   and the look lists it in `problems`.
 
 ### 3.3 What a look answers
@@ -308,8 +310,8 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 | `search` | `query`, `offset`, `limit` (at most 10,000), `fold` (default true) | `total`, `rows`, `ready` |
 | `facets` | `query`, `facets` (any of `kind`, `synth`, `category`, `categoryNative`, `pack`, `creator`) | a member for each facet asked, an array of `{ value, count }` |
 | `tags` | `query`, `limit` (default 200) | `tags`: `{ source, key, value, count }`; `markNames`: the user's names for colours (8.4) |
-| `packs` | | `packs`: `{ slug, id, source, root, title, bank, items, writable, reason, stamp, dir }`; `bank` is its number, 0 for `Internal`, null for none (format.md 7.5) |
-| `pack` | `pack` | `pack`: the manifest as read, its `sections` (paths, the empty ones too), its counts, `writable`, `reason`, `dir` |
+| `packs` | | `packs`: `{ slug, id, source, root, title, bank, items, writable, reason, stamp, dir, file }`; `bank` is its number, 0 for `Internal`, null for none (format.md 7.5); `dir` is a folder's, `file` a pack file's |
+| `pack` | `pack`, `cover` (bool) | `pack`: the manifest as read, its `sections` (paths, the empty ones too), its counts, `writable`, `reason`, `dir`; with `cover`, `cover`: `{ file, bytes }`, where the pack has one (format.md 7.1) |
 | `group` | `pack`, `group` | `rows`: the patches of a group, in place order |
 | `entries` | `key` | `rows`: a patch's entries, in place order |
 | `copies` | `key` | `rows`: the items that hold what the key's item holds, itself among them, in place order (catalog.md 3.5) |
@@ -441,7 +443,7 @@ Every write takes `dryRun`. Those on one patch take `ifContent`.
 | `describe` | `pack`, `path`, `item`, `entries` | Writes what an app knows of a raw file into the pack's `items.json`: `item` for `<file>`, `entries` for `<file>#<n>`, each any members of format.md section 4. An app that reads a raw file the library cannot sends this once, and the file lists as it describes |
 | `editPatch` | `key` or `item`, `set`, `remove` | Changes members of a patch's `meta.json` (not `format`, `version`, `uid`, `payload`); for a raw file, of its `items.json` members. A `name` or `category` goes through the adapter's `apply` (11.1) where there is one, so the payload says the same; `meta.json` takes what `apply` answers |
 | `createPack` | `source`, `id`, `manifest` | Makes a folder with a `pack.json` of schema 2: `owner` `own`, a new `uid`, the `manifest` members given. Refused with `exists` for an id taken in the source or `reserved` |
-| `editPack` | `pack`, `set`, `remove`, `cover` (`{ file, bytes }`) | Changes members of `pack.json` (written as format.md 7.1 orders them), and writes the cover. A new `id` is refused: that is `renamePack` |
+| `editPack` | `pack`, `set`, `remove`, `cover` (`{ file, bytes }`) | Changes members of `pack.json` (written as format.md 7.1 orders them; a folder that had none gets one, with a new `uid`), and writes the cover. A new `id` is refused: that is `renamePack` |
 | `renamePack` | `pack`, `id`, `title` | Renames the pack's folder to `id`, a pack file to `<id>.synpack`, and gives `pack.json` that id (and the title, if given). Its slug changes, and with it every `pack:` key under it (section 4) |
 | `removePack` | `pack` | The pack's folder, or its pack file, goes to the trash |
 | `copyPack` | `pack`, `source`, `id` | Copies any pack, a pack file's too, into a writable source as the user's own: `owner` `own`, a new pack `uid`; the patches keep their uids, which then name two files until the copies are given new ones (`validate` with `fix`) |

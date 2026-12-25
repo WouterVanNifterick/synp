@@ -222,6 +222,19 @@ bool Library::Core::fileBytes(const PackInfo& p, const std::string& path, std::v
     return readBytes(abs, out);
 }
 
+bool Library::Core::coverOf(const PackInfo& p, std::string& file, std::vector<uint8_t>& bytes) {
+    std::vector<std::string> names = {"cover.jpg", "cover.png", "cover.webp", "cover.svg"};
+    if (const Value* image = p.manifest.get("image"); image && image->type == Value::String) names = {image->s};
+    for (auto& name : names) {
+        const bool plain = !name.empty() && name != "." && name != ".." && name.find_first_of("/\\") == std::string::npos;
+        bool folder = false;
+        if (!plain || !fileBytes(p, name, bytes, folder) || folder) continue;
+        file = name;
+        return true;
+    }
+    return false;
+}
+
 std::string Library::Core::fileOnDisk(const PackInfo& p, const std::string& path) const {
     if (p.kind == PackInfo::Named || p.kind == PackInfo::Index || config.sources[(size_t)p.source].path.empty()) return "";
     if (p.kind == PackInfo::PackFile) return u8s(absolute(p.source, p.inSource));
@@ -533,6 +546,14 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
         if (!p->writable) pack.set("reason", Value::string(p->reason));
         if (const std::string dir = dirOf(*p); !dir.empty()) pack.set("dir", Value::string(dir));
         ok.set("pack", pack);
+        std::string file;
+        std::vector<uint8_t> bytes;
+        if (optBool(r, "cover", false) && coverOf(*p, file, bytes)) {
+            Value cover = Value::object();
+            cover.set("file", Value::string(file));
+            cover.set("bytes", Value::binary(std::move(bytes)));
+            ok.set("cover", cover);
+        }
         ok.set("ready", Value::boolean(ready));
         return ok;
     }

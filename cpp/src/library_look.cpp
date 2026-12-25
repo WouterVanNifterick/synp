@@ -523,12 +523,12 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
                         ((p.hasManifest && p.manifest.get("id") && p.manifest.get("id")->str() == id) || packId(p.name) == id))
                         p.indexDoc = (int)d;
             }
-        // Ids: a manifest's as it gives it; else derived from the name, the later of two alike taking -2, -3 ...
+        // Ids: a manifest's as it gives it; else derived from the name. The later of two alike takes -2, -3 ...
         std::set<std::string> taken;
         for (auto& p : mine)
             if (p.kind != PackInfo::Loose && p.kind != PackInfo::Named && p.hasManifest && p.manifest.get("id") && !p.manifest.get("id")->str().empty())
                 taken.insert(p.manifest.get("id")->str());
-        std::set<std::string> slugs;
+        std::set<std::string> slugs, given;
         for (auto& p : mine) {
             const bool loose = (p.kind == PackInfo::Loose || p.kind == PackInfo::Named) && p.inSource.empty();
             if (loose) {
@@ -537,11 +537,9 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
                 p.title = s.label.empty() ? s.id : s.label;
             } else {
                 const Value* mid = p.hasManifest ? p.manifest.get("id") : nullptr;
-                if (mid && !mid->str().empty()) {
-                    p.id = mid->str();
-                } else {
-                    const std::string base = packId(p.name);
-                    p.id = base;
+                const std::string own = mid ? mid->str() : "", base = own.empty() ? packId(p.name) : own;
+                p.id = base;
+                if (own.empty() || !given.insert(own).second) {
                     for (int n = 2; taken.count(p.id); ++n) p.id = base + "-" + std::to_string(n);
                     taken.insert(p.id);
                 }

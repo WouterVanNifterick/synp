@@ -62,6 +62,50 @@
       ]
     },
     {
+      "name": "a copy of a pack, which gives the same id, is listed beside it",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/Pads/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Pads" } },
+        "user/Pads - Copy/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Pads" } }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": { "problems": [] } } },
+        {
+          "request": { "op": "packs" },
+          "expect": { "ok": { "packs": [{ "slug": "user/pads" }, { "slug": "user/pads-2" }] } }
+        },
+        {
+          "request": { "op": "editPack", "pack": "user/pads-2", "set": { "title": "Mine" } },
+          "expect": { "ok": {} },
+          "tree": {
+            "user/Pads/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Pads" } },
+            "user/Pads - Copy/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Mine" } }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pack gives a pack's cover, and a folder edited gets its pack.json",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/cover.jpg": { "hex": "FFD8" }, "user/pads/A.syx": { "hex": "F07D00F7" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "pack", "pack": "user/pads", "cover": true },
+          "expect": { "ok": { "pack": { "title": "pads" }, "cover": { "file": "cover.jpg", "bytes": "/9g=" } } }
+        },
+        {
+          "request": { "op": "editPack", "pack": "user/pads", "set": { "licence": "CC0" }, "cover": { "file": "art.png", "bytes": "iVA=" } },
+          "expect": { "ok": {} },
+          "tree": {
+            "user/pads/art.png": { "hex": "8950" },
+            "user/pads/pack.json": { "json": { "schema": 2, "id": "pads", "uid": "01KC50MDG004HMASW9NF6YY093", "title": "pads", "image": "art.png", "licence": "CC0" } }
+          }
+        },
+        { "request": { "op": "pack", "pack": "user/pads", "cover": true }, "expect": { "ok": { "cover": { "file": "art.png", "bytes": "iVA=" } } } }
+      ]
+    },
+    {
       "name": "a raw file nothing describes is one item of kind file, keyed by its bytes",
       "sources": [{ "id": "user", "root": "user", "writable": true }],
       "tree": { "user/pads/Brass.syx": { "hex": "F07D0001F7" } },

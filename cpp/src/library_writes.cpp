@@ -572,6 +572,7 @@ Value Library::Core::doWrite(const std::string& op, const Value& r, Tx& tx) {
         Value manifest = p->hasManifest ? p->manifest : Value::object();
         if (!manifest.get("id")) manifest.set("id", Value::string(p->id));
         if (!manifest.get("title")) manifest.set("title", Value::string(p->title));
+        if (!p->hasManifest) manifest.set("uid", Value::string(newUid()));
         if (set)
             for (auto& m : set->members) manifest.set(m.first, m.second);
         for (auto& name : remove)

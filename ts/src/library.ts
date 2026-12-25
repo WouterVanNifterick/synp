@@ -10,7 +10,7 @@ import type { CatalogRoot, CatalogRow } from './types';
 
 export type Key = string;
 
-/** Every op of spec/library.md, revision 8. */
+/** Every op of spec/library.md, revision 9. */
 export const LIBRARY_OPS = [
   'search', 'facets', 'tags', 'packs', 'pack', 'group', 'entries', 'copies', 'get', 'history', 'diff', 'step', 'similar',
   'save', 'put', 'describe', 'editPatch', 'createPack', 'editPack', 'renamePack', 'removePack', 'copyPack',
@@ -74,7 +74,7 @@ export interface LibraryRequests {
   facets: { query?: LibraryQuery; facets: LibraryFacet[] };
   tags: { query?: LibraryQuery; limit?: number };
   packs: object;
-  pack: { pack: string };
+  pack: { pack: string; cover?: boolean };
   group: { pack: string; group: string };
   entries: { key: Key };
   copies: { key: Key };

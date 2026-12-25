@@ -317,6 +317,8 @@ struct Library::Core {
     bool junkOf(const std::string& key) const;
     // A file of a pack: on disk, in a pack file, or through the source's read; an exploded patch zipped, stored.
     bool fileBytes(const lib::PackInfo& p, const std::string& path, std::vector<uint8_t>& out, bool& folder);
+    // The pack's cover (format.md 7.1), its file's name and bytes; false when it has none.
+    bool coverOf(const lib::PackInfo& p, std::string& file, std::vector<uint8_t>& bytes);
     std::string fileOnDisk(const lib::PackInfo& p, const std::string& path) const;
     std::string dirOf(const lib::PackInfo& p) const;
     std::vector<int> historyOf(int source, const std::string& uid) const;   // the versions held, in order
