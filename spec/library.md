@@ -13,8 +13,9 @@ through a list (7.1), similar items (7.2) and the `creator` facet. Revision 4 li
 of one sound, a query's `entries: "programs"` (catalog.md 3.2, on catalog schema 3). Revision 5 lists what is in
 several places once, by what it holds and never by its name (catalog.md 3.3, schema 4), and adds `copies`. Revision 6 adds `markName`, the user's own names for the colour marks (8.4). Revision 7 adds
 bank and program numbers (format.md 7.5), what an app can play (`plays`, catalog.md 3.2), an earlier version read
-without restoring it (`get`'s `version`), and bounds what the history and the trash keep (8.3, 8.5). It becomes
-version 1 when the C++ implementation passes all of `conformance/library/` and two apps use it.
+without restoring it (`get`'s `version`), and bounds what the history and the trash keep (8.3, 8.5). Revision 8 adds
+analysers, which work out tags by playing a patch or in any way the app has (11.2). It becomes version 1 when the C++
+implementation passes all of `conformance/library/` and two apps use it.
 
 ## 1. What an app gives and what it gets
 
@@ -31,7 +32,8 @@ app ──config──▶ library ◀──requests── the app's browser (a w
 | --- | --- |
 | **Sources** (section 2) | The folders that hold packs, and which of them the user may change |
 | **Adapters** (section 11) | For each synth, what only the app knows about its data: what a raw file holds, how a name is written inside its SysEx. All optional |
-| **Services** (section 11) | Rendering a patch to sound, fetching from the network. Optional |
+| **Analysers** (section 11) | Functions that work out tags reading does not tell, such as how a patch sounds. Optional |
+| **Services** (section 11) | Fetching from the network. Optional |
 
 The app keeps: its UI; loading a patch into its engine or onto the instrument; converting between synths; its own
 numbering and grouping of what the library lists (an app MAY import through its own writes, with `createPack` and a
@@ -63,6 +65,7 @@ it is a JSON file:
 | `watch` | how often, in milliseconds, the library looks at its sources by itself (section 5); default 1000; 0 never |
 | `raw` | the extensions of raw patch files, in lower case, without the dot; adapters add theirs (11.1). Default `["syx"]` |
 | `sources` | in the order the library lists them |
+| `analysers` | tables of what each analyser answers (11.2); a program gives functions |
 | `test` | for conformance only: `{ "now": <ms since 1970>, "random": "<hex>" }`. The clock stays at `now`. The random part of each uid takes, in turn, the bytes the hex digits of `random` spell, from the start again when they run out. So a run's answers are the same each time |
 
 A **source**:
@@ -96,12 +99,14 @@ opens. From then on the library holds every path absolute, so the working direct
 | `library-state.json` | the user's state (format.md, section 8) |
 | `library-journal.jsonl` | the journal (section 9) |
 | `library.lock` | the lock between processes (2.2) |
+| `analysis.sqlite` | what the analysers answered (11.2) |
 | `cache/` | what the library worked out for files it may not write, by content hash and the adapter's `id` and `version` |
 
 ### 2.2 Several processes, and several opens in one
 
 **In one process** there is one library for a `userData`. Opening it again, as each instance of a plug-in in a host
-does, gives the library already open, counted, and closing it lets go of one count. The config of the first open holds.
+does, gives the library already open, counted, and closing it lets go of one count. The config of the first open holds,
+so the functions in it must not need the instance that gave them.
 
 **Between processes**, several MAY open one library at once: an app, its plug-in in a host, its command line.
 
@@ -242,9 +247,9 @@ the old key over to the new one, and lists both in the change's `keys` (8.1):
 The library keeps one catalog in its folder (2.1), built as catalog.md says, with the packs at places in the order of
 the sources and of the packs in each.
 
-- **Stamps.** Each pack has a stamp, kept in `packs.stamp`: a hash of its files' paths, sizes and times, and of the
-  `id` and `version` of each adapter (11.1), since what an adapter reads is part of the rows; of an `index`, its own
-  `stamp`.
+- **Stamps.** Each pack has a stamp, kept in `packs.stamp`: a hash of its files' paths, sizes and times, of the `id`
+  and `version` of each adapter (11.1) and of the `key` and `version` of each analyser (11.2), since what they say is
+  part of the rows; of an `index`, its own `stamp`.
 - **Looks.** When the library opens, every `watch` milliseconds, and at each `refresh`, it looks at its sources. It
   puts in again every pack whose stamp changed, takes out every pack that is gone, and puts the new ones in at the first
   free places. A new pack's place is chosen inside the transaction that puts it in. A look that changed something sends
@@ -263,7 +268,7 @@ A request is a JSON object with `op` and the op's members, and MAY have an `id`,
 ```
 
 - **One at a time.** A library answers requests in the order they came, one at a time, so a read sees every write
-  asked for before it.
+  asked for before it. Only `analyse` (11.2) lets the requests after it go first.
 - **Bytes** travel as base64 (RFC 4648, with padding), in members named `bytes`, except through a binding that passes
   them as they are (section 13).
 - **Places** in requests and answers are a pack's slug and a path in the pack, with `/` between parts. Answers also
@@ -542,10 +547,10 @@ These act on many items at once. Each takes `dryRun`, answers a `change` and is 
 | `import` | `pack`, `section`; `files` (`{ name, bytes }`) or `paths`; `as` (`raw` or `synp`) | Brings files in, one patch file each. `raw` puts them as they are. `synp` makes a `.synp` of each patch an adapter finds in them, named and numbered as `save` does, the original kept in its `origin`; a file no adapter claims is listed in `skipped` with `no-adapter` |
 | `export` | `keys` or `pack`; `to`: `synpack` or `bank`; `kind` | `synpack`: the pack or the patches as a `.synpack` (format.md, 7.2), answered as `bytes`; a folder pack's goes with its cover, its `README.md` and its `items.json`, and no other file of its own. An index's pack is its index's files, read through its source's `read` (2), and its `index.json` lists the index's rows; a source with no `read` answers `not-found`. `bank`: the patches as one bank file through the adapter's `toBank` |
 
-**Later versions** define `normalize` (levels, through the `render` service), `analyse` (generated tags), `feed`,
-`install`, `update` and `uninstall`. A library of this version answers them `unsupported`.
+**Later versions** define `normalize` (levels), `feed`, `install`, `update` and `uninstall`. A library of this version
+answers them `unsupported`.
 
-## 11. Adapters and services
+## 11. Adapters, analysers and services
 
 ### 11.1 Adapters
 
@@ -557,7 +562,7 @@ optional; an op that needs a call no adapter gives is refused with `no-adapter`.
 | --- | --- | --- |
 | `extensions` | | the raw extensions it reads (added to `raw`) |
 | `sniff` | a file's name and bytes | whether it reads it, and its `kind` and `synth` |
-| `contents` | a raw file's bytes, or a patch's payload | its items: for each, `name`, `kind`, `synth`, `category`, `categoryNative`, `program`, the generated tags it reads from the data (format.md, section 5: `feature:fseq`), and the bytes its `h:` key hashes |
+| `contents` | a raw file's bytes, or a patch's payload | its items: for each, `name`, `kind`, `synth`, `category`, `categoryNative`, `program`, the generated tags it reads from the data (format.md, section 5: `feature:fseq`), the bytes its `h:` key hashes, and `loads` where more than those bytes loads it: a performance of a dump, with the dump's voices it plays |
 | `split` | a patch's SysEx | the files of format.md 3.1 (`data/performance.syx`, `data/voice-1.syx` …), with `holds` |
 | `apply` | a patch's payloads; `name`, `category` | the payloads with the name and category written in them, and the `name` and `category` as written (a name cut to the instrument's length, a category it has) |
 | `params` | a payload | `{ path, label, value, display }` for each parameter, for `diff` |
@@ -566,11 +571,49 @@ optional; an op that needs a call no adapter gives is refused with `no-adapter`.
 
 An adapter is the app's code, under the app's licence; synp holds only the interface it implements.
 
-### 11.2 Services
+### 11.2 Analysers
+
+An adapter says what it reads in a patch. An **analyser** works out what reading does not tell, by playing the patch or
+in any other way, and fills one tag key with it: the analyser of `character` gives `character:Bright`. The app gives the
+function; the library finds the patches, reads them, calls it and keeps the answers.
+
+| Member | |
+| --- | --- |
+| `key` | the tag key it fills |
+| `version` | another one when it would answer otherwise |
+| the function | takes an item: its `key`, `kind` and `synth`, and its `loads`, each a `type` and `bytes`. Gives the key's values, none where there is nothing to say |
+
+A JSON config gives a table in place of the function, the values by the item's key:
+`"analysers": [{ "key": "character", "version": "1", "values": { "u:01JF…": ["Bright"] } }]`.
+
+| `op` | Members | What it does |
+| --- | --- | --- |
+| `analyse` | `query`, `limit` (default 1) | Works out, for `limit` of the items `query` finds that some analyser has not answered for yet, what the analysers say. Answers `done`, how many that were, and `left`, how many still wait |
+
+- **Again until done.** An app asks again until `left` is 0, showing how far it is, and stops by not asking.
+- **Beside the rest.** The functions are called on a thread of their own, for one request at a time, and the library
+  answers other requests meanwhile.
+- **Which items.** Patches, and with the query's `entries` the entries in them and in banks; not the row of a bank or of
+  a file no adapter reads. Items that hold the same are one.
+- **Kept** in `analysis.sqlite`, by what the item holds (its `content`, else its `h:` key, else its patch's `content` and
+  its place in it) and the analyser's `key` and `version`. So the answers outlive the catalog, a copy is not worked out
+  again, and a patch that changed is.
+- **Listed** as generated tags. An item's values take the place of the tags of the same key that an adapter or the file
+  gives; an answer with none leaves those. A `changed` event with `why: analyse` says so.
+- With no analyser given, `analyse` is refused with `no-service`.
+
+**Character.** The library brings an analyser of `character` (C++: `synp/character.h`), which needs one thing of the app:
+a function that plays an item's note and gives the sound. It takes C4 at velocity 100, held for 2 seconds:
+
+| Value | When |
+| --- | --- |
+| `Bright`, `Dark` | the root mean square of the sound's frequencies is 1,400 Hz or more, 400 Hz or less |
+| `Fast`, `Slow` | from the first millisecond within 40 dB of the loudest, to the first within 3 dB of the loudest of the half second after it, takes 1 ms or less, 50 ms or more |
+
+### 11.3 Services
 
 | Service | Takes | Gives |
 | --- | --- | --- |
-| `render` | a payload, notes, a sample rate | sound: for `normalize` and `analyse` (later versions) |
 | `fetch` | a URL | bytes: for the feed (a later version) |
 
 ## 12. Events
@@ -581,7 +624,7 @@ A library sends events through the binding, apart from answers:
 | --- | --- | --- |
 | `indexing` | `done`, `total` | while it looks through the sources |
 | `ready` | | the first look is done |
-| `changed` | `packs`, `keys`, `why` (`write`, `refresh`, `state`) | something a browser shows changed |
+| `changed` | `packs`, `keys`, `why` (`write`, `refresh`, `state`, `analyse`) | something a browser shows changed |
 | `progress` | `id`, `done`, `total` | for a long request, by its `id` |
 
 ## 13. Bindings
@@ -592,6 +635,7 @@ hold bytes as they are; the JSON text form, with base64, is for the command line
 ```cpp
 synp::LibraryConfig config;                      // section 2; a source's index as bytes, its read as a function
 config.adapters.push_back(std::make_shared<MyFs1rAdapter>());
+config.analysers.push_back(synp::characterAnalyser(playNote, "my engine 1.4"));
 std::string err;
 auto lib = synp::Library::open(config, err);     // the library already open for config.userData, if there is one
 lib->call(request, [](synp::json::Value answer) { … });   // answered on the library's thread
@@ -600,14 +644,14 @@ lib->onEvent([](const synp::json::Value& event) { … });
 ```
 
 - **Threads.** The library has its own thread, on which it answers, calls `read`, the adapters and the services, and
-  sends events. `callNow` MUST NOT be called on that thread (from an answer or an event), where it would wait for
-  itself. An app never calls the library from its audio thread.
+  sends events, and one for the analysers. `callNow` MUST NOT be called on that thread (from an answer or an event),
+  where it would wait for itself. An app never calls the library from its audio thread.
 - **Closing.** When the last open lets go, the requests still waiting are answered `closed`. A look through the
   sources that is under way, the library's own or a `refresh`, ends there: before the next file it would read, or in
   the middle of putting a pack's rows into the catalog, which then holds that pack as it did before. Closing waits for
-  the file being read and for a write being made, never for the rest of the look. The packs the look put in stay in
-  the catalog, the user's tags on them, and the next open reads the others; a `refresh` ended this way is answered
-  `closed`.
+  the file being read, for a write being made and for the item an analyser works on, never for the rest of the look. The
+  packs the look put in stay in the catalog, the user's tags on them, and the next open reads the others; a `refresh`
+  ended this way is answered `closed`.
 
 **TypeScript** (`@synp/core/library`): the type of every request, answer and event, and a client over any transport
 that carries JSON text: `client.call({ op: 'search', query })` gives a promise of the answer.

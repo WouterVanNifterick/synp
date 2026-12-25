@@ -48,6 +48,7 @@ public:
         int program = -1;
         std::vector<std::string> generated;   // generated tags read from its data (format.md, section 5): feature:fseq
         std::vector<uint8_t> bytes;   // what its h: key hashes
+        std::vector<uint8_t> loads;   // what loads it, where that is more: a performance with its dump's voices
     };
     // The items of a raw file, or of a patch's SysEx.
     virtual bool contents(const std::vector<uint8_t>& bytes, std::vector<Item>& out) const {
@@ -79,6 +80,24 @@ public:
     }
 };
 
+// An item as an analyser gets it.
+struct AnalyserItem {
+    struct Load {
+        std::string type;             // a payload's type (format.md, 3.1), or a raw file's extension
+        std::vector<uint8_t> bytes;
+    };
+    std::string key, kind, synth;
+    std::vector<Load> loads;
+};
+
+// What works out one tag key's values for an item, by playing it or in any other way (spec/library.md, 11.2). values is
+// called on a thread of the library's own.
+struct Analyser {
+    std::string key;       // "character"
+    std::string version;   // another when it would answer otherwise
+    std::function<std::vector<std::string>(const AnalyserItem&)> values;
+};
+
 // A folder of packs, or packs an app describes (spec/library.md, section 2).
 struct LibrarySource {
     std::string id, label;
@@ -105,6 +124,7 @@ struct LibraryConfig {
     std::vector<std::string> raw = {"syx"};
     std::vector<LibrarySource> sources;
     std::vector<std::shared_ptr<const Adapter>> adapters;
+    std::vector<Analyser> analysers;
     // For conformance only: the clock stays at testNow, and uids' random parts take testRandom's bytes in turn.
     bool test = false;
     int64_t testNow = 0;

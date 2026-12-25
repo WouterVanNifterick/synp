@@ -242,7 +242,7 @@ bool Library::Core::openCatalog(std::string& err) {
         Stmt builder(db, "INSERT OR REPLACE INTO meta (key, value) VALUES ('builder', ?)");
         builder.text(config.builder).run();
     }
-    return execSql(db, "COMMIT", &err);
+    return execSql(db, "COMMIT", &err) && openAnalysis(err);
 }
 
 const PackInfo* Library::Core::packOf(const std::string& slug) const {
@@ -299,6 +299,15 @@ const Adapter* Library::Core::adapterForSynth(const std::string& synth) const {
         if (std::find(synths.begin(), synths.end(), synth) != synths.end()) return a.get();
     }
     return nullptr;
+}
+
+std::vector<uint8_t> Library::Core::loadOf(const std::string& name, const std::string& synth, const std::vector<uint8_t>& bytes, int entry) const {
+    const Adapter* a = synth.empty() ? nullptr : adapterForSynth(synth);
+    if (!a) a = adapterForFile(name, bytes, nullptr);
+    std::vector<Adapter::Item> items;
+    if (entry < 0 || !a || !a->contents(bytes, items) || (size_t)entry >= items.size()) return bytes;
+    const Adapter::Item& it = items[(size_t)entry];
+    return it.loads.empty() ? it.bytes : it.loads;
 }
 
 // ---- the walk ------------------------------------------------------------------------------------------------------
@@ -602,6 +611,7 @@ void Library::Core::stampOf(PackInfo& p) {
     std::error_code ec;
     std::string s = p.slug + "|" + p.title + "|" + p.reason + "|" + config.sources[(size_t)p.source].root + "|" + std::to_string((int)p.kind) + "\n";
     for (auto& a : config.adapters) s += "adapter|" + a->id() + "|" + a->version() + "\n";
+    for (auto& a : config.analysers) s += "analyser|" + a.key + "|" + a.version + "\n";
     for (auto& e : rawExts) s += "raw|" + e + "\n";
     if (p.indexDoc >= 0) {
         const Value& doc = indexDocs[(size_t)p.source][(size_t)p.indexDoc];
@@ -1057,6 +1067,7 @@ Value Library::Core::look(bool force, const std::set<std::string>& again, bool m
                     ok = catalogRemoveRows(db, p.slug, err) && catalogPutRows(db, cp, place, err);
                 }
                 if (ok) {
+                    putAnswers(place * catalogPackSpan(), (place + 1) * catalogPackSpan());
                     Stmt put(db, "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)");
                     ok = put.text("library:" + p.slug).text(json::stringify(fresh, 0)).run();
                 }

@@ -17,11 +17,13 @@ Keep the whole repository, not only `cpp/`: CMake reads the catalog's SQL from `
 | `synp/json.h` | JSON, written byte for byte as JavaScript's `JSON.stringify` writes it |
 | `synp/zip.h` | Zip archives, read and written, with their own deflate |
 | `synp/library.h` | The library of `spec/library.md`: `Library::open`, then `call`, `callNow` and `onEvent` with JSON requests, answers and events, on a thread of its own |
+| `synp/character.h` | An analyser for it that tags how a patch sounds, from a function of the app's that plays a note |
 
 Names follow the TypeScript. Where TypeScript has `null`, C++ has `""` or `-1`.
 
 The library runs without adapters where an app gives none: then `import` as `synp` skips every file and `export` to a
-bank answers `no-adapter`. `normalize`, `analyse` and the feed answer `unsupported`. `synp` is its command line:
+bank answers `no-adapter`. `analyse` without an analyser answers `no-service`; `normalize` and the feed answer
+`unsupported`. `synp` is its command line:
 
 ```sh
 synp --library config.json packs                     # one request, its answer as JSON

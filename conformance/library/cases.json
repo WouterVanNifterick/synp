@@ -448,6 +448,39 @@
       ]
     },
     {
+      "name": "analyse fills a tag key, limit items at a time, once for items that hold the same; no answer leaves the file's tags",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "config": { "analysers": [{ "key": "character", "version": "1", "values": { "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D": ["Bright", "Fast"] } }] },
+      "tree": {
+        "user/more/Glass.synp": { "from": "../synp/voice.synp" },
+        "user/pads/Brass.syx": { "hex": "F07D0001F7" },
+        "user/pads/Glass.synp": { "from": "../synp/voice.synp" },
+        "user/pads/Other.synp": { "from": "../synp/analysis.synp" }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "analyse", "query": { "pack": "user/pads", "text": "brass" } }, "expect": { "ok": { "done": 0, "left": 0 } } },
+        { "request": { "op": "analyse" }, "expect": { "ok": { "done": 1, "left": 1 } } },
+        { "request": { "op": "analyse", "limit": 10 }, "expect": { "ok": { "done": 1, "left": 0 } } },
+        { "request": { "op": "search", "query": { "text": "character:Bright" }, "fold": false }, "expect": { "ok": { "total": 3 } } },
+        { "request": { "op": "refresh", "force": true }, "expect": { "ok": {} } },
+        { "request": { "op": "tags", "query": { "text": "character:Fast" } }, "expect": { "ok": { "tags": [
+          { "source": "creator", "key": "", "value": "soft", "count": 2 },
+          { "source": "generated", "key": "character", "value": "Bright", "count": 2 },
+          { "source": "generated", "key": "character", "value": "Fast", "count": 2 },
+          { "source": "creator", "key": "character", "value": "Warm", "count": 2 }
+        ] } } }
+      ]
+    },
+    {
+      "name": "analyse is refused where the app gives no analyser",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {},
+      "steps": [
+        { "request": { "op": "analyse" }, "expect": { "error": { "code": "no-service", "service": "analyser" } } }
+      ]
+    },
+    {
       "name": "bulk edits the patches of writable packs, and tags those of a read-only pack as the user's own",
       "sources": [{ "id": "user", "root": "user", "writable": true }],
       "tree": {

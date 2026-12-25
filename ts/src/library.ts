@@ -10,13 +10,13 @@ import type { CatalogRoot, CatalogRow } from './types';
 
 export type Key = string;
 
-/** Every op of spec/library.md, revision 7. */
+/** Every op of spec/library.md, revision 8. */
 export const LIBRARY_OPS = [
   'search', 'facets', 'tags', 'packs', 'pack', 'group', 'entries', 'copies', 'get', 'history', 'diff', 'step', 'similar',
   'save', 'put', 'describe', 'editPatch', 'createPack', 'editPack', 'renamePack', 'removePack', 'copyPack',
   'createSection', 'renameSection', 'removeSection', 'move', 'copy', 'duplicate', 'remove', 'restore', 'emptyTrash',
   'refresh', 'batch', 'star', 'rate', 'tag', 'hide', 'mark', 'junk', 'markName', 'undo', 'redo', 'journal',
-  'bulk', 'rename', 'validate', 'dedupe', 'import', 'export',
+  'bulk', 'rename', 'validate', 'dedupe', 'import', 'export', 'analyse',
 ] as const;
 
 /** The colour marks, 1 to 7 (spec/browse.md, section 6); 0 is none. */
@@ -120,6 +120,8 @@ export interface LibraryRequests {
   dedupe: { pack?: string };
   import: Write & { pack: string; section?: string; files?: { name: string; bytes: Uint8Array }[]; paths?: string[]; as?: 'raw' | 'synp' };
   export: ({ keys: Key[] } | { pack: string }) & { to: 'synpack' | 'bank'; kind?: string };
+  /** Works out the tags of `limit` items (1) that some analyser has not answered for yet; again until `left` is 0. */
+  analyse: { query?: LibraryQuery; limit?: number };
 }
 
 export interface GetAnswer {
@@ -187,6 +189,7 @@ export interface LibraryAnswers {
   dedupe: { groups: Key[][] };
   import: Changed & { skipped?: { name: string; reason: string }[] };
   export: { bytes: Uint8Array };
+  analyse: { done: number; left: number };
 }
 
 export type LibraryOp = keyof LibraryRequests;
@@ -195,7 +198,7 @@ export type LibraryRequest<O extends LibraryOp = LibraryOp> = O extends LibraryO
 export type LibraryEvent =
   | { event: 'indexing'; done: number; total: number }
   | { event: 'ready' }
-  | { event: 'changed'; packs: string[]; keys: Key[]; why: 'write' | 'refresh' | 'state' }
+  | { event: 'changed'; packs: string[]; keys: Key[]; why: 'write' | 'refresh' | 'state' | 'analyse' }
   | { event: 'progress'; id: number | string; done: number; total: number };
 
 /** An answer `{ error }`, thrown: its `code` (library.md 6.2) and the members besides. */

@@ -41,6 +41,8 @@ struct Failure {
     Value extra = Value::object();
 };
 [[noreturn]] void fail(const std::string& code, const std::string& message, Value extra = Value::object());
+// The answer to a request: what ok gives, or the error it threw.
+Value answered(const Value& request, const std::function<Value()>& ok);
 
 // ---- names and paths ------------------------------------------------------------------------------------------
 
@@ -216,6 +218,7 @@ struct Library::Core {
     struct Job {
         Value request;
         std::function<void(Value)> answer;
+        std::function<void()> then{};   // no request: the rest of one, back from the analysers' thread
     };
     std::thread thread;
     std::thread::id threadId;
@@ -270,6 +273,17 @@ struct Library::Core {
     bool keyListed(const std::string& key);
     const Adapter* adapterForFile(const std::string& name, const std::vector<uint8_t>& bytes, Adapter::Sniffed* sniffed) const;
     const Adapter* adapterForSynth(const std::string& synth) const;
+    // What loads an entry of these bytes, as the adapter of the synth or else of the file gives it; else the bytes.
+    std::vector<uint8_t> loadOf(const std::string& name, const std::string& synth, const std::vector<uint8_t>& bytes, int entry) const;
+
+    // ---- analysers (library_analyse.cpp)
+    std::thread analysing;                        // calling them for one request
+    std::deque<Job> analyses;                     // the requests after it
+    std::deque<int64_t> waiting;                  // the items without an answer that waitingQuery finds, until something changes
+    std::string waitingQuery;
+    bool openAnalysis(std::string& err);
+    void analyse(Job job);
+    void putAnswers(int64_t from, int64_t to);    // those kept, as tags of the items with these ids
 
     // ---- the state and the journal (library_writes.cpp)
     State state;

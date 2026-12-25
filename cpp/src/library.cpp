@@ -20,7 +20,7 @@ std::map<std::string, std::weak_ptr<Library::Core>> registry;
 
 const char* const kReads[] = {"search", "facets", "tags", "step",    "similar", "packs", "pack",
                               "group",  "entries", "copies", "get", "history", "diff", "journal"};
-const char* const kLater[] = {"normalize", "analyse", "feed", "install", "update", "uninstall"};
+const char* const kLater[] = {"normalize", "feed", "install", "update", "uninstall"};
 
 bool isRead(const Value& request) {
     const Value* op = request.get("op");
@@ -120,6 +120,7 @@ std::string Library::Core::newUid() {
 }
 
 void Library::Core::send(const Value& event) {
+    if (const Value* why = event.get("why"); why && why->str() != "analyse") waiting.clear();
     std::vector<std::function<void(const Value&)>> to;
     {
         std::lock_guard<std::mutex> lk(listenersLock);
@@ -199,19 +200,32 @@ void Library::Core::run() {
         Job job = std::move(jobs.front());
         jobs.pop_front();
         lk.unlock();
-        Value a = answer(job.request);
-        if (job.answer) job.answer(std::move(a));
+        const Value* op = job.request.get("op");
+        if (job.then) {
+            job.then();
+        } else if (op && op->str() == "analyse") {
+            analyse(std::move(job));
+        } else {
+            Value a = answer(job.request);
+            if (job.answer) job.answer(std::move(a));
+        }
         lk.lock();
     }
+    lk.unlock();
+    if (analysing.joinable()) analysing.join();   // it ends after the item it works on, and its answers are kept
+    lk.lock();
     std::deque<Job> rest;
     rest.swap(jobs);
     lk.unlock();
     for (auto& j : rest)
-        if (j.answer) j.answer(errorAnswer(j.request, "closed", "the library was closed"));
+        if (j.then) j.then();
+    for (auto* waiting : {&rest, &analyses})
+        for (auto& j : *waiting)
+            if (j.answer) j.answer(errorAnswer(j.request, "closed", "the library was closed"));
 }
 
 Value Library::Core::answer(const Value& request) {
-    try {
+    return answered(request, [&] {
         if (request.type != Value::Object) fail("bad-request", "a request is an object");
         const Value* opv = request.get("op");
         if (!opv || opv->type != Value::String || opv->s.empty()) fail("bad-request", "needs op, a string");
@@ -222,13 +236,19 @@ Value Library::Core::answer(const Value& request) {
         Value ok = reads(op, request, handled);
         if (!handled) ok = writes(op, request, handled);
         if (!handled) fail("unknown-op", "no op " + op);
-        Value out = Value::object();
+        return ok;
+    });
+}
+
+Value lib::answered(const Value& request, const std::function<Value()>& ok) {
+    try {
+        Value out = Value::object(), got = ok();
         if (const Value* id = request.get("id")) out.set("id", *id);
-        out.set("ok", ok.type == Value::Object ? ok : Value::object());
+        out.set("ok", got.type == Value::Object ? got : Value::object());
         return out;
     } catch (Failure& f) {
         return errorAnswer(request, f.code, f.message, &f.extra);
-    } catch (Closing&) {
+    } catch (Library::Core::Closing&) {
         return errorAnswer(request, "closed", "the library was closed");
     } catch (std::exception& e) {
         return errorAnswer(request, "io", e.what());
@@ -304,6 +324,18 @@ bool LibraryConfig::fromJson(const json::Value& v, const std::string& base, Libr
                     src.index.push_back(std::move(bytes));
                 }
             out.sources.push_back(std::move(src));
+        }
+    if (const Value* analysers = v.get("analysers"); analysers && analysers->type == Value::Array)   // tables, by the item's key
+        for (auto& a : analysers->items) {
+            const Value *key = a.get("key"), *version = a.get("version"), *values = a.get("values");
+            if (!key || key->str().empty()) {
+                err = "an analyser needs key";
+                return false;
+            }
+            out.analysers.push_back({key->str(), version ? version->str() : "", [table = values ? *values : Value()](const AnalyserItem& item) {
+                                         const Value* own = table.get(item.key);
+                                         return own ? own->stringList() : std::vector<std::string>();
+                                     }});
         }
     if (const Value* test = v.get("test"); test && test->type == Value::Object) {
         out.test = true;

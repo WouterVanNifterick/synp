@@ -631,16 +631,10 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
                     }
                 } else {
                     // A raw file is one load of its own bytes, or of the entry's an adapter gives.
-                    std::vector<uint8_t> data = bytes;
-                    if (f.entry >= 0) {
-                        std::vector<Adapter::Item> items;
-                        const Adapter* a = adapterForFile(baseOf(f.path), bytes, nullptr);
-                        if (a && a->contents(bytes, items) && (size_t)f.entry < items.size()) data = items[(size_t)f.entry].bytes;
-                    }
                     Value l = Value::object();
                     l.set("type", Value::string(extOf(f.path)));
                     l.set("files", Value::strings({baseOf(f.path)}));
-                    l.set("bytes", Value::binary(std::move(data)));
+                    l.set("bytes", Value::binary(loadOf(baseOf(f.path), "", bytes, f.entry)));
                     list.items.push_back(l);
                 }
                 out.set("loads", list);

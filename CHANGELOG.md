@@ -90,6 +90,11 @@
 - Library interface, draft revision 7: `get` with `version` reads an earlier version without restoring it; the history
   keeps the first version and the newest others; the trash keeps only the last copy of a pack file that is written
   again, and what was removed from it; `emptyTrash` answers `size`. 5 library cases more, 7 changed.
+- Library interface, draft revision 8: analysers (library.md 11.2). An app gives a function that works out one tag key's
+  values for a patch, the op `analyse` calls it for a few patches at a time beside other requests, and the answers are
+  kept and listed as generated tags. C++ brings one, `synp/character.h`: Bright, Dark, Fast and Slow from the sound of a
+  note the app's engine plays. An adapter's item can give `loads`, what loads it where that is more than its own bytes.
+  2 library cases and the test `library-analyse` more.
 - Names sort with 2 before 10 (format.md 7.5), in a listing and where two patches have one number: `compareNames`. 3
   number cases and 1 library case more.
 
