@@ -100,6 +100,9 @@
   `pack.json` a `uid`. 2 library cases more.
 - Names sort with 2 before 10 (format.md 7.5), in a listing and where two patches have one number: `compareNames`. 3
   number cases and 1 library case more.
+- Library interface, draft revision 10: a pack built into the app (a folder in a source's `files`) has its `pack.json`
+  and `items.json` read through the source's `read`, as its cover was, so it can say who made it and its patches.
+  1 library case more.
 
 ## Revision 2, 2026-12-10
 

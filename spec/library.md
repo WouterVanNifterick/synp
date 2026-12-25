@@ -15,7 +15,8 @@ several places once, by what it holds and never by its name (catalog.md 3.3, sch
 bank and program numbers (format.md 7.5), what an app can play (`plays`, catalog.md 3.2), an earlier version read
 without restoring it (`get`'s `version`), and bounds what the history and the trash keep (8.3, 8.5). Revision 8 adds
 analysers, which work out tags by playing a patch or in any way the app has (11.2). Revision 9 gives a pack's cover
-(`pack`'s `cover`) and lists a copy of a pack beside it (3.2). It becomes version 1 when the C++ implementation passes
+(`pack`'s `cover`) and lists a copy of a pack beside it (3.2). Revision 10 reads a built-in pack's `pack.json` and
+`items.json` (3.1). It becomes version 1 when the C++ implementation passes
 all of `conformance/library/` and two apps use it.
 
 ## 1. What an app gives and what it gets
@@ -133,6 +134,8 @@ In a source of layout `packs`, looked through when the library opens and at each
 - **A folder** is a pack. Its manifest is its `pack.json`, else its `collection.json`, else FSVR's `bank.json`, read as
   schema 2 (format.md, 7.1). A folder with none has a manifest made from its name: `title` its name, `id` derived from
   it (3.2).
+- **A folder in a source's `files`** is a pack, built into the app. Its manifest, its `items.json` and its cover are read
+  as a folder's are, through the source's `read`; `files` need not name them.
 - **A `.synpack`**, and a `.fs1xpack` (its older name), is a pack: its files are its entries (format.md, 7.2), and a
   write to it writes the whole file again (8.5).
 - **The source's loose patches**, the raw files and the `.synp` and `.fsvr` patches at its top, exploded ones among

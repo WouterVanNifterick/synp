@@ -77,6 +77,7 @@ synp::LibraryConfig configOf(const fs::path& work, const std::shared_ptr<Reads>&
     for (int n = 0; n < kSmall; ++n) source.files.push_back(nameOf("a", n));
     for (int n = 0; n < kLarge; ++n) source.files.push_back(nameOf("b", n));
     source.read = [reads](const std::string& name, std::vector<uint8_t>& out) {
+        if (name.find(".json") != std::string::npos) return false;   // the packs' own details, which these have none of
         std::this_thread::sleep_for(std::chrono::milliseconds(kReadMs));
         {
             std::lock_guard<std::mutex> held(reads->lock);

@@ -314,13 +314,20 @@ std::vector<uint8_t> Library::Core::loadOf(const std::string& name, const std::s
 
 namespace {
 
-bool readManifest(const fs::path& dir, PackInfo& p) {
+// Reads a pack's own file by name: from its folder, or a built-in pack's through the app.
+using ReadFile = std::function<bool(const std::string& name, std::vector<uint8_t>& out)>;
+
+ReadFile inFolder(const fs::path& dir) {
+    return [dir](const std::string& name, std::vector<uint8_t>& out) { return readBytes(dir / name, out); };
+}
+
+bool readManifest(const ReadFile& read, PackInfo& p) {
     for (const char* name : kManifests) {
         std::vector<uint8_t> bytes;
         std::vector<std::string> problems;
         std::string err;
         Value pack;
-        if (readBytes(dir / name, bytes) && parsePack(bytes, pack, problems, err)) {
+        if (read(name, bytes) && parsePack(bytes, pack, problems, err)) {
             p.hasManifest = true;
             p.manifest = std::move(pack);
             p.manifestFile = name;
@@ -330,10 +337,10 @@ bool readManifest(const fs::path& dir, PackInfo& p) {
     return false;
 }
 
-void readItemsJson(const fs::path& dir, PackInfo& p) {
+void readItemsJson(const ReadFile& read, PackInfo& p) {
     std::vector<uint8_t> bytes;
     Value v;
-    if (readBytes(dir / "items.json", bytes) && json::parse(bytes, v) && v.type == Value::Object) {
+    if (read("items.json", bytes) && json::parse(bytes, v) && v.type == Value::Object) {
         p.itemsJson = std::move(v);
         p.hasItemsJson = true;
     }
@@ -445,6 +452,11 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
                 const std::string rest = n.substr(slash + 1);
                 mine[it->second].files.push_back({rest, parentOf(rest), extOf(n) == "synp" ? FileInfo::Synp : FileInfo::Raw});
             }
+            for (auto& [folder, at] : folders) {
+                const auto read = [&s, folder = folder](const std::string& name, std::vector<uint8_t>& out) { return s.read && s.read(folder + "/" + name, out); };
+                readManifest(read, mine[at]);
+                readItemsJson(read, mine[at]);
+            }
             if (!loose.files.empty()) mine.insert(mine.begin(), std::move(loose));
         } else if (s.layout == "pack") {
             PackInfo p;
@@ -452,8 +464,8 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
             p.kind = PackInfo::Folder;
             const fs::path root = u8(s.path);
             p.name = root.filename().u8string();
-            readManifest(root, p);
-            readItemsJson(root, p);
+            readManifest(inFolder(root), p);
+            readItemsJson(inFolder(root), p);
             walkFolder(p, root, "", 0, walkProblems);
             mine.push_back(std::move(p));
         } else {
@@ -461,7 +473,7 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
             PackInfo loose;
             loose.source = si;
             loose.kind = PackInfo::Loose;
-            readItemsJson(root, loose);
+            readItemsJson(inFolder(root), loose);
             for (auto& e : sortedEntries(root)) {
                 const std::string name = e.path().filename().u8string();
                 if (name.empty() || name[0] == '.' || isLink(e)) continue;
@@ -476,8 +488,8 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
                     p.source = si;
                     p.kind = PackInfo::Folder;
                     p.inSource = p.name = name;
-                    readManifest(e.path(), p);
-                    readItemsJson(e.path(), p);
+                    readManifest(inFolder(e.path()), p);
+                    readItemsJson(inFolder(e.path()), p);
                     walkFolder(p, e.path(), "", 0, walkProblems);
                     mine.push_back(std::move(p));
                     continue;
@@ -526,7 +538,7 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
         // Ids: a manifest's as it gives it; else derived from the name. The later of two alike takes -2, -3 ...
         std::set<std::string> taken;
         for (auto& p : mine)
-            if (p.kind != PackInfo::Loose && p.kind != PackInfo::Named && p.hasManifest && p.manifest.get("id") && !p.manifest.get("id")->str().empty())
+            if (p.hasManifest && p.manifest.get("id") && !p.manifest.get("id")->str().empty())
                 taken.insert(p.manifest.get("id")->str());
         std::set<std::string> slugs, given;
         for (auto& p : mine) {
@@ -576,8 +588,8 @@ void Library::Core::rewalk(PackInfo& p) {
     p.problems.clear();
     p.hasItemsJson = false;
     p.itemsJson = Value::object();
-    readManifest(dir, p);
-    readItemsJson(dir, p);
+    readManifest(inFolder(dir), p);
+    readItemsJson(inFolder(dir), p);
     walkFolder(p, dir, "", 0, ignored);
     // A pack file's files a write has not put in its work folder (8.5), in the order a walk of them all would give.
     const std::vector<fs::path> more = pending ? pending->pathsUnder(dir) : std::vector<fs::path>{};
@@ -619,6 +631,7 @@ void Library::Core::stampOf(PackInfo& p) {
         }())) + "\n";
     }
     if (p.kind == PackInfo::Index || p.kind == PackInfo::Named) {
+        s += json::stringify(p.manifest, 0) + json::stringify(p.itemsJson, 0) + "\n";
         for (auto& f : p.files) s += f.path + "\n";
     } else {
         const fs::path dir = absolute(p.source, p.inSource);
