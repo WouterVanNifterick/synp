@@ -1877,6 +1877,25 @@
           "expect": { "ok": { "rows": [{ "name": "Pad" }, { "name": "Pad 2" }, { "name": "Pad 10" }] } }
         }
       ]
+    },
+    {
+      "name": "a pack built into the app says who made it and its patches",
+      "sources": [{ "id": "factory", "root": "packs", "path": null, "files": ["Wind/A.syx", "Wind/B.syx"], "read": "app" }],
+      "tree": {
+        "app/Wind/A.syx": { "hex": "F07D00F7" },
+        "app/Wind/B.syx": { "hex": "F07D01F7" },
+        "app/Wind/pack.json": { "json": { "schema": 2, "id": "wind", "title": "Wind Sounds", "creators": ["A Maker"] } },
+        "app/Wind/items.json": { "json": { "B.syx": { "creators": ["Another"] } } },
+        "app/Wind/cover.png": { "hex": "8950" }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "pack", "pack": "factory/wind", "cover": true },
+          "expect": { "ok": { "pack": { "title": "Wind Sounds", "creators": ["A Maker"], "reason": "source" }, "cover": { "file": "cover.png", "bytes": "iVA=" } } }
+        },
+        { "request": { "op": "search", "query": { "text": "creator:another" } }, "expect": { "ok": { "rows": [{ "name": "B" }] } } }
+      ]
     }
   ]
 }

@@ -10,7 +10,7 @@ import type { CatalogRoot, CatalogRow } from './types';
 
 export type Key = string;
 
-/** Every op of spec/library.md, revision 9. */
+/** Every op of spec/library.md, revision 10. */
 export const LIBRARY_OPS = [
   'search', 'facets', 'tags', 'packs', 'pack', 'group', 'entries', 'copies', 'get', 'history', 'diff', 'step', 'similar',
   'save', 'put', 'describe', 'editPatch', 'createPack', 'editPack', 'renamePack', 'removePack', 'copyPack',
