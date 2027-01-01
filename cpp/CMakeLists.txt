@@ -112,6 +112,12 @@ if(SYNP_TESTS)
     target_link_libraries(synp_library_close PRIVATE synp_library)
     synp_flags(synp_library_close)
     add_test(NAME library-close COMMAND synp_library_close "${CMAKE_CURRENT_BINARY_DIR}/library-close")
+    # A library beside other programs (library.md, 2.2 and 5): files they hold open, and what another process writes.
+    add_executable(synp_library_shared test/library_shared.cpp)
+    target_link_libraries(synp_library_shared PRIVATE synp_library)
+    synp_flags(synp_library_shared)
+    add_test(NAME library-shared COMMAND synp_library_shared "${CMAKE_CURRENT_BINARY_DIR}/library-shared" $<TARGET_FILE:synp_cli>
+             "${SYNP_ROOT}/conformance/library/strings.synpack")
     # The analysers (library.md, 11.2) in a program: beside other requests, a library closed under them, and character.h.
     add_executable(synp_library_analyse test/library_analyse.cpp)
     target_link_libraries(synp_library_analyse PRIVATE synp_library)

@@ -116,12 +116,16 @@ so the functions in it must not need the instance that gave them.
   without letting go lets go. A write holds it while it changes files, the state or the journal, and waits for it.
   A long write, such as an import, takes it for one file at a time and is still one journal entry.
 - **Read, then change.** Under the lock, a write reads `library-state.json` and the journal again and changes what it
-  read, never writing back an older copy of its own.
+  read, never writing back an older copy of its own. A state or journal file that is there and cannot be read is not
+  taken for an empty one: the write tries again for up to 2 seconds, then answers `io` and changes nothing.
+- **A damaged state file**, one that is no state file, is kept under the first free name of
+  `library-state.damaged-<n>.json` when the library next writes the state, which is then what the library last read.
 - **The catalog** is opened in WAL mode with a busy timeout, and changed in place, a pack at a time, in a transaction
   each. It is never replaced by another file: on Windows a file another process has open cannot be replaced. Inside a
   pack's transaction the pack's stamp is read again, so two processes that both saw a change put the pack in once.
-- **Seeing each other's writes.** A library looks at its sources every `watch` milliseconds (section 5), and so sees
-  what another process wrote.
+- **Seeing each other's writes.** A library looks at its sources and at `library-state.json` every `watch` milliseconds
+  (section 5), and so sees what another process wrote. That process may have put a pack in the catalog already: a
+  pack whose stamp is not the one of this library's look before is told as changed too.
 - **One journal.** The journal is the library's, not a process's: `undo` in one process undoes the newest write,
   whichever process made it. A browser shows what `journal` says it will undo.
 
@@ -259,7 +263,11 @@ the sources and of the packs in each.
 - **Looks.** When the library opens, every `watch` milliseconds, and at each `refresh`, it looks at its sources. It
   puts in again every pack whose stamp changed, takes out every pack that is gone, and puts the new ones in at the first
   free places. A new pack's place is chosen inside the transaction that puts it in. A look that changed something sends
-  `changed` with `why: refresh`.
+  `changed` with `why: refresh`; one that found another process's state sends it with `why: state`, and `packs` and
+  `keys` empty.
+- **A file that could not be read**, as when another program holds it, is in the look's `problems` (3.3). Each look
+  after that tries it, and puts its pack in again once it can be read, though its stamp is the same.
+  A file inside an exploded patch is not tried again until its stamp changes, or a `refresh` with `force`.
 - **The user's tags** go into `tags` with source `user`, from the state, and are put in again when the state changes.
 - **Ready.** Until the first look at every source is done, answers to reads come from the catalog as it stands and say
   `"ready": false`. The library sends `ready` when it is done (section 12).

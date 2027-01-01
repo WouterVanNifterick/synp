@@ -677,7 +677,7 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
     cp.writable = p.writable;
     cp.stamp = p.stamp;
     const int packBits = flagBitsOf(cp.flags);
-    Value uids = Value::array(), demoted = Value::array(), probs = Value::array();
+    Value uids = Value::array(), demoted = Value::array(), probs = Value::array(), unread = Value::array();
     for (auto& pr : p.problems) probs.items.push_back(pr);
     auto say = [&](const std::string& path, const std::string& what) { probs.items.push_back(problem(p.slug, path, what)); };
 
@@ -692,7 +692,9 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
             if (packFileEntries(absolute(p.source, p.inSource), entries))
                 for (auto& e : entries)
                     if (e.name == "index.json") have = json::parse(e.data, doc);
-            if (!have) say("", "a pack file with no index.json");
+            const bool read = have || canRead(absolute(p.source, p.inSource));
+            if (!have) say("", read ? "a pack file with no index.json" : "cannot be read");
+            if (!read) record.set("unread", Value::array({Value::string("")}));
         }
         if (have) indexRows(doc, cp);
         // A pack file holds its patches: an adapter reads each one's payload for its rows' generated tags, as it does a
@@ -756,6 +758,7 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
             read = p.kind == PackInfo::Named ? src.read && src.read(inSource(p, f.path), bytes) : readBytes(abs, bytes);
             if (!read) {
                 say(f.path, "cannot be read");
+                if (p.kind != PackInfo::Named) unread.items.push_back(Value::string(f.path));
                 continue;
             }
         }
@@ -944,6 +947,7 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
     record.set("uids", uids);
     record.set("demoted", demoted);
     record.set("problems", probs);
+    if (!unread.items.empty()) record.set("unread", unread);
     return cp;
 }
 
@@ -998,6 +1002,10 @@ Value Library::Core::look(bool force, const std::set<std::string>& again, bool m
     }
     std::set<std::string> present;
     for (auto& p : found) present.insert(p.slug);
+    const bool looked = ready;
+    std::map<std::string, std::string> now;
+    for (auto& was : seen)
+        if (looked && !present.count(was.first) && !stamps.count(was.first)) others.insert(was.first);
     Value changed = Value::array();
     std::vector<Value> all = walkProblems;
     // When the library closes while this look goes on, it ends between two packs, between two files of the pack it is
@@ -1052,6 +1060,9 @@ Value Library::Core::look(bool force, const std::set<std::string>& again, bool m
                 }
             const Value* d = record.get("demoted");
             if ((d ? d->stringList() : std::vector<std::string>{}) != demotedNow) need = true;
+            // A file another program held then may be let go now, its stamp the same.
+            if (const Value* unread = record.get("unread"))
+                for (auto& path : unread->items) need = need || canRead(absolute(p.source, inSource(p, path.str())));
         }
         if (need) {
             claimed = was;
@@ -1097,6 +1108,10 @@ Value Library::Core::look(bool force, const std::set<std::string>& again, bool m
             record = fresh;
             changed.items.push_back(Value::string(p.slug));
         }
+        const Value* unread = record.get("unread");
+        const std::string& is = now[p.slug] = p.stamp + (unread ? json::stringify(*unread, 0) : "");
+        if (need) others.erase(p.slug);
+        else if (looked && (!seen.count(p.slug) || seen[p.slug] != is)) others.insert(p.slug);
         if (const Value* probs = record.get("problems"))
             for (auto& pr : probs->items) all.push_back(pr);
         Value ev = Value::object();
@@ -1114,14 +1129,42 @@ Value Library::Core::look(bool force, const std::set<std::string>& again, bool m
     problems = all;
     // The packs put in have new rows, which the user's tags go on: also when the look ends here, since the next one
     // may find nothing changed and would leave them without.
-    if (!changed.items.empty()) putUserTags();
+    const bool freshTags = mayStop && freshState();
+    if (!changed.items.empty() || freshTags) putUserTags();
     if (closing) throw Closing();
+    seen = std::move(now);
+    // The look that follows a write leaves what it finds of others' to the library's next one.
+    if (!mayStop) {
+        for (auto& slug : changed.items)
+            if (!again.count(slug.str())) others.insert(slug.str());
+    } else {
+        for (auto& slug : others) changed.items.push_back(Value::string(slug));
+        others.clear();
+    }
+    if (mayStop && otherState) {
+        otherState = false;
+        Value ev = Value::object();
+        ev.set("event", Value::string("changed"));
+        ev.set("packs", Value::array());
+        ev.set("keys", Value::array());
+        ev.set("why", Value::string("state"));
+        send(ev);
+    }
     Value out = Value::object();
     out.set("changed", changed);
     Value probs = Value::array();
     for (auto& pr : problems) probs.items.push_back(pr);
     out.set("problems", probs);
     return out;
+}
+
+// The state read again when another process wrote it; one that cannot be read now is for the next look.
+bool Library::Core::freshState() {
+    try {
+        return readState(false);
+    } catch (Failure&) {
+        return false;
+    }
 }
 
 void Library::Core::putUserTags() {

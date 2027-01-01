@@ -106,6 +106,16 @@ bool readBytes(const fs::path& p, std::vector<uint8_t>& out) {
     return true;
 }
 
+bool canRead(const fs::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    std::vector<char> block(1 << 16);
+    f.seekg(0, std::ios::end);
+    std::streamoff left = f.tellg();
+    f.seekg(0);
+    while (left > 0 && f.read(block.data(), std::min(left, (std::streamoff)block.size()))) left -= f.gcount();
+    return f && !left;
+}
+
 static std::atomic<unsigned> temps{0};
 
 static int processId() {

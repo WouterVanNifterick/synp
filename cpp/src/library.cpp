@@ -378,8 +378,11 @@ std::shared_ptr<Library> Library::open(const LibraryConfig& given, std::string& 
     auto core = std::make_shared<Core>(config);
     core->registryKey = key;
     if (!core->openCatalog(err)) return nullptr;
-    core->readState(true);
-    core->readJournal(true);
+    // One that another program holds is read by the first look or write that can.
+    try {
+        core->readState(false);
+    } catch (Failure&) {
+    }
     core->opens = 1;
     core->thread = std::thread([self = core] { self->run(); });
     registry[key] = core;

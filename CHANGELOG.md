@@ -113,6 +113,12 @@
   5 to 6 s and takes 1.6 to 1.9 s; a star there took 2.5 to 3.5 s and takes 0.25 s. The stamps are as they were,
   but a file written through another hard link to it is noticed once a program opens it in its folder: until then
   Windows lists its old size and time.
+- The user's stars no longer go lost beside other programs (library.md 2.2). A `library-state.json` or journal that
+  another program held for a moment was taken for an empty one, and the next write saved that; now a write waits up to 2
+  seconds and then answers `io`, and a damaged state file is kept as `library-state.damaged-<n>.json`. A file that could
+  not be read during a look comes back once it can, except one inside an exploded patch: that needs a `refresh` with
+  `force`. What another process writes, its stars too, is told with `changed`, as the spec said. The test
+  `library-shared` holds files open and runs a second process.
 
 ## Revision 2, 2026-12-10
 

@@ -5,7 +5,9 @@
 // each write that changed something, and undo and redo as writes of their own.
 #include "library_tx.h"
 #include <algorithm>
+#include <chrono>
 #include <memory>
+#include <thread>
 
 namespace synp {
 
@@ -16,26 +18,54 @@ namespace {
 
 const char* const kNotInBatch[] = {"batch", "undo", "redo", "emptyTrash", "refresh"};
 
+// A file of the library's own folder: false when there is none. One that is there and does not open is not taken for
+// none, or the next write would save it as empty: it is tried for up to waitMs, and then fails.
+bool readOwn(const fs::path& file, std::vector<uint8_t>& bytes, int waitMs) {
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(waitMs);
+    for (int wait = 5;; wait = std::min(wait * 2, 200)) {
+        if (readBytes(file, bytes)) return true;
+        std::error_code ec;
+        if (fs::symlink_status(file, ec).type() == fs::file_type::not_found) return false;
+        if (std::chrono::steady_clock::now() >= until) fail("io", "cannot read " + u8s(file));
+        std::this_thread::sleep_for(std::chrono::milliseconds(wait));
+    }
+}
+
+constexpr int kReadWaitMs = 2000;
+
 } // namespace
 
 
 // ---- the state and the journal --------------------------------------------------------------------------------------
 
-void Library::Core::readState(bool always) {
+bool Library::Core::readState(bool always) {
     const fs::path file = u8(config.userData) / "library-state.json";
     const std::string stamp = treeStamp(file);
-    if (!always && stamp == stateStamp) return;
+    if (!always && stamp == stateStamp) return false;
     std::vector<uint8_t> bytes;
     State fresh;
     std::string err;
-    if (readBytes(file, bytes)) fresh.read(bytes, err);
-    state = fresh;
+    stateDamaged = readOwn(file, bytes, always ? kReadWaitMs : 0) && !fresh.read(bytes, err);
+    if (!stateDamaged) state = fresh;   // else what it held before, which the next write puts back
+    if (stamp != stateStamp) otherState = ready;
     stateStamp = stamp;
+    return true;
 }
 
 void Library::Core::writeState() {
     const fs::path file = u8(config.userData) / "library-state.json";
-    writeWhole(file, bytesOfText(state.text()));
+    fs::path aside;
+    std::error_code ec;
+    if (stateDamaged)
+        for (int n = 1; fs::exists(aside = file.parent_path() / u8("library-state.damaged-" + std::to_string(n) + ".json"), ec); ++n) {}
+    try {
+        if (stateDamaged && !fs::copy_file(file, aside, ec)) fail("io", "cannot write " + u8s(aside) + ": " + ec.message());
+        writeWhole(file, bytesOfText(state.text()));
+    } catch (Failure&) {
+        if (stateDamaged) fs::remove(aside, ec);   // the damaged file is still there
+        throw;
+    }
+    stateDamaged = false;
     stateStamp = treeStamp(file);
 }
 
@@ -43,9 +73,10 @@ void Library::Core::readJournal(bool always) {
     const fs::path file = u8(config.userData) / "library-journal.jsonl";
     const std::string stamp = treeStamp(file);
     if (!always && stamp == journalStamp) return;
-    journal.clear();
     std::vector<uint8_t> bytes;
-    if (readBytes(file, bytes)) {
+    const bool there = readOwn(file, bytes, kReadWaitMs);
+    journal.clear();
+    if (there) {
         size_t at = 0;
         while (at < bytes.size()) {
             size_t end = at;

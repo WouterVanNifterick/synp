@@ -62,6 +62,8 @@ std::string u8s(const fs::path& p);
 // ---- files ----------------------------------------------------------------------------------------------------
 
 bool readBytes(const fs::path& p, std::vector<uint8_t>& out);
+// Whether its bytes come: one may open and be locked.
+bool canRead(const fs::path& p);
 // Under a temporary name starting with '.' beside it, then renamed over it: a reader never sees half a file.
 void writeWhole(const fs::path& p, const std::vector<uint8_t>& bytes);
 // Renamed, retrying for up to 2 s while another process holds it; across volumes, copied and then removed.
@@ -245,6 +247,8 @@ struct Library::Core {
     std::vector<lib::PackInfo> packs;
     std::map<std::string, size_t> bySlug;
     std::vector<Value> problems;
+    std::map<std::string, std::string> seen;      // each pack's stamp and what of it could not be read, at the last look
+    std::set<std::string> others;                 // packs another process changed in the catalog, not told yet
     std::vector<std::vector<Value>> indexDocs;    // each source's index documents, parsed
     std::vector<std::string> rawExts;
     bool openCatalog(std::string& err);
@@ -265,6 +269,7 @@ struct Library::Core {
     void stampOf(lib::PackInfo& p);
     CatalogPack rowsOf(const lib::PackInfo& p, std::map<std::string, std::string>& claimed, Value& record);
     void putUserTags();
+    bool freshState();
     const lib::PackInfo* packOf(const std::string& slug) const;
     const lib::PackInfo& packAt(const lib::Place& at, std::string& inPack) const;
     lib::fs::path absolute(int source, const std::string& path) const;
@@ -291,7 +296,10 @@ struct Library::Core {
     // ---- the state and the journal (library_writes.cpp)
     State state;
     std::string stateStamp;
-    void readState(bool always);
+    bool otherState = false;                      // another process wrote it, not told yet
+    bool stateDamaged = false;                    // it is no state file: the next write puts it aside
+    // Whether it was read: always, waiting for a program that holds it, or else when its stamp is another.
+    bool readState(bool always);
     void writeState();
     std::vector<Value> journal;
     std::string journalStamp;
