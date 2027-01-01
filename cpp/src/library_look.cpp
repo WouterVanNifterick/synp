@@ -388,7 +388,11 @@ void Library::Core::walkFolder(PackInfo& p, const fs::path& dir, const std::stri
             if (depth < 16) walkFolder(p, e.path(), path, depth + 1, walkProblems);
             continue;
         }
+        const size_t had = p.files.size();
         fileOf(p, path, rel, name);
+        // The listing has its size and time, which on Windows spares opening it. A path too long for Windows is asked, so
+        // that the stamp is the one a library that asks each file has.
+        if (p.files.size() > had && e.path().native().size() < 260) p.files.back().stamp = stampLine(e);
     }
 }
 
@@ -641,7 +645,7 @@ void Library::Core::stampOf(PackInfo& p) {
             for (const char* m : kManifests) s += treeStamp(dir / m);
             s += treeStamp(dir / "items.json");
             for (auto& sec : p.sections) s += "section|" + sec + "\n";
-            for (auto& f : p.files) s += treeStamp(dir / u8(f.path));
+            for (auto& f : p.files) s += f.stamp.empty() ? treeStamp(dir / u8(f.path)) : f.stamp;
         }
     }
     p.stamp = sha256((const uint8_t*)s.data(), s.size()).substr(0, 16);

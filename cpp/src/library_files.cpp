@@ -197,12 +197,22 @@ bool folderEntries(const fs::path& dir, std::vector<zip::Entry>& out) {
     return true;
 }
 
+static std::string stampLine(const fs::path& p, uintmax_t size, fs::file_time_type time) {
+    return p.generic_u8string() + "|" + std::to_string(size) + "|" + std::to_string((long long)time.time_since_epoch().count()) + "\n";
+}
+
+std::string stampLine(const fs::directory_entry& e) {
+    std::error_code ec;
+    const uintmax_t size = e.file_size(ec);
+    return stampLine(e.path(), size, e.last_write_time(ec));
+}
+
 std::string treeStamp(const fs::path& p) {
     std::error_code ec;
     std::vector<std::string> lines;
     auto line = [&](const fs::path& f) {
-        lines.push_back(f.generic_u8string() + "|" + std::to_string(fs::file_size(f, ec)) + "|" +
-                        std::to_string((long long)fs::last_write_time(f, ec).time_since_epoch().count()));
+        const uintmax_t size = fs::file_size(f, ec);
+        lines.push_back(stampLine(f, size, fs::last_write_time(f, ec)));
     };
     if (fs::is_directory(p, ec)) {
         for (fs::recursive_directory_iterator it(p, ec), end; !ec && it != end; it.increment(ec)) {
@@ -217,7 +227,7 @@ std::string treeStamp(const fs::path& p) {
     }
     std::sort(lines.begin(), lines.end());
     std::string s;
-    for (auto& l : lines) s += l + "\n";
+    for (auto& l : lines) s += l;
     return s;
 }
 

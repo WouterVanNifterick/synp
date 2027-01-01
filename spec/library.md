@@ -254,7 +254,8 @@ the sources and of the packs in each.
 
 - **Stamps.** Each pack has a stamp, kept in `packs.stamp`: a hash of its files' paths, sizes and times, of the `id`
   and `version` of each adapter (11.1) and of the `key` and `version` of each analyser (11.2), since what they say is
-  part of the rows; of an `index`, its own `stamp`.
+  part of the rows; of an `index`, its own `stamp`. A library may take sizes and times from a folder's listing, which on
+  Windows lacks what was written through another hard link to a file until the file is opened in that folder.
 - **Looks.** When the library opens, every `watch` milliseconds, and at each `refresh`, it looks at its sources. It
   puts in again every pack whose stamp changed, takes out every pack that is gone, and puts the new ones in at the first
   free places. A new pack's place is chosen inside the transaction that puts it in. A look that changed something sends

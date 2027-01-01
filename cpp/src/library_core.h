@@ -95,6 +95,8 @@ struct Pending {
 extern thread_local Pending* pending;   // the write's, on the library's thread
 // What is under a path, file or folder, as one value: paths, sizes and times.
 std::string treeStamp(const fs::path& p);
+// The line treeStamp has for a file, from its folder's listing.
+std::string stampLine(const fs::directory_entry& e);
 std::string sha256Hex(const std::vector<uint8_t>& bytes);
 bool isLink(const fs::directory_entry& e);
 
@@ -119,6 +121,7 @@ struct FileInfo {
     std::string path;      // in the pack, '/' between parts
     std::string section;   // its folder in the pack, "" at the top
     enum Kind { Synp, Exploded, Fsvr, Raw } kind = Raw;
+    std::string stamp = {};   // its line of treeStamp, from its folder's listing; "" when the file is asked
 };
 
 struct PackInfo {

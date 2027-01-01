@@ -108,6 +108,11 @@
   id order, and the new `resultsOf` is search's. `similar` breaks a tie by id, as it did. In FS1x's library of
   211,457 rows `bass` takes 41 ms where it took 29, and `s`, 90,142 rows, 264 ms where it took 202. 8 catalog queries
   and 1 library case more.
+- A look takes its files' sizes and times from their folders' listings, where it asked each file. On Windows, with a
+  look a second, an idle library of 1,000 files took 2.2 s of processor time in 10 s and takes 0.2 s, one of 10,000 took
+  5 to 6 s and takes 1.6 to 1.9 s; a star there took 2.5 to 3.5 s and takes 0.25 s. The stamps are as they were,
+  but a file written through another hard link to it is noticed once a program opens it in its folder: until then
+  Windows lists its old size and time.
 
 ## Revision 2, 2026-12-10
 
