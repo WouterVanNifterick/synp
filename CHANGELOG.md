@@ -154,6 +154,9 @@
   another program writes before it (`outside`). 2 library cases more; `library-same` mixes such changes with writes.
 - The check for a damaged catalog, about a second in one of 300,000 items, no longer keeps an opening library from
   answering: it runs beside the reads, a write waits for it, and a catalog it finds damaged is made again at once.
+- A search no longer waits for a look the library makes by itself. Beside a look a second at 10,000 files the slowest
+  took 66 to 77 ms and takes 6 to 8. The look itself takes 18 ms instead of 66: names are made ready for sorting once,
+  not for each comparison (new: `sortKey`), and ASCII names are compared without a copy.
 
 ## Revision 2, 2026-12-10
 

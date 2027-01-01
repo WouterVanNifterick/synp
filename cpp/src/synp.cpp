@@ -500,7 +500,7 @@ std::vector<int> programNumbers(const std::vector<std::pair<std::string, std::st
 }
 
 // What a name sorts by: without its extension, in lower case, each run of digits padded to 20.
-static std::string sortKey(const std::string& name) {
+std::string sortKey(const std::string& name) {
     const size_t dot = name.rfind('.');
     const std::string stem = lower(dot == 0 ? name : name.substr(0, dot));
     std::string out;

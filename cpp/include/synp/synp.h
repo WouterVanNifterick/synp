@@ -111,6 +111,8 @@ int programNumber(const std::string& path);
 std::vector<int> programNumbers(const std::vector<std::pair<std::string, std::string>>& patches);
 // Below, at or above 0 as name a sorts before, with or after b: 2 before 10, either case.
 int compareNames(const std::string& a, const std::string& b);
+// What compareNames compares first, for a sort of many names.
+std::string sortKey(const std::string& name);
 
 // ---- tags ------------------------------------------------------------------------------------------------
 

@@ -277,7 +277,8 @@ the sources and of the packs in each.
   puts in again every pack whose stamp changed, takes out every pack that is gone, and puts the new ones in at the first
   free places. A new pack's place is chosen inside the transaction that puts it in. Of a pack whose files alone
   changed, it MAY read and put in again those files only (catalog.md 2.4). Requests that keep coming do not put a look
-  off; one that takes longer than `watch` leaves as long for requests before the next. A look that changed something sends
+  off; one that takes longer than `watch` leaves as long for requests before the next. A read that comes while the
+  library looks by itself SHOULD be answered between two files. A look that changed something sends
   `changed` with `why: refresh`; one that found another process's state sends it with `why: state`, and `packs` and
   `keys` empty.
 - **After a write**, the catalog has what the write changed before its answer is given. A library SHOULD read only the

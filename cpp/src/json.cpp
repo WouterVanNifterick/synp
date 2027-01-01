@@ -145,6 +145,13 @@ static std::u16string utf16(const std::string& s) {
 }
 
 int compareUtf16(const std::string& a, const std::string& b) {
+    // Settled by ASCII, as it nearly always is, without a copy of either.
+    for (size_t k = 0;; ++k) {
+        if (k == a.size() || k == b.size()) return k < b.size() ? -1 : k < a.size() ? 1 : 0;
+        const unsigned char x = (unsigned char)a[k], y = (unsigned char)b[k];
+        if (x >= 0x80 || y >= 0x80) break;
+        if (x != y) return x < y ? -1 : 1;
+    }
     const std::u16string x = utf16(a), y = utf16(b);
     return x < y ? -1 : y < x ? 1 : 0;
 }

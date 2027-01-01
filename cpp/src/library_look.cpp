@@ -339,12 +339,23 @@ bool namedByItems(const PackInfo& p, const std::string& path) {
     return false;
 }
 
-std::vector<fs::directory_entry> sortedEntries(const fs::path& dir) {
-    std::vector<fs::directory_entry> entries;
+struct Entry {
+    std::string name, sorts;
+    fs::directory_entry e;
+};
+
+// between is called between two of them.
+std::vector<Entry> sortedEntries(const fs::path& dir, const std::function<void()>& between) {
+    std::vector<Entry> entries;
     std::error_code ec;
-    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) entries.push_back(*it);
-    std::sort(entries.begin(), entries.end(), [](const fs::directory_entry& a, const fs::directory_entry& b) {
-        return compareNames(a.path().filename().u8string(), b.path().filename().u8string()) < 0;
+    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        between();
+        std::string name = it->path().filename().u8string(), sorts = sortKey(name);
+        entries.push_back({std::move(name), std::move(sorts), *it});
+    }
+    std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
+        const int c = json::compareUtf16(a.sorts, b.sorts);
+        return c ? c < 0 : json::compareUtf16(a.name, b.name) < 0;
     });
     return entries;
 }
@@ -381,8 +392,8 @@ static void listed(FileInfo& f, const fs::directory_entry& e) {
 
 void Library::Core::walkFolder(PackInfo& p, const fs::path& dir, const std::string& rel, int depth, std::vector<Value>& walkProblems) {
     (void)walkProblems;
-    for (auto& e : sortedEntries(dir)) {
-        const std::string name = e.path().filename().u8string();
+    for (auto& [name, sorts, e] : sortedEntries(dir, [this] { giveWay(); })) {
+        giveWay();
         if (name.empty() || name[0] == '.' || isLink(e)) continue;
         const std::string path = joinPath(rel, name);
         std::error_code ec;
@@ -482,8 +493,8 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
             loose.source = si;
             loose.kind = PackInfo::Loose;
             readOwnFiles(root, loose);
-            for (auto& e : sortedEntries(root)) {
-                const std::string name = e.path().filename().u8string();
+            for (auto& [name, sorts, e] : sortedEntries(root, [this] { giveWay(); })) {
+                giveWay();
                 if (name.empty() || name[0] == '.' || isLink(e)) continue;
                 if (std::find(s.ignore.begin(), s.ignore.end(), name) != s.ignore.end()) continue;
                 std::error_code ec;
@@ -1221,7 +1232,7 @@ Value Library::Core::look(bool force, const Written& written, bool mayStop) {
     std::vector<Value> foundProblems;
     walk(found, foundProblems);
     for (auto& p : found) {
-        stopIfClosing();
+        giveWay();
         stampOf(p);
     }
     // The packs as found, for reads answered while their rows go in.
@@ -1321,10 +1332,8 @@ Value Library::Core::look(bool force, const Written& written, bool mayStop) {
         ev.set("event", Value::string("indexing"));
         ev.set("done", Value::number(++done));
         ev.set("total", Value::number(total));
-        if (!ready) {
-            send(ev);
-            serveReads();
-        }
+        if (!ready) send(ev);
+        if (ownLook) serveReads();
     }
     walkProblems.insert(walkProblems.end(), failures.begin(), failures.end());
     tellProblems();

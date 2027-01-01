@@ -11,6 +11,7 @@
 #include "synp/synp.h"
 #include "synp/zip.h"
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
@@ -275,6 +276,8 @@ struct Library::Core {
     void run();
     void lookAround();                            // the library's own look
     void serveReads();
+    std::chrono::steady_clock::time_point readsAgain;
+    void giveWay();                               // between two files of a look: it ends there, or lets a read go first
     void post(Job job);
     void send(const Value& event);
     Value answer(const Value& request);

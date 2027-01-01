@@ -141,20 +141,35 @@ void Library::Core::post(Job job) {
     if (job.answer) job.answer(errorAnswer(job.request, "closed", "the library is closed"));
 }
 
-// Reads that came while the first look runs, answered from the catalog as it stands.
+// Reads that came while the library looks, answered from the catalog as it stands: those that wait now, and then none
+// for as long as they took, so that reads that keep coming do not stop the look.
 void Library::Core::serveReads() {
-    if (std::this_thread::get_id() != threadId) return;
-    for (;;) {
+    using Clock = std::chrono::steady_clock;
+    const auto from = Clock::now();
+    if (std::this_thread::get_id() != threadId || from < readsAgain) return;
+    size_t most;
+    {
+        std::lock_guard<std::mutex> lk(m);
+        most = jobs.size();
+    }
+    for (; most > 0; --most) {
         Job job;
         {
             std::lock_guard<std::mutex> lk(m);
-            if (jobs.empty() || quit || !isRead(jobs.front().request)) return;
+            if (jobs.empty() || quit || !isRead(jobs.front().request)) break;
             job = std::move(jobs.front());
             jobs.pop_front();
         }
         Value a = answer(job.request);
         if (job.answer) job.answer(std::move(a));
     }
+    const auto now = Clock::now();
+    readsAgain = now + (now - from);
+}
+
+void Library::Core::giveWay() {
+    stopIfClosing();
+    if (ownLook && ready) serveReads();
 }
 
 // What the first look finds is told with ready.
