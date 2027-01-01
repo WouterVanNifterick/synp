@@ -208,6 +208,25 @@ void locked(const fs::path& work) {
     check(b.found("{}") == 4 && b.found("{\"starred\":true}") == 1, "the next open has it all in the catalog");
 }
 
+// A catalog with one page of its table meta overwritten: the table's own, or its index's.
+std::string withoutPage(const fs::path& catalog, const std::string& whole, const char* type) {
+    sqlite3* db = nullptr;
+    sqlite3_stmt* s = nullptr;
+    sqlite3_open_v2(catalog.u8string().c_str(), &db, SQLITE_OPEN_READONLY, nullptr);
+    sqlite3_prepare_v2(db, "SELECT rootpage, page_size FROM sqlite_master, pragma_page_size WHERE tbl_name = 'meta' AND type = ?", -1, &s, nullptr);
+    sqlite3_bind_text(s, 1, type, -1, SQLITE_STATIC);
+    std::string out = whole;
+    const bool there = sqlite3_step(s) == SQLITE_ROW;
+    check(there, std::string("meta has its ") + type);
+    if (there) {
+        const size_t size = (size_t)sqlite3_column_int(s, 1);
+        out.replace(((size_t)sqlite3_column_int(s, 0) - 1) * size, size, std::string(size, '\x5A'));
+    }
+    sqlite3_finalize(s);
+    sqlite3_close(db);
+    return out;
+}
+
 // A catalog that is none, or is broken inside: it is made again
 void damaged(const fs::path& work) {
     Bench b(work);
@@ -228,6 +247,8 @@ void damaged(const fs::path& work) {
                                                          {"a few bytes", whole.substr(0, 40)},
                                                          {"nothing", ""},
                                                          {"scratched pages", scratched},
+                                                         {"a broken table meta", withoutPage(b.catalog, whole, "table")},
+                                                         {"a broken index of meta", withoutPage(b.catalog, whole, "index")},
                                                          {"a scratched second half", late}};
     for (auto& [name, bytes] : cases) {
         write(b.catalog, bytes);

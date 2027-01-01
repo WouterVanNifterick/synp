@@ -61,6 +61,7 @@ int Library::Core::openCatalogAt(const std::string& file, std::string& err) {
     const auto made = [&] { return Stmt(db, "SELECT 1 FROM meta WHERE key = 'schema'").row(); };
     if (!execSql(db, "SELECT 1 FROM sqlite_master")) return failed();
     if (!made()) {
+        if (isDamage(sqlite3_errcode(db))) return failed();   // no answer, which says nothing of the table
         if (!execSql(db, "BEGIN IMMEDIATE")) return failed();
         if (!made() && !catalogTables(db, config.builder, err)) {   // not by another process meanwhile
             const int code = sqlite3_errcode(db);
