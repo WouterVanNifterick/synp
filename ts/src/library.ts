@@ -10,7 +10,7 @@ import type { CatalogRoot, CatalogRow } from './types';
 
 export type Key = string;
 
-/** Every op of spec/library.md, revision 10. */
+/** Every op of spec/library.md, revision 11. */
 export const LIBRARY_OPS = [
   'search', 'facets', 'tags', 'packs', 'pack', 'group', 'entries', 'copies', 'get', 'history', 'diff', 'step', 'similar',
   'save', 'put', 'describe', 'editPatch', 'createPack', 'editPack', 'renamePack', 'removePack', 'copyPack',
@@ -143,7 +143,7 @@ export interface LibraryAnswers {
   facets: Partial<Record<LibraryFacet, Count[]>> & { ready?: boolean };
   /** `markNames`: the user's names for colours, by the colour's number as a string; `{}` when none. */
   tags: { tags: TagCount[]; markNames: Record<string, string> };
-  packs: { packs: { slug: string; id: string; source: string; root: CatalogRoot; title: string; bank: number | null; items: number; writable: boolean; reason?: string; stamp: string; dir?: string }[] };
+  packs: { packs: { slug: string; id: string; source: string; root: CatalogRoot; title: string; bank: number | null; items: number; writable: boolean; reason?: string; stamp: string; dir?: string }[]; problems: Problem[] };
   pack: { pack: Record<string, unknown> & { sections: string[]; writable: boolean; reason?: string; dir?: string } };
   group: { rows: LibraryRow[] };
   entries: { rows: LibraryRow[] };

@@ -414,6 +414,7 @@
       },
       "steps": [
         { "request": { "op": "refresh" }, "expect": { "ok": { "problems": [{ "pack": "user/pads", "path": "B.synp" }] } } },
+        { "request": { "op": "packs" }, "expect": { "ok": { "problems": [{ "pack": "user/pads", "path": "B.synp" }] } } },
         { "request": { "op": "get", "key": "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D" }, "expect": { "ok": { "pack": "user/pads", "path": "A.synp" } } },
         { "request": { "op": "get", "key": "pack:user/pads:B.synp" }, "expect": { "ok": { "path": "B.synp" } } }
       ]

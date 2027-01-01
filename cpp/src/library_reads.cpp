@@ -510,6 +510,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
             list.items.push_back(v);
         }
         ok.set("packs", list);
+        ok.set("problems", Value::array(problems));
         ok.set("ready", Value::boolean(ready));
         return ok;
     }

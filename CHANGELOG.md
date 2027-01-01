@@ -119,6 +119,9 @@
   not be read during a look comes back once it can, except one inside an exploded patch: that needs a `refresh` with
   `force`. What another process writes, its stars too, is told with `changed`, as the spec said. The test
   `library-shared` holds files open and runs a second process.
+- Library interface, draft revision 11: `packs` answers `problems`, what the last look could not take, which only
+  `refresh` gave, by looking again. A browser can show a pack file that does not open when it opens its list. 1 library
+  step more.
 
 ## Revision 2, 2026-12-10
 

@@ -16,7 +16,7 @@ bank and program numbers (format.md 7.5), what an app can play (`plays`, catalog
 without restoring it (`get`'s `version`), and bounds what the history and the trash keep (8.3, 8.5). Revision 8 adds
 analysers, which work out tags by playing a patch or in any way the app has (11.2). Revision 9 gives a pack's cover
 (`pack`'s `cover`) and lists a copy of a pack beside it (3.2). Revision 10 reads a built-in pack's `pack.json` and
-`items.json` (3.1). It becomes version 1 when the C++ implementation passes
+`items.json` (3.1). Revision 11 lists in `packs` what the last look could not take. It becomes version 1 when the C++ implementation passes
 all of `conformance/library/` and two apps use it.
 
 ## 1. What an app gives and what it gets
@@ -179,7 +179,8 @@ same order every time.
 
 Each look (the first, a `refresh`, or one by `watch`) works out `changed`, the slugs of the packs put in again or
 taken out. `problems` lists, each as `{ pack, path, problem }`, everything the library could not take as the packs now
-stand, not only what this look found: a damaged file, a clash, a pack file in a pack, a duplicate uid (section 4).
+stand, not only what this look found: a damaged file, a clash, a pack file in a pack, a duplicate uid (section 4). `refresh`
+answers both, and `packs` the `problems` of the last look, looking at nothing.
 
 ### 3.4 Which packs may change
 
@@ -322,7 +323,7 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 | `search` | `query`, `offset`, `limit` (at most 10,000), `fold` (default true) | `total`, `rows`, `ready` |
 | `facets` | `query`, `facets` (any of `kind`, `synth`, `category`, `categoryNative`, `pack`, `creator`) | a member for each facet asked, an array of `{ value, count }` |
 | `tags` | `query`, `limit` (default 200) | `tags`: `{ source, key, value, count }`; `markNames`: the user's names for colours (8.4) |
-| `packs` | | `packs`: `{ slug, id, source, root, title, bank, items, writable, reason, stamp, dir, file }`; `bank` is its number, 0 for `Internal`, null for none (format.md 7.5); `dir` is a folder's, `file` a pack file's |
+| `packs` | | `packs`: `{ slug, id, source, root, title, bank, items, writable, reason, stamp, dir, file }`; `problems`: what the last look could not take (3.3); `bank` is its number, 0 for `Internal`, null for none (format.md 7.5); `dir` is a folder's, `file` a pack file's |
 | `pack` | `pack`, `cover` (bool) | `pack`: the manifest as read, its `sections` (paths, the empty ones too), its counts, `writable`, `reason`, `dir`; with `cover`, `cover`: `{ file, bytes }`, where the pack has one (format.md 7.1) |
 | `group` | `pack`, `group` | `rows`: the patches of a group, in place order |
 | `entries` | `key` | `rows`: a patch's entries, in place order |
