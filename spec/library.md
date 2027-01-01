@@ -279,12 +279,14 @@ the sources and of the packs in each.
   `changed` with `why: refresh`; one that found another process's state sends it with `why: state`, and `packs` and
   `keys` empty.
 - **After a write**, the catalog has what the write changed before its answer is given. A library SHOULD read only the
-  files the write names, and not look through its sources again: what others changed is for the next look.
+  files the write names, and not look through its sources again: what others changed is for the next look. So that it
+  finds that, the stamp a library then gives the pack MUST hold the other files, `pack.json` and `items.json` among them,
+  as they were when it read them, not as they are on disk by now.
 - **A file that could not be read**, as when another program holds it, is in the look's `problems` (3.3). Each look
   after that tries it, and puts its pack in again once it can be read, though its stamp is the same.
   A file inside an exploded patch is not tried again until its stamp changes, or a `refresh` with `force`.
 - **The user's tags** go into `tags` with source `user`, from the state, on every item that has the key, and are put in
-  again when the state changes.
+  again when the state changes, also when it was a write that read what another process wrote in it.
 - **Ready.** Until the first look at every source is done, answers to reads come from the catalog as it stands and say
   `"ready": false`. The library sends `ready` when it is done (section 12).
 
@@ -719,7 +721,8 @@ An app's bridge (a web view's native functions, an HTTP route) carries the same 
 - **The config** is the case's `sources` (a `read` folder as the case gives it, so from `<folder>`), with `"watch": 0`
   and `"test": { "now": 1765400000000, "random": "0123456789abcdef" }` unless the case gives its own. So the first uid
   a case makes is `01KC50MDG004HMASW9NF6YY093`, the second `01KC50MDG08NKRKAYDXW0J6HB7`, and today is 2025-12-10.
-- **Steps.** Each `request` is sent with `callNow`, in order, and its answer must match `expect`:
+- **Steps.** A step's `outside` names files another program writes first, given as the `tree`'s are. Then each `request`
+  is sent with `callNow`, in order, and its answer must match `expect`:
   - every member `expect` gives must be in the answer, equal, recursively; members the answer has besides are allowed;
   - an array must have as many elements as `expect`'s, each matching the one at its place in the same way;
   - an `error`'s `message` is not compared;

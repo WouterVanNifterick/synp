@@ -325,6 +325,14 @@ void readItemsJson(const ReadFile& read, PackInfo& p) {
     }
 }
 
+// What a pack on disk says of itself and its files. The stamps come first: what changes meanwhile is for the next look.
+void readOwnFiles(const fs::path& dir, PackInfo& p) {
+    for (const char* name : kManifests) p.manifestStamp += treeStamp(dir / name);
+    p.itemsStamp = treeStamp(dir / "items.json");
+    if (p.kind == PackInfo::Folder) readManifest(inFolder(dir), p);
+    readItemsJson(inFolder(dir), p);
+}
+
 bool namedByItems(const PackInfo& p, const std::string& path) {
     for (auto& m : p.itemsJson.members)
         if (m.first == path || m.first.rfind(path + "#", 0) == 0) return true;
@@ -365,6 +373,12 @@ bool exploded(const fs::directory_entry& e) {
 
 } // namespace
 
+// A file's stamp from its folder's listing, which on Windows spares opening it. One with a path too long for Windows is
+// asked by stampOf, so that the stamp is the one a library that asks each file has.
+static void listed(FileInfo& f, const fs::directory_entry& e) {
+    if (e.path().native().size() < 260) f.stamp = stampLine(e);
+}
+
 void Library::Core::walkFolder(PackInfo& p, const fs::path& dir, const std::string& rel, int depth, std::vector<Value>& walkProblems) {
     (void)walkProblems;
     for (auto& e : sortedEntries(dir)) {
@@ -383,9 +397,7 @@ void Library::Core::walkFolder(PackInfo& p, const fs::path& dir, const std::stri
         }
         const size_t had = p.files.size();
         fileOf(p, path, rel, name);
-        // The listing has its size and time, which on Windows spares opening it. A path too long for Windows is asked, so
-        // that the stamp is the one a library that asks each file has.
-        if (p.files.size() > had && e.path().native().size() < 260) p.files.back().stamp = stampLine(e);
+        if (p.files.size() > had) listed(p.files.back(), e);
     }
 }
 
@@ -461,8 +473,7 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
             p.kind = PackInfo::Folder;
             const fs::path root = u8(s.path);
             p.name = root.filename().u8string();
-            readManifest(inFolder(root), p);
-            readItemsJson(inFolder(root), p);
+            readOwnFiles(root, p);
             walkFolder(p, root, "", 0, walkProblems);
             mine.push_back(std::move(p));
         } else {
@@ -470,7 +481,7 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
             PackInfo loose;
             loose.source = si;
             loose.kind = PackInfo::Loose;
-            readItemsJson(inFolder(root), loose);
+            readOwnFiles(root, loose);
             for (auto& e : sortedEntries(root)) {
                 const std::string name = e.path().filename().u8string();
                 if (name.empty() || name[0] == '.' || isLink(e)) continue;
@@ -485,8 +496,7 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
                     p.source = si;
                     p.kind = PackInfo::Folder;
                     p.inSource = p.name = name;
-                    readManifest(inFolder(e.path()), p);
-                    readItemsJson(inFolder(e.path()), p);
+                    readOwnFiles(e.path(), p);
                     walkFolder(p, e.path(), "", 0, walkProblems);
                     mine.push_back(std::move(p));
                     continue;
@@ -515,10 +525,12 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
                     continue;
                 }
                 if (name == "items.json") continue;
+                const size_t had = loose.files.size();
                 if (ext == "synp") loose.files.push_back({name, "", FileInfo::Synp});
                 else if (ext == "fsvr") loose.files.push_back({name, "", FileInfo::Fsvr});
                 else if (std::find(rawExts.begin(), rawExts.end(), ext) != rawExts.end() || namedByItems(loose, name))
                     loose.files.push_back({name, "", FileInfo::Raw});
+                if (loose.files.size() > had) listed(loose.files.back(), e);
             }
             if (!loose.files.empty()) mine.insert(mine.begin(), std::move(loose));
         }
@@ -602,6 +614,8 @@ void Library::Core::rewalk(PackInfo& p) {
     std::stable_sort(p.sections.begin(), p.sections.end(), walkOrder);
 }
 
+// A pack's stamp, of what its files' stamps were when the walk found them; those it did not get are asked here. So after
+// a write, which gives the stamps of the files it names, the others count as they were read, not as they now are.
 void Library::Core::stampOf(PackInfo& p) {
     std::error_code ec;
     std::string s = p.slug + "|" + p.title + "|" + p.reason + "|" + config.sources[(size_t)p.source].root + "|" + std::to_string((int)p.kind) + "\n";
@@ -624,11 +638,14 @@ void Library::Core::stampOf(PackInfo& p) {
         if (p.kind == PackInfo::PackFile) {
             s += treeStamp(dir);
         } else {
-            for (const char* m : kManifests) s += treeStamp(dir / m);
+            s += p.manifestStamp;
             p.base = s;
-            s += treeStamp(dir / "items.json");
+            s += p.itemsStamp;
             for (auto& sec : p.sections) s += "section|" + sec + "\n";
-            for (auto& f : p.files) s += f.stamp.empty() ? treeStamp(dir / u8(f.path)) : f.stamp;
+            for (auto& f : p.files) {
+                if (f.stamp.empty()) f.stamp = treeStamp(dir / u8(f.path));
+                s += f.stamp;
+            }
         }
     }
     p.stamp = sha256((const uint8_t*)s.data(), s.size()).substr(0, 16);
@@ -1051,7 +1068,6 @@ bool changedFiles(const PackInfo& before, const PackInfo& p, const Written& writ
     for (auto& f : before.files) was[f.path] = &f;
     for (auto& f : p.files) {
         const auto it = was.find(f.path);
-        // One with no line in its folder's listing is asked only for the pack's stamp, so it may have changed.
         const bool same = it != was.end() && !f.stamp.empty() && it->second->stamp == f.stamp && it->second->kind == f.kind;
         if (!same || written.has(p.source, joinPath(p.inSource, f.path))) out.insert(f.path);
         if (it != was.end()) was.erase(it);
@@ -1379,7 +1395,7 @@ bool Library::Core::follow(const Written& written) {
         one.itemsJson = p->itemsJson;
         fileOf(one, path, section, name);
         for (auto& f : one.files) {
-            if (file.native().size() < 260) f.stamp = treeStamp(file);
+            f.stamp = treeStamp(file);
             c.files.push_back(f);
         }
     }

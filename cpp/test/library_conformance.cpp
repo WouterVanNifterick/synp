@@ -301,13 +301,17 @@ std::string runCase(const Value& kase, const fs::path& root, const fs::path& fol
     // A case's own members of the config (history, journal ...), over these.
     if (const Value* own = kase.get("config"); own && own->type == Value::Object)
         for (auto& m : own->members) config.set(m.first, m.second);
-    if (const Value* tree = kase.get("tree"))
-        for (auto& m : tree->members) {
-            std::vector<uint8_t> bytes;
-            std::string why;
-            if (!entryBytes(m.second, vectors, bytes, why)) return "tree " + m.first + ": " + why;
-            if (!writeFile(folder / fs::u8path(m.first), bytes)) return "cannot write " + m.first;
-        }
+    const auto put = [&](const Value* files) -> std::string {
+        if (files)
+            for (auto& m : files->members) {
+                std::vector<uint8_t> bytes;
+                std::string why;
+                if (!entryBytes(m.second, vectors, bytes, why)) return "tree " + m.first + ": " + why;
+                if (!writeFile(folder / fs::u8path(m.first), bytes)) return "cannot write " + m.first;
+            }
+        return "";
+    };
+    if (const std::string bad = put(kase.get("tree")); !bad.empty()) return bad;
     const auto start = treeOf(folder, sourceIds);
     const std::string configPath = (folder / "config.json").generic_u8string();
     writeFile(fs::u8path(configPath), bytesOf(synp::json::stringify(config, 2) + "\n"));
@@ -331,6 +335,7 @@ std::string runCase(const Value& kase, const fs::path& root, const fs::path& fol
     size_t n = 0;
     for (auto& step : steps ? steps->items : std::vector<Value>{}) {
         const std::string at = "step " + std::to_string(n) + " (" + (step.get("request") && step.get("request")->get("op") ? step.get("request")->get("op")->str() : "") + ")";
+        if (const std::string bad = put(step.get("outside")); !bad.empty()) return at + ": " + bad;
         const Value request = step.get("request") ? *step.get("request") : Value::object();
         Value answer;
         if (child) {

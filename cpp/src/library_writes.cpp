@@ -47,7 +47,7 @@ bool Library::Core::readState(bool always) {
     std::string err;
     stateDamaged = readOwn(file, bytes, always ? kReadWaitMs : 0) && !fresh.read(bytes, err);
     if (!stateDamaged) state = fresh;   // else what it held before, which the next write puts back
-    if (stamp != stateStamp) otherState = ready;
+    if (stamp != stateStamp) otherState = ready, tagsDue = true;
     stateStamp = stamp;
     return true;
 }

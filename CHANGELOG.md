@@ -137,6 +137,8 @@
 - The user's tags are on every item with the key, where they were on one of them only. 1 library case more.
 - A search word also finds a sound by its categories, the shared ones and the synth's own, by the values of its
   generated tags (`mono`, `Warm`) and by the user's tags (catalog.md 2.5 and 3.2). `pad` finds what is in SynPad.
+  So the same search finds more than it did, which users will notice: where the app's adapter or analysers give such
+  tags, `dark`, `fast`, `poly` or `formant` lists every sound that has the tag, where it listed those named so.
   Catalog schema 8: only the view `items_words` changed. 3 catalog queries and 1 library case more.
 - What stands in a library's way no longer stops it (library.md, 2.2 and 5). A write waits 10 seconds at most for another
   process's lock, and closing does not wait for it at all. A catalog another connection holds does not keep the library
@@ -145,6 +147,11 @@
   while requests keep coming. New: the test `library-stuck`.
 - `export` takes `items`, as the other requests that act on files do, so that a sound another pack has too can be taken
   out. 3 library steps more.
+- What another program changed in a pack just before the library wrote to that pack is found by the next look. A change
+  to `pack.json`, `items.json`, an exploded patch or a loose patch at a source's top was missed for good, since a write
+  costs the same in every pack. Tags another version of synp wrote are searched too when a write read them first. A save
+  among 10,000 loose patches takes 45 ms, as it did in a folder, instead of 2.3 s. A step of a library case may say what
+  another program writes before it (`outside`). 2 library cases more; `library-same` mixes such changes with writes.
 
 ## Revision 2, 2026-12-10
 

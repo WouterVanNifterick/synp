@@ -1982,6 +1982,61 @@
           "expect": { "ok": { "key": "lib:Named/Opera.syx", "place": 0, "total": 3 } }
         }
       ]
+    },
+    {
+      "name": "what another program changes before a write is found by the look after it",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/Loose.syx": { "hex": "F07D00F7" },
+        "user/pads/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Pads", "vendor": "Me" } },
+        "user/pads/A.syx": { "hex": "F07D01F7" },
+        "user/pads/Open.synp/meta.json": { "json": { "format": "synp", "version": 1, "name": "Open" } }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "outside": { "user/pads/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Pads", "vendor": "Somebody else" } } },
+          "request": { "op": "save", "pack": "user/pads", "meta": { "name": "One", "kind": "voice" }, "payloads": [] },
+          "expect": { "ok": { "path": "One.synp" } }
+        },
+        { "request": { "op": "refresh" }, "expect": { "ok": { "changed": ["user/pads"] } } },
+        {
+          "outside": { "user/pads/items.json": { "json": { "A.syx": { "name": "Said outside" } } } },
+          "request": { "op": "save", "pack": "user/pads", "meta": { "name": "Two", "kind": "voice" }, "payloads": [] },
+          "expect": { "ok": { "path": "Two.synp" } }
+        },
+        { "request": { "op": "refresh" }, "expect": { "ok": { "changed": ["user/pads"] } } },
+        { "request": { "op": "search", "query": { "text": "said outside" } }, "expect": { "ok": { "rows": [{ "file": "A.syx", "name": "Said outside" }] } } },
+        {
+          "outside": { "user/pads/Open.synp/meta.json": { "json": { "format": "synp", "version": 1, "name": "Edited outside" } } },
+          "request": { "op": "save", "pack": "user/pads", "meta": { "name": "Three", "kind": "voice" }, "payloads": [] },
+          "expect": { "ok": { "path": "Three.synp" } }
+        },
+        { "request": { "op": "refresh" }, "expect": { "ok": { "changed": ["user/pads"] } } },
+        { "request": { "op": "search", "query": { "text": "edited outside" } }, "expect": { "ok": { "rows": [{ "file": "Open.synp", "name": "Edited outside" }] } } },
+        {
+          "outside": { "user/Loose.syx": { "hex": "F07D0203F7" } },
+          "request": { "op": "save", "pack": "user", "meta": { "name": "Four", "kind": "voice" }, "payloads": [] },
+          "expect": { "ok": { "path": "Four.synp" } }
+        },
+        { "request": { "op": "refresh" }, "expect": { "ok": { "changed": ["user"] } } },
+        { "request": { "op": "search", "query": { "keys": ["h:2e2c148ec9cd57ad"] } }, "expect": { "ok": { "rows": [{ "file": "Loose.syx" }] } } }
+      ]
+    },
+    {
+      "name": "tags another program wrote are searched, though a write read the state first",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/Glass.synp": { "from": "../synp/voice.synp" }, "user/pads/A.syx": { "hex": "F07D01F7" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "outside": { "userData/library-state.json": { "json": { "format": "synp-state", "version": 1, "items": { "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D": { "tags": ["gig"] } } } } },
+          "request": { "op": "star", "keys": ["h:f81528a8e4da9f2a"], "on": true },
+          "expect": { "ok": {} }
+        },
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "gig" } }, "expect": { "ok": { "rows": [{ "file": "Glass.synp", "userTags": ["gig"] }] } } }
+      ]
     }
   ]
 }

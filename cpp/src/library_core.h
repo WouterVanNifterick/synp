@@ -125,7 +125,7 @@ struct FileInfo {
     std::string path;      // in the pack, '/' between parts
     std::string section;   // its folder in the pack, "" at the top
     enum Kind { Synp, Exploded, Fsvr, Raw } kind = Raw;
-    std::string stamp = {};   // its line of treeStamp, from its folder's listing; "" when the file is asked
+    std::string stamp = {};   // its treeStamp, as its folder's listing or stampOf found it before it was read
 };
 
 struct PackInfo {
@@ -145,6 +145,7 @@ struct PackInfo {
     bool hasItemsJson = false;
     std::string stamp;             // what the catalog's rows of it were made of (section 5)
     std::string base;              // the part of that which is not its files, sections or items.json
+    std::string manifestStamp, itemsStamp;   // of its manifests and its items.json, from before they were read
     int indexDoc = -1;             // the source's index document describing it
     std::vector<Value> problems;   // what the walk could not take in it
 };
@@ -300,7 +301,7 @@ struct Library::Core {
     void checkCatalog();
     bool begin(std::string* err = nullptr);
     bool catalogHeld = false;                     // another connection did not let go of it in this look
-    bool tagsDue = false;                         // the user's tags could not go in
+    bool tagsDue = false;                         // the user's tags are others than those in the catalog may be
     bool ownLook = false;                         // the library's own look goes on, not a request
     // { changed, problems }. Of a pack whose stamp changed, only the files that changed are read and put in again, those
     // a write names among them; the whole pack with force, or when more of it changed. One that mayStop ends

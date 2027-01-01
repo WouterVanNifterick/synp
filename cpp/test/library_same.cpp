@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // library_same - a catalog kept current is the catalog made afresh (spec/library.md, section 5). Writes of every kind
-// and changes of another program's, chosen at random, go to one library; after each, its catalog must hold row for row,
-// tag for tag and word for word what a new library finds in the same files. Only the ids may differ, not their order.
+// and changes of another program's, often with writes before the library looks at them, go at random to one library;
+// after each, its catalog must hold row for row, tag for tag and word for word what a new library finds in the same
+// files. Only the ids may differ, not their order.
 //
 //   synp_library_same <work folder> [<runs> [<steps> [<first run>]]]
 #include "synp/catalog.h"
@@ -196,7 +197,25 @@ struct Run {
         return object({{"op", str("batch")}, {"requests", several}});
     }
 
-    // What another program does to the files, and a look after it.
+    // The user's tags as another program writes them, which has a catalog of its own.
+    std::string tagOutside() {
+        const fs::path file = work / "data" / "library-state.json";
+        std::ifstream in(file, std::ios::binary);
+        const std::string text{std::istreambuf_iterator<char>(in), {}};
+        in.close();
+        const std::vector<Value> all = items();
+        Value state;
+        if (all.empty() || !synp::json::parse(text, state)) return "";
+        const std::string key = one(all).get("key")->str();
+        Value tagged = *state.get("items"), item = tagged.get(key) ? *tagged.get(key) : Value::object();
+        item.set("tags", Value::array({str("theirs:" + name())}));
+        tagged.set(key, item);
+        state.set("items", tagged);
+        std::ofstream(file, std::ios::binary) << synp::json::stringify(state, 2);
+        return "tagged " + key + "; ";
+    }
+
+    // What another program does to the files.
     std::string meddle() {
         std::vector<fs::path> files;
         std::vector<fs::path> dirs = {work / "user"};
@@ -210,7 +229,29 @@ struct Run {
         }
         std::error_code ec;
         std::string did;
+        if (chance(15)) did += tagOutside();
         for (int k = 1 + below(3); k > 0; --k) {
+            if (chance(25)) {
+                // What no folder's listing shows: an exploded patch, and what a pack says of itself and its files.
+                const fs::path pack = work / "user" / one(std::vector<std::string>{"one", "two"});
+                fs::create_directories(pack);
+                fs::path file;
+                if (const int what = below(3); what == 0) {
+                    const fs::path patch = one(std::vector<fs::path>{work / "user", pack}) / fs::u8path(name() + " e.synp");
+                    fs::create_directories(patch);
+                    std::ofstream(file = patch / "meta.json", std::ios::binary)
+                        << "{\"format\":\"synp\",\"version\":1,\"name\":\"" << name() << " " << below(999) << "\"}";
+                } else if (what == 1) {
+                    std::ofstream(file = pack / "items.json", std::ios::binary)
+                        << "{\"" << (files.empty() ? "a.syx" : one(files).filename().u8string()) << "\":{\"name\":\"Said " << below(999) << "\"}}";
+                } else {
+                    std::ofstream(file = pack / "pack.json", std::ios::binary)
+                        << "{\"schema\":2,\"id\":\"" << pack.filename().u8string() << "\",\"title\":\"" << name() << "\",\"vendor\":\"Vendor " << below(999)
+                        << "\",\"flags\":[" << (chance(50) ? "\"demo\"" : "") << "]}";
+                }
+                did += "wrote " + file.u8string() + "; ";
+                continue;
+            }
             const fs::path into = one(dirs) / fs::u8path(name() + (chance(70) ? " x" : "") + (chance(60) ? ".synp" : ".syx"));
             const int what = files.empty() ? 1 : below(4);
             const fs::path from = files.empty() ? fs::path() : one(files);
@@ -227,7 +268,6 @@ struct Run {
                 did += (what == 2 ? "copied " : "moved ") + from.u8string() + " to " + copy.u8string() + "; ";
             }
         }
-        ask(object({{"op", str("refresh")}}));
         return did;
     }
 };
@@ -264,6 +304,12 @@ int main(int argc, char** argv) {
             std::string did;
             if (run.chance(25)) {
                 did = run.meddle();
+                for (int k = run.below(3); k > 0; --k) {   // the library's own writes before its next look
+                    const Value r = run.write();
+                    run.ask(r);
+                    did += synp::json::stringify(synp::json::textForm(r), 0) + "; ";
+                }
+                run.ask(object({{"op", str("refresh")}}));
             } else {
                 const Value r = run.write();
                 const Value a = run.ask(r);
