@@ -1949,6 +1949,52 @@
           "expect": { "ok": { "key": "lib:Named/Opera.syx", "place": 0, "total": 3 } }
         }
       ]
+    },
+    {
+      "name": "a query's sort orders search and step alike, and one nothing can be sorted by is refused",
+      "sources": [
+        { "id": "factory", "label": "Factory", "root": "library", "path": null, "index": ["named.index.json"] }
+      ],
+      "tree": {},
+      "steps": [
+        {
+          "request": { "op": "refresh" },
+          "expect": { "ok": {} }
+        },
+        {
+          "request": { "op": "search", "query": { "text": "opera", "sort": ["-name"] } },
+          "expect": { "ok": { "total": 3, "rows": [{ "name": "Opera Mix M" }, { "name": "Opera" }, { "name": "M-Opera" }] } }
+        },
+        {
+          "request": { "op": "step", "query": { "text": "opera", "sort": ["-name"] }, "key": "lib:Named/Opera.syx" },
+          "expect": { "ok": { "key": "lib:Named/M-Opera.syx", "place": 2, "total": 3 } }
+        },
+        {
+          "request": { "op": "search", "query": { "sort": ["size"] } },
+          "expect": { "error": { "code": "bad-request" } }
+        }
+      ]
+    },
+    {
+      "name": "tagWords looks for the text's words in the tags it names",
+      "sources": [
+        { "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }
+      ],
+      "tree": {},
+      "steps": [
+        {
+          "request": { "op": "refresh" },
+          "expect": { "ok": {} }
+        },
+        {
+          "request": { "op": "search", "query": { "text": "slow formant" } },
+          "expect": { "ok": { "total": 0 } }
+        },
+        {
+          "request": { "op": "search", "query": { "text": "slow formant", "tagWords": ["character", "feature"] } },
+          "expect": { "ok": { "total": 2, "rows": [{ "name": "Warm Pad" }, { "name": "Dark Pad" }] } }
+        }
+      ]
     }
   ]
 }

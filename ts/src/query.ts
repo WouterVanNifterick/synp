@@ -8,6 +8,7 @@
  * `creator:`; `tag:<tag>` and `mytag:<tag>`, the creator's tags and the user's; any other `<key>:<value>`, a tag of either.
  */
 
+import { orderKey } from './numbers';
 import { statement } from './sql';
 import type { CatalogRoot, CatalogRow, Sql, SqlValue } from './types';
 
@@ -24,6 +25,13 @@ export interface CatalogQuery {
   root?: CatalogRoot | null;
   /** Tags each row must have, as written (`character:Warm`, `stab`), the creator's or the user's. */
   tags?: readonly string[];
+  /** Tag keys whose values the text's words are looked for in too. */
+  tagWords?: readonly string[];
+  /**
+   * The order of the rows (spec/catalog.md, 3.3): `name`, `category`, `creator`, `kind`, `synth`, `pack` or `tag:<key>`,
+   * a `-` before it for the other way round.
+   */
+  sort?: readonly string[];
   /**
    * Entries inside patches too: `true` every entry (a bank's voices, the voices of a performance's parts);
    * `'programs'` only those that are programs of their own, not the parts of one sound; patches only otherwise.
@@ -143,6 +151,11 @@ const GRAMS = statement('grams_matching');
 /** The patches that are one sound, whose entries are its parts and what it holds with them (catalog.sql). */
 const SOUNDS = statement('sounds_with_parts');
 
+/** A word in the tags of some keys, as the indexes find it in an item's words: anywhere, or a short one at a word's start. */
+const TAGS = ' UNION SELECT item FROM tags WHERE key IN (SELECT value FROM json_each(?)) AND ';
+const TAGS_HOLDING = `${TAGS}instr(lower(value), lower(?)) > 0`;
+const TAGS_STARTING = `${TAGS}' ' || lower(value) GLOB '*[^0-9a-z]' || lower(?) || '*'`;
+
 /** The conditions of a query on `items i`, each facet's own left out when `without` names it, for that facet's counts. */
 function whereOf(sql: Sql, query: CatalogQuery, without?: Facet): Where {
   const where: Where = { sets: [], setParams: [], clauses: [], params: [] };
@@ -158,7 +171,8 @@ function whereOf(sql: Sql, query: CatalogQuery, without?: Facet): Where {
   if (!query.entries) where.clauses.push('i.entry IS NULL');
   // A bank's programs are rows; a sound's parts are not, nor what else its patch holds with them (its sequence).
   else if (query.entries === 'programs') where.clauses.push(`(i.entry IS NULL OR i.parent NOT IN (${SOUNDS}))`);
-  if (parsed.words.length && !query.entries) {
+  const tagWords = query.tagWords?.length ? JSON.stringify(query.tagWords.map((key) => key.toLowerCase())) : null;
+  if (parsed.words.length && !query.entries && !tagWords) {
     // The short words at once, as starts of words, and the others at once, anywhere: every word must match.
     const short = parsed.words.filter((word) => !inner(word));
     const long = parsed.words.filter(inner);
@@ -172,9 +186,11 @@ function whereOf(sql: Sql, query: CatalogQuery, without?: Facet): Where {
     }
   } else {
     // An entry has its own name's words and its patch's: each word in either (`rom1a brass`, the brass voices of ROM1A).
+    // With tagWords, those tags' values too.
     parsed.words.forEach((word, n) => {
-      set(`word${n}`, matchingOf(word), ftsWord(word));
-      add(`(i.id IN word${n} OR i.parent IN word${n})`);
+      if (tagWords) set(`word${n}`, matchingOf(word) + (inner(word) ? TAGS_HOLDING : TAGS_STARTING), ftsWord(word), tagWords, word);
+      else set(`word${n}`, matchingOf(word), ftsWord(word));
+      add(query.entries ? `(i.id IN word${n} OR i.parent IN word${n})` : `i.id IN word${n}`);
     });
   }
   if (without !== 'kind') for (const kind of [...parsed.kinds, ...(query.kind ? [query.kind] : [])]) add('i.kind = ?', kind);
@@ -279,12 +295,54 @@ export function hitsOf(sql: Sql, query: CatalogQuery, fold = true): number[] {
   return fold ? foldCopies(groupRows(own, JSON.parse(typeof found?.folded === 'string' ? found.folded : '[]') as [number, number][]), contents) : Array.from(own);
 }
 
+const ITEM_SORT = (column: string): string => `SELECT id, ${column} AS value FROM items WHERE id IN (SELECT value FROM json_each(?))`;
+
+/** What each row is sorted by: a statement over the ids that gives an id and a value. */
+const SORTS: ReadonlyMap<string, string> = new Map([
+  ['name', ITEM_SORT('name')],
+  ['category', ITEM_SORT('category')],
+  ['creator', ITEM_SORT('creators')],
+  ['kind', ITEM_SORT('kind')],
+  ['synth', ITEM_SORT('synth')],
+  ['pack', 'SELECT i.id, p.title AS value FROM items i JOIN packs p ON p.id = i.pack WHERE i.id IN (SELECT value FROM json_each(?))'],
+]);
+const TAG_SORT = 'SELECT item AS id, value FROM tags WHERE key = ? AND item IN (SELECT value FROM json_each(?)) ORDER BY rowid';
+
+/** The ids in the order of a query's `sort`, those alike in all of it as they were. */
+function sortHits(sql: Sql, hits: number[], sort: readonly string[]): number[] {
+  const ids = JSON.stringify(hits);
+  const orders = sort.flatMap((by) => {
+    const down = by.startsWith('-');
+    const what = down ? by.slice(1) : by;
+    const field = SORTS.get(what);
+    const tag = /^tag:(.+)$/s.exec(what)?.[1];
+    if (!field && tag === undefined) return [];
+    const values = new Map<number, string>();
+    for (const row of field ? sql.all(field, [ids]) : sql.all(TAG_SORT, [tag!.toLowerCase(), ids])) {
+      const first = split(row.value ?? null)[0];
+      if (first && !values.has(Number(row.id))) values.set(Number(row.id), orderKey(first));
+    }
+    return [{ down, values }];
+  });
+  return [...hits].sort((a, b) => {
+    for (const { down, values } of orders) {
+      const x = values.get(a);
+      const y = values.get(b);
+      if (x === y) continue;
+      if (x === undefined || y === undefined) return x === undefined ? 1 : -1;
+      return x < y !== down ? -1 : 1;
+    }
+    return 0;
+  });
+}
+
 /**
- * The same ids in the order `search` gives them: the rows named by the query's text first, those whose name has its words
- * and no others, in their order (spec/catalog.md, 3.3). A list keeps these for its query and takes each page by `rowsOf`.
+ * The same ids in the order `search` gives them: the query's `sort`, else the rows named by its text first, those whose
+ * name has its words and no others, in their order (spec/catalog.md, 3.3). A list keeps these for its query and takes each page by `rowsOf`.
  */
 export function resultsOf(sql: Sql, query: CatalogQuery, fold = true): number[] {
   const hits = hitsOf(sql, query, fold);
+  if (query.sort?.length) return sortHits(sql, hits, query.sort);
   const asked = parseText(query.text ?? '').words.map((word) => word.toLowerCase());
   if (!asked.length || hits.length < 2) return hits;
   const named = new Set<number>();

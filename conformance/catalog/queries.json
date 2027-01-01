@@ -3403,6 +3403,897 @@
           ]
         ]
       }
+    },
+    {
+      "name": "sort-name",
+      "call": "search",
+      "query": {
+        "sort": [
+          "name"
+        ],
+        "entries": true
+      },
+      "expect": {
+        "total": 15,
+        "rows": [
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ],
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777217,
+            "pack:rave-stabs:g7/Chord G7.fs1#0",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ],
+          [
+            16777220,
+            "pack:rave-stabs:g7/Chord G7.fs1#1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331651,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1",
+            1
+          ],
+          [
+            50331650,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0",
+            1
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sort-name-down",
+      "call": "search",
+      "query": {
+        "sort": [
+          "-name"
+        ]
+      },
+      "expect": {
+        "total": 7,
+        "rows": [
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ],
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sort-category-then-name",
+      "call": "search",
+      "query": {
+        "sort": [
+          "category",
+          "-name"
+        ],
+        "entries": true
+      },
+      "expect": {
+        "total": 15,
+        "rows": [
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ],
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            50331650,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0",
+            1
+          ],
+          [
+            50331651,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1",
+            1
+          ],
+          [
+            16777220,
+            "pack:rave-stabs:g7/Chord G7.fs1#1",
+            1
+          ],
+          [
+            16777217,
+            "pack:rave-stabs:g7/Chord G7.fs1#0",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sort-creator",
+      "call": "search",
+      "query": {
+        "sort": [
+          "-creator",
+          "name"
+        ]
+      },
+      "expect": {
+        "total": 7,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sort-kind-synth",
+      "call": "search",
+      "query": {
+        "sort": [
+          "kind",
+          "-synth"
+        ],
+        "entries": true
+      },
+      "expect": {
+        "total": 15,
+        "rows": [
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            16777220,
+            "pack:rave-stabs:g7/Chord G7.fs1#1",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ],
+          [
+            16777217,
+            "pack:rave-stabs:g7/Chord G7.fs1#0",
+            1
+          ],
+          [
+            50331651,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1",
+            1
+          ],
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            33554434,
+            "dx7:Factory/ROM1A.syx#1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ],
+          [
+            50331650,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sort-pack",
+      "call": "search",
+      "query": {
+        "sort": [
+          "-pack",
+          "name"
+        ]
+      },
+      "expect": {
+        "total": 7,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sort-tag",
+      "call": "search",
+      "query": {
+        "sort": [
+          "tag:character",
+          "name"
+        ]
+      },
+      "expect": {
+        "total": 7,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sort-tag-down-none-last",
+      "call": "search",
+      "query": {
+        "sort": [
+          "-tag:Character",
+          "-name"
+        ]
+      },
+      "expect": {
+        "total": 7,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sort-tag-numbers",
+      "call": "search",
+      "query": {
+        "sort": [
+          "tag:era"
+        ]
+      },
+      "expect": {
+        "total": 7,
+        "rows": [
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sort-over-named-first",
+      "call": "search",
+      "query": {
+        "text": "chord g7 b",
+        "entries": true,
+        "sort": [
+          "-pack"
+        ]
+      },
+      "expect": {
+        "total": 4,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777217,
+            "pack:rave-stabs:g7/Chord G7.fs1#0",
+            1
+          ],
+          [
+            16777220,
+            "pack:rave-stabs:g7/Chord G7.fs1#1",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sort-unknown-passed-over",
+      "call": "search",
+      "query": {
+        "sort": [
+          "size",
+          "tag:",
+          "name"
+        ]
+      },
+      "expect": {
+        "total": 7,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            67108864,
+            "dx7:Other/OTHER.syx",
+            1
+          ],
+          [
+            33554432,
+            "dx7:Factory/ROM1A.syx",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sort-ties-by-id",
+      "call": "search",
+      "query": {
+        "text": "brass",
+        "entries": true,
+        "sort": [
+          "name"
+        ]
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
+          ],
+          [
+            67108866,
+            "dx7:Other/OTHER.syx#1",
+            1
+          ],
+          [
+            67108868,
+            "dx7:Other/OTHER.syx#3",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "tag-words",
+      "call": "search",
+      "query": {
+        "text": "bright",
+        "tagWords": [
+          "character"
+        ]
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777219,
+            "pack:rave-stabs:organ/Organ Stab.fs1",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "tag-words-without",
+      "call": "search",
+      "query": {
+        "text": "noisy bright"
+      },
+      "expect": {
+        "total": 0,
+        "rows": []
+      }
+    },
+    {
+      "name": "tag-words-each-apart",
+      "call": "search",
+      "query": {
+        "text": "1992 chord",
+        "tagWords": [
+          "era",
+          "character"
+        ]
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "tag-words-generated",
+      "call": "search",
+      "query": {
+        "text": "dark",
+        "tagWords": [
+          "Character"
+        ]
+      },
+      "expect": {
+        "total": 2,
+        "rows": [
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "tag-words-inside",
+      "call": "search",
+      "query": {
+        "text": "right hoov",
+        "tagWords": [
+          "character"
+        ]
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "tag-words-short-starts",
+      "call": "search",
+      "query": {
+        "text": "sy",
+        "tagWords": [
+          "instrument"
+        ]
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "tag-words-short-after-bar",
+      "call": "search",
+      "query": {
+        "text": "gl",
+        "tagWords": [
+          "instrument"
+        ]
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "tag-words-short-not-inside",
+      "call": "search",
+      "query": {
+        "text": "ht",
+        "tagWords": [
+          "character"
+        ]
+      },
+      "expect": {
+        "total": 0,
+        "rows": []
+      }
+    },
+    {
+      "name": "tag-words-entries",
+      "call": "search",
+      "query": {
+        "text": "formant",
+        "entries": true,
+        "tagWords": [
+          "feature"
+        ]
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331651,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/1",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "tag-words-of-the-patch",
+      "call": "search",
+      "query": {
+        "text": "bright saw",
+        "entries": true,
+        "tagWords": [
+          "character"
+        ]
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331650,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0",
+            1
+          ]
+        ]
+      }
     }
   ]
 }

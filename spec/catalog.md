@@ -135,6 +135,8 @@ A query is the text of a search box and the facets chosen:
 | `kind`, `synth`, `category`, `pack` | a facet's value; `category` is a shared category or a synth's own; `pack` is a slug |
 | `root` | only packs of this root |
 | `tags` | tags each row must have, as written (`character:Warm`, `stab`), of any source |
+| `tagWords` | tag keys, such as `["insertion", "reverb"]`: a word of the text may be in the value of such a tag too (3.2) |
+| `sort` | what the rows are sorted by, the first first (3.3) |
 | `plays` | what the app can play: payload types, each alone (`fs1x`) or with a synth (`sysex:fs1r`). Without it, patches for every synth |
 | `entries` | list entries too, not only patches: `true` every entry; `"programs"` the entries that are programs of their own, not the parts of one sound (3.2) |
 | `keys` | only these keys (the starred ones) |
@@ -191,6 +193,12 @@ it is short:
 - **One or two characters**: `words_matching` for the word quoted and searched as a prefix, `"ep"*`, as a word's start.
   So `ep` finds EP Soft and not Deep.
 
+With `tagWords`, a word also gives the ids of the items that have a tag of one of those keys, of any source, whose
+value holds the word anywhere or, for a word of one or two characters, holds it at its start or after a character that
+is neither `0` to `9` nor `A` to `Z`. Each word is looked for on its own, so `flanger hall` finds an item tagged
+`insertion:Flanger` and `reverb:Hall1`. The keys are lower-cased as the text's are, and case is ignored as SQLite does
+(below).
+
 A `"` inside a word is doubled; the text's rules (3.1) leave none in one. Both indexes fold case and drop diacritics
 (`unicode61` with `remove_diacritics 2`, `trigram` with `remove_diacritics 1`), so `cafe` finds Café.
 
@@ -199,7 +207,16 @@ match `émile`, in either implementation.
 
 ### 3.3 Results and the fold
 
-A query's results are ids: first those of the rows named by the text, then the others, each in ascending order.
+A query's results are ids: first those of the rows named by the text, then the others, each in ascending order; or, with
+`sort`, in the order it gives.
+
+- **Sorted.** `sort` lists what to sort by: `name`, `category` (the first), `creator` (the first), `kind`, `synth`,
+  `pack` (its title), or `tag:<key>`, the value of the row's first tag of that key, of any source. A `-` before one
+  sorts it the other way round. Rows alike in the first are sorted by the second and so on, and rows alike in all of
+  them are in ascending order of id. Values compare as names do (format.md, 7.5: 2 before 10, either case), except that
+  nothing is taken off as an extension and values that differ only in case or in leading zeros are alike. A row without
+  a value comes after those with one, either way round. Anything else in `sort` is passed over. The sort is of the rows
+  the fold below leaves, so it does not change which they are.
 
 - **Named by the text.** The text has words (3.1), and the words of the row's name, cut as the text's are, are the same
   words in the same order, all in lower case. So `m-opera` and `M Opera` both give the voice M-Opera before Opera

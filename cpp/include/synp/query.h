@@ -27,6 +27,9 @@ struct CatalogQuery {
     std::string pack;                                // a pack's slug; "" for any
     std::string root;                                // only packs of this root: packs, added, library, user
     std::vector<std::string> tags;                   // tags each row must have, as written, of any source
+    std::vector<std::string> tagWords;               // tag keys whose values the text's words are looked for in too
+    // The order of the rows (spec/catalog.md, 3.3): name, category, creator, kind, synth, pack or tag:<key>, a - before it for the other way round.
+    std::vector<std::string> sort;
     bool entries = false;                            // entries inside patches too, not only patches
     // With entries, only those that are programs of their own (a query's entries: "programs"): none of a patch that
     // holds an entry with a part, which is one sound.
@@ -46,6 +49,9 @@ struct ParsedText {
     std::vector<std::vector<std::string>> tags;
 };
 ParsedText parseText(const std::string& text);
+
+// Whether a query can be sorted by this.
+bool sortable(const std::string& by);
 
 // Creator counts each creator of an item, a line of items.creators each (spec/library.md, section 7).
 enum class Facet { Kind, Synth, Category, CategoryNative, Pack, Creator };
@@ -124,7 +130,8 @@ public:
     // The ids a query gives, in ascending order. Folded, a group whose items match gives one: its head when the head
     // matches, else the least of its items that does; then rows that hold the same are one (copiesInto).
     std::vector<int64_t> hitsOf(const CatalogQuery& query, bool fold = true);
-    // The same ids in the order search gives them: the rows named by the query's text first (spec/catalog.md, 3.3).
+    // The same ids in the order search gives them: the query's sort, else the rows named by its text first
+    // (spec/catalog.md, 3.3).
     std::vector<int64_t> resultsOf(const CatalogQuery& query, bool fold = true);
     // Where each of these rows, in ascending order, goes when rows that hold the same are one (spec/catalog.md, 3.3):
     // itself when it stays, else the row it folds into, which is among them.
@@ -148,6 +155,7 @@ public:
     std::vector<std::pair<std::string, std::string>> packStamps();   // each pack's slug and stamp
 
 private:
+    void sortHits(std::vector<int64_t>& hits, const std::vector<std::string>& sort);
     sqlite3* db_ = nullptr;
     bool owned_ = false;
     std::string error_;
