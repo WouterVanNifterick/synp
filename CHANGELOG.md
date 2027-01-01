@@ -143,6 +143,8 @@
   from opening (it took 10 seconds and failed), and a damaged one is made again in place. A write that answers `io`
   because its journal entry cannot be written leaves nothing in `library-state.json`. The library's own looks go on
   while requests keep coming. New: the test `library-stuck`.
+- `export` takes `items`, as the other requests that act on files do, so that a sound another pack has too can be taken
+  out. 3 library steps more.
 
 ## Revision 2, 2026-12-10
 

@@ -259,8 +259,8 @@ the old key over to the new one, and lists both in the change's `keys` (8.1):
   bank.
 
 **Keys that name several items.** An `h:` key is shared by every copy of the same bytes. A request that acts on files
-(`remove`, `move`, `copy`, `duplicate`, `save` with `replace`, `restore`) takes either `keys`, each naming one file, or
-`items`, each `{ pack, path }`. A key that names several files is refused with `ambiguous`, which lists them.
+(`remove`, `move`, `copy`, `duplicate`, `export`, `save` with `replace`, `restore`) takes either `keys`, each naming one
+file, or `items`, each `{ pack, path }`. A key that names several files is refused with `ambiguous`, which lists them.
 
 ## 5. The catalog
 
@@ -578,7 +578,7 @@ These act on many items at once. Each takes `dryRun`, answers a `change` and is 
 | `validate` | `pack` or `keys`; `fix` | Lists `problems`, `{ key, path, problem, fix }`: a damaged file, `meta.json` problems, a missing or duplicate uid, `kind` against what the adapter sniffs, `contents` against what the adapter reads. With `fix`, writes the fixes |
 | `dedupe` | `pack` or none | `groups` of items that hold the same: the same `content`, or the same `h:` key. Removes nothing |
 | `import` | `pack`, `section`; `files` (`{ name, bytes }`) or `paths`; `as` (`raw` or `synp`) | Brings files in, one patch file each. `raw` puts them as they are. `synp` makes a `.synp` of each patch an adapter finds in them, named and numbered as `save` does, the original kept in its `origin`; a file no adapter claims is listed in `skipped` with `no-adapter` |
-| `export` | `keys` or `pack`; `to`: `synpack` or `bank`; `kind` | `synpack`: the pack or the patches as a `.synpack` (format.md, 7.2), answered as `bytes`; a folder pack's goes with its cover, its `README.md` and its `items.json`, and no other file of its own. An index's pack is its index's files, read through its source's `read` (2), and its `index.json` lists the index's rows; a source with no `read` answers `not-found`. `bank`: the patches as one bank file through the adapter's `toBank` |
+| `export` | `keys`, `items` or `pack`; `to`: `synpack` or `bank`; `kind` | `synpack`: the pack or the patches as a `.synpack` (format.md, 7.2), answered as `bytes`; a folder pack's goes with its cover, its `README.md` and its `items.json`, and no other file of its own. An index's pack is its index's files, read through its source's `read` (2), and its `index.json` lists the index's rows; a source with no `read` answers `not-found`. `bank`: the patches as one bank file through the adapter's `toBank` |
 
 **Later versions** define `normalize` (levels), `feed`, `install`, `update` and `uninstall`. A library of this version
 answers them `unsupported`.

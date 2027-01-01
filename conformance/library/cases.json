@@ -652,6 +652,16 @@
           "request": { "op": "export", "keys": ["h:03ebfb3f2ac3062b"], "to": "synpack" },
           "expect": { "error": { "code": "ambiguous", "items": [{ "pack": "user/a", "path": "One.syx" }, { "pack": "user/b", "path": "Two.syx" }] } }
         },
+        {
+          "request": { "op": "export", "items": [{ "pack": "user/b", "path": "Two.syx" }], "to": "synpack" },
+          "expect": { "ok": { "bytes": "UEsDBBQAAAgAAKqmilv/iYEtBQAAAAUAAAAOAAAAZXhwb3J0L1R3by5zeXjwfQAB91BLAwQUAAAICACqpopbZJF2kEkBAAAzAgAAEQAAAGV4cG9ydC9pbmRleC5qc29uXVC9bsMgEN77GDfTCofYqb137dQt8nDGh4NiwMLkx4ry7gUsR2oX7nTcd9/PA5TzBgM0MC92Qnl+17anOzC4kp+1s9AUDOaAZoo7ZcG7oqtrOvRUqb6LawkDzQN0H//pPjkf4jToMFIcfG2DWZ7IIDQ7BjqQmePZJwOlR4rt8Qg/N/cxL4k3vyUDLqhTnVA7lIJXu64uqkKommMtOvqsBGG1l+WhVnJfVrVERUKJ/aEk4iTLKmqzl3FsWwbSjRdjEw+caYGVNhaywS/Zgo9toiYZkmUGFk3aOMcwsiQbTrFKDDS4jNnabwz6mlalJwzOz8k8DqkM3l2mFCR6jfn+5LXBldK7waNJWsZ1e/J01XRLOLLk4/l+lZaA0tmwSpxwGR320L5yjOGdmv9hAePZ/vpABMaAX87z8Ni+6tbmh2+F/52vaT7ffgFQSwMEFAAACAgAqqaKW7s9cZ4uAAAAOQAAABAAAABleHBvcnQvcGFjay5qc29uq+ZSUFAqTs5IzU1UslIw0gFxM1OATKXUioL8ohIlsEhJZklOKkjQFSLIVcsFAFBLAQIUABQAAAgAAKqmilv/iYEtBQAAAAUAAAAOAAAAAAAAAAAAAAAAAAAAAABleHBvcnQvVHdvLnN5eFBLAQIUABQAAAgIAKqmiltkkXaQSQEAADMCAAARAAAAAAAAAAAAAAAAADEAAABleHBvcnQvaW5kZXguanNvblBLAQIUABQAAAgIAKqmilu7PXGeLgAAADkAAAAQAAAAAAAAAAAAAAAAAKkBAABleHBvcnQvcGFjay5qc29uUEsFBgAAAAADAAMAuQAAAAUCAAAAAA==" } },
+          "treeHash": "start"
+        },
+        {
+          "request": { "op": "export", "items": [{ "pack": "user/b", "path": "Gone.syx" }], "to": "synpack" },
+          "expect": { "error": { "code": "not-found" } }
+        },
+        { "request": { "op": "export", "to": "synpack" }, "expect": { "error": { "code": "bad-request" } } },
         { "request": { "op": "bulk", "keys": ["h:03ebfb3f2ac3062b"], "addTags": ["x"] }, "expect": { "error": { "code": "ambiguous" } } },
         { "request": { "op": "journal" }, "expect": { "ok": { "entries": [] } } }
       ]

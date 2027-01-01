@@ -202,7 +202,7 @@ std::vector<Found> Library::Core::targets(const Value& r) {
             if (f.entry >= 0) {
                 Value extra = Value::object();
                 extra.set("key", Value::string(key));
-                fail("bad-request", "an entry alone cannot be moved, copied or removed: " + key, extra);
+                fail("bad-request", "an entry alone cannot be moved, copied, removed or exported: " + key, extra);
             }
             out.push_back(f);
         }

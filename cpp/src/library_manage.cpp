@@ -447,7 +447,7 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
     if (op == "export") {
         const std::string to = needString(r, "to");
         if (to != "synpack" && to != "bank") fail("bad-request", "to is synpack or bank");
-        // The patches: a pack's, or the files the keys name.
+        // The patches: a pack's, or the files named.
         std::vector<Found> files;
         const PackInfo* whole = nullptr;
         if (const Value* pack = r.get("pack"); pack && pack->type != Value::Null) {
@@ -481,10 +481,7 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
                 for (auto& f : whole->files) files.push_back({whole->slug, f.path, -1, 0});
             }
         } else {
-            for (auto& f : named(false)) {
-                if (f.entry >= 0) fail("bad-request", "an entry alone cannot be exported");
-                files.push_back(f);
-            }
+            files = targets(r);
         }
         if (to == "bank") {
             const std::string kind = optString(r, "kind");
