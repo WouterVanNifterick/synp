@@ -593,8 +593,8 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
 std::vector<uint8_t> Library::Core::synpackBytes(PackInfo shape, const PackInfo* indexed, const Value& manifest, const std::string& id,
                                                  std::vector<zip::Entry> entries) {
     CatalogPack rows;
-    std::map<std::string, std::string> claimed;
-    Value record = Value::object();
+    Uids claimed;
+    PackRecord record;
     if (indexed) {
         // An index's pack is listed by its index (section 4): its rows go in as the library lists them, which
         // its files alone may not give (no adapter may read them).

@@ -129,6 +129,12 @@
   have one category each sees no change. 1 catalog query changed.
 - browse.md: what a click and a double click do, program numbers as the synth shows them, when an empty filter may be
   hidden, and what an app for one synth may leave out (section 11).
+- A write costs about the same in a large pack as in a small one: the library reads and puts in only the files it changed
+  (catalog.md 2.4), and does not look through its sources again. A sound saved in a folder of 1,000 takes 20 ms instead
+  of 140, in one of 10,000 50 ms instead of 2.2 s; 32 saves at 10,000 take 1.6 s instead of 76. The same for a change
+  made outside the library. Ids may leave room between files, in a catalog that is kept current. New: the test
+  `library-same` compares the catalog after random writes with one built afresh, and `synp_library_speed` measures.
+- The user's tags are on every item with the key, where they were on one of them only. 1 library case more.
 
 ## Revision 2, 2026-12-10
 

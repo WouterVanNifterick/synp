@@ -27,7 +27,9 @@ The database needs SQLite with FTS5 and the JSON functions (3.38 or later).
 
 **Ids.**
 - A pack's id is its place among the packs, from 1.
-- A file's id and an item's id are the pack's id × 2^24 plus their place in the pack, from 0.
+- A file's id and an item's id are the pack's id × 2^24 plus a number under 2^24 that rises with their place in the
+  pack. A catalog built in one go has the place itself, from 0. One that is kept current MAY leave room between the
+  numbers, for files put in later (2.4).
 
 So the items' ids are the order a list shows them in, and a pack's rows are one range of ids. A pack holds fewer than
 2^24 files and fewer than 2^24 items.
@@ -120,7 +122,21 @@ an index on the columns that name its rows, or it reads a whole table for every 
 every item of the catalog once for each file of the pack. `remove_pack` deletes one row, and reads `files` and
 `items` once to check it.
 
-### 2.4 Finishing
+### 2.4 Changing some files of a pack
+
+A catalog that is kept current MAY put in again only the files of a pack that changed, in one transaction with
+`PRAGMA defer_foreign_keys = ON`, so that a file saved in a pack of 10,000 costs about what it costs in a small one.
+The rows are then those that taking the pack out and putting it in again would give, but for the numbers of their ids:
+
+1. Take out the rows of each file that is gone or changed: 2.3's statements on the range of ids of the file's items,
+   and `remove_files` on the file's.
+2. Put in the rows of each file that is new or changed, as 2.2 does, at ids between those of the files before and after
+   it. Where there is no room for them, take the whole pack out and put it in again, with room between its files.
+3. Work out again the heads of the groups that items left or joined, and the program numbers that follow from the other
+   patches of the pack (section 1).
+4. Give the pack its new `stamp` and its number of `items`.
+
+### 2.5 Finishing
 
 A builder MAY run `optimize` once all packs are in. A builder that writes a file SHOULD write it under a temporary
 name and rename it into place.

@@ -339,7 +339,7 @@
       ]
     },
     {
-      "name": "a key two files share names neither for a write, but takes a star",
+      "name": "a key two files share names neither for a write, but takes a star and a tag",
       "sources": [{ "id": "user", "root": "user", "writable": true }],
       "tree": {
         "user/a/X.syx": { "hex": "F07D00F7" },
@@ -354,9 +354,11 @@
         },
         { "request": { "op": "star", "keys": ["h:47258023bb0a54ae"], "on": true }, "expect": { "ok": {} } },
         { "request": { "op": "search", "query": { "starred": true }, "fold": false }, "expect": { "ok": { "total": 2 } } },
+        { "request": { "op": "tag", "keys": ["h:47258023bb0a54ae"], "add": ["live"] }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "userTags": ["live"] }, "fold": false }, "expect": { "ok": { "total": 2 } } },
         {
           "request": { "op": "remove", "items": [{ "pack": "user/b", "path": "Y.syx" }] },
-          "expect": { "ok": { "change": { "files": [{ "do": "trash", "pack": "user/b", "path": "Y.syx", "to": ".synp-trash/2/b/Y.syx" }] } } },
+          "expect": { "ok": { "change": { "files": [{ "do": "trash", "pack": "user/b", "path": "Y.syx", "to": ".synp-trash/3/b/Y.syx" }] } } },
           "absent": ["user/b/Y.syx"]
         }
       ]

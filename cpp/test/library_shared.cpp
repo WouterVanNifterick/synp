@@ -156,6 +156,16 @@ int main(int argc, char** argv) {
     lib->callNow(request("{\"op\":\"refresh\"}"));
     check(rows("{}").size() == 3, "three files listed");
 
+    // A write reads the files it changes and no other of their pack
+    {
+        Held held(pack / "b.syx");
+        const Value put = lib->callNow(request("{\"op\":\"put\",\"pack\":\"user/pads\",\"files\":[{\"path\":\"aa.syx\",\"bytes\":\"8H1h9w==\"}]}"));
+        check(codeOf(put).empty() && rows("{}").size() == 4, "a file is put in beside one nobody can read");
+        check(codeOf(lib->callNow(request("{\"op\":\"remove\",\"items\":[{\"pack\":\"user/pads\",\"path\":\"aa.syx\"}]}"))).empty() && rows("{}").size() == 3,
+              "and taken out");
+        check(lib->callNow(request("{\"op\":\"packs\"}")).get("ok")->get("problems")->items.empty(), "and the other was not read");
+    }
+
     // The state held for a while, and for longer than a write waits
     check(codeOf(star(0)).empty(), "a star");
     {

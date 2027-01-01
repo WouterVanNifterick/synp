@@ -264,13 +264,17 @@ the sources and of the packs in each.
   Windows lacks what was written through another hard link to a file until the file is opened in that folder.
 - **Looks.** When the library opens, every `watch` milliseconds, and at each `refresh`, it looks at its sources. It
   puts in again every pack whose stamp changed, takes out every pack that is gone, and puts the new ones in at the first
-  free places. A new pack's place is chosen inside the transaction that puts it in. A look that changed something sends
+  free places. A new pack's place is chosen inside the transaction that puts it in. Of a pack whose files alone
+  changed, it MAY read and put in again those files only (catalog.md 2.4). A look that changed something sends
   `changed` with `why: refresh`; one that found another process's state sends it with `why: state`, and `packs` and
   `keys` empty.
+- **After a write**, the catalog has what the write changed before its answer is given. A library SHOULD read only the
+  files the write names, and not look through its sources again: what others changed is for the next look.
 - **A file that could not be read**, as when another program holds it, is in the look's `problems` (3.3). Each look
   after that tries it, and puts its pack in again once it can be read, though its stamp is the same.
   A file inside an exploded patch is not tried again until its stamp changes, or a `refresh` with `force`.
-- **The user's tags** go into `tags` with source `user`, from the state, and are put in again when the state changes.
+- **The user's tags** go into `tags` with source `user`, from the state, on every item that has the key, and are put in
+  again when the state changes.
 - **Ready.** Until the first look at every source is done, answers to reads come from the catalog as it stands and say
   `"ready": false`. The library sends `ready` when it is done (section 12).
 

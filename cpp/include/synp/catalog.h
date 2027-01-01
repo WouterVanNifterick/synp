@@ -73,8 +73,19 @@ bool buildCatalog(sqlite3* db, const CatalogData& data, std::string& err);
 // the caller's transaction (BEGIN with PRAGMA defer_foreign_keys = ON, then COMMIT), so that a caller reads a pack's
 // stamp and chooses its place in the transaction that puts it in. False, with err saying why.
 bool catalogTables(sqlite3* db, const std::string& builder, std::string& err);
-bool catalogPutRows(sqlite3* db, const CatalogPack& pack, int64_t place, std::string& err);
+// With room, the rows' ids leave room for files put in between them later (spec/catalog.md, 2.4).
+bool catalogPutRows(sqlite3* db, const CatalogPack& pack, int64_t place, std::string& err, bool room = false);
 bool catalogRemoveRows(sqlite3* db, const std::string& slug, std::string& err);
+// Some files of a pack changed in place (spec/catalog.md, 2.4): those at the paths gone taken out; then part's, which
+// is the pack with its changed files and their items alone, in their order, and its new stamp, put in where order, the
+// paths of all its files, has them. last is the run of ids put in last, kept by the caller from one call to the next;
+// in gets each file's. False with err empty when there is no room between two files: the pack then has to be taken out
+// and put in again. In the caller's transaction, which rolls back after a false.
+struct CatalogRun {
+    int64_t first = 0, last = 0;
+};
+bool catalogPutFiles(sqlite3* db, const CatalogPack& part, const std::vector<std::string>& gone, const std::vector<std::string>& order,
+                     CatalogRun& last, std::vector<CatalogRun>& in, std::string& err);
 int64_t catalogPackSpan();   // 2^24: a pack's rows have the ids from place × this
 
 // The stamp the catalog at path was made with; "" when there is none, it cannot be read, or its schema is another.
