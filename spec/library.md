@@ -567,7 +567,7 @@ These act on many items at once. Each takes `dryRun`, answers a `change` and is 
 | `export` | `keys` or `pack`; `to`: `synpack` or `bank`; `kind` | `synpack`: the pack or the patches as a `.synpack` (format.md, 7.2), answered as `bytes`; a folder pack's goes with its cover, its `README.md` and its `items.json`, and no other file of its own. An index's pack is its index's files, read through its source's `read` (2), and its `index.json` lists the index's rows; a source with no `read` answers `not-found`. `bank`: the patches as one bank file through the adapter's `toBank` |
 
 **Later versions** define `normalize` (levels), `feed`, `install`, `update` and `uninstall`. A library of this version
-answers them `unsupported`.
+answers them `unsupported`. `feed`, `install` and `update` will ask a server as [download.md](download.md) says.
 
 ## 11. Adapters, analysers and services
 
@@ -633,7 +633,7 @@ a function that plays an item's note and gives the sound. It takes C4 at velocit
 
 | Service | Takes | Gives |
 | --- | --- | --- |
-| `fetch` | a URL | bytes: for the feed (a later version) |
+| `fetch` | a URL | bytes: for the feed (a later version; [download.md](download.md)) |
 
 ## 12. Events
 
