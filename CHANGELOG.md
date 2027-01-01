@@ -164,6 +164,7 @@
   them, so its whole pack was put in again: 2.6 seconds at 10,000 patches, now 57 ms.
 - A catalog damaged in the index of its table `meta` is made again too. The library took the table for missing, failed to
   make it, and did not open.
+- library.md: an app keeps its selection until the next `changed` when a key is not found during a look (section 5).
 
 ## Revision 2, 2026-12-10
 
