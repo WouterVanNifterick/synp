@@ -152,6 +152,8 @@
   costs the same in every pack. Tags another version of synp wrote are searched too when a write read them first. A save
   among 10,000 loose patches takes 45 ms, as it did in a folder, instead of 2.3 s. A step of a library case may say what
   another program writes before it (`outside`). 2 library cases more; `library-same` mixes such changes with writes.
+- The check for a damaged catalog, about a second in one of 300,000 items, no longer keeps an opening library from
+  answering: it runs beside the reads, a write waits for it, and a catalog it finds damaged is made again at once.
 
 ## Revision 2, 2026-12-10
 

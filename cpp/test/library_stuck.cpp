@@ -241,6 +241,20 @@ void damaged(const fs::path& work) {
         b.lib.reset();
         check(read(b.catalog).rfind("SQLite format 3", 0) == 0, std::string("the catalog is one again after ") + name);
     }
+    // With nobody asking for a look: found beside the reads, and told
+    write(b.catalog, late);
+    std::string err;
+    std::atomic<bool> told{false};
+    b.lib = synp::Library::open(b.config, err);
+    b.lib->onEvent([&](const Value& e) { told = told || (e.get("why") && e.get("why")->str() == "refresh" && !e.get("packs")->items.empty()); });
+    check(waitFor([&] { return b.found("{\"limit\":1000}") > 0 && b.found("{\"text\":\"gig\"}") == 1 && b.found("{\"text\":\"sound 399\"}") == 1; }), "a damaged catalog is made again without a look asked for");
+    check(waitFor([&] { return told.load(); }), "and the packs in it are told as changed");
+    b.lib.reset();
+    // A write right after opening
+    write(b.catalog, late);
+    b.open();
+    const Value saved = b.ask("{\"op\":\"save\",\"pack\":\"user/pads\",\"meta\":{\"name\":\"New one\",\"kind\":\"voice\"},\"payloads\":[]}");
+    check(codeOf(saved).empty() && b.found("{\"text\":\"new one\"}") == 1 && b.found("{\"text\":\"sound 399\"}") == 1, "a write waits until the catalog is whole");
 }
 
 // A star whose journal entry cannot be written

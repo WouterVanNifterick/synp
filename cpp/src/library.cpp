@@ -157,26 +157,27 @@ void Library::Core::serveReads() {
     }
 }
 
+// What the first look finds is told with ready.
+void Library::Core::lookAround() {
+    ownLook = true;
+    try {
+        const Value out = look(false, {}, true);
+        const Value* changed = out.get("changed");
+        if (ready && changed && !changed->items.empty()) {
+            Value c = Value::object();
+            c.set("event", Value::string("changed"));
+            c.set("packs", *changed);
+            c.set("keys", Value::array());
+            c.set("why", Value::string("refresh"));
+            send(c);
+        }
+    } catch (...) {
+    }
+    ownLook = false;
+}
+
 void Library::Core::run() {
     threadId = std::this_thread::get_id();
-    // The library's own look. What the first one finds is told with ready.
-    const auto lookAround = [this] {
-        ownLook = true;
-        try {
-            const Value out = look(false, {}, true);
-            const Value* changed = out.get("changed");
-            if (ready && changed && !changed->items.empty()) {
-                Value c = Value::object();
-                c.set("event", Value::string("changed"));
-                c.set("packs", *changed);
-                c.set("keys", Value::array());
-                c.set("why", Value::string("refresh"));
-                send(c);
-            }
-        } catch (...) {
-        }
-        ownLook = false;
-    };
     checkCatalog();
     lookAround();
     // A look the close stopped is not done: nobody is told ready.
@@ -211,6 +212,7 @@ void Library::Core::run() {
         jobs.pop_front();
         lk.unlock();
         const Value* op = job.request.get("op");
+        if (!job.then && !isRead(job.request)) mendCatalog();
         if (job.then) {
             job.then();
         } else if (op && op->str() == "analyse") {
@@ -222,6 +224,7 @@ void Library::Core::run() {
         lk.lock();
     }
     lk.unlock();
+    if (checking.joinable()) checking.join();
     if (analysing.joinable()) analysing.join();   // it ends after the item it works on, and its answers are kept
     lk.lock();
     std::deque<Job> rest;

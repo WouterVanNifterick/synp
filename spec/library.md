@@ -128,7 +128,9 @@ so the functions in it must not need the instance that gave them.
 - **A catalog in use or damaged** does not keep a library from opening, as all it holds can be made again. One that
   another connection writes in is read as it stands, and what has to go in waits for a next look. One that is damaged is
   made empty in place (SQLite's `SQLITE_DBCONFIG_RESET_DATABASE`, then `VACUUM`) and filled again: when it does not
-  open, or when `PRAGMA quick_check`, before the first look, finds it broken. One that cannot be read or emptied within
+  open, or when `PRAGMA quick_check` finds it broken. A library SHOULD check each time it opens, beside the reads, which
+  do not wait: 300,000 items take a second. A write waits until the catalog is checked and whole. What was filled again
+  is told with `changed`, `why: refresh`. One that cannot be read or emptied within
   a second, as when another program has it for itself, is done without: the library keeps a catalog in memory until the
   next open. The same holds for `analysis.sqlite`, whose answers are then worked out again.
 - **State and journal go together.** A write that changed the state and cannot write its journal entry puts the state back
@@ -679,7 +681,7 @@ lib->onEvent([](const synp::json::Value& event) { … });
 ```
 
 - **Threads.** The library has its own thread, on which it answers, calls `read`, the adapters and the services, and
-  sends events, and one for the analysers. `callNow` MUST NOT be called on that thread (from an answer or an event),
+  sends events, one for the analysers, and one that checks the catalog when it opens (2.2). `callNow` MUST NOT be called on that thread (from an answer or an event),
   where it would wait for itself. An app never calls the library from its audio thread.
 - **Closing.** When the last open lets go, the requests still waiting are answered `closed`. A look through the
   sources that is under way, the library's own or a `refresh`, ends there: before the next file it would read, or in

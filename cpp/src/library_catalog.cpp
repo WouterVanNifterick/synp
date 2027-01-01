@@ -119,22 +119,45 @@ bool Library::Core::openAnalysis(std::string& err) {
     return there;
 }
 
-// A catalog damaged inside opens, and then fails at what it is asked: it is looked through before the first look.
+// A catalog damaged inside opens, and then fails at what it is asked.
 void Library::Core::checkCatalog() {
-    bool broken, answers = false;
-    sqlite3_progress_handler(db, 4000, [](void* q) { return static_cast<std::atomic<bool>*>(q)->load() ? 1 : 0; }, &quit);
-    broken = isBroken(db, "PRAGMA main.quick_check(1)");
-    if (!config.analysers.empty()) answers = isBroken(db, "PRAGMA analysis.quick_check(1)");
-    sqlite3_progress_handler(db, 0, nullptr, nullptr);
-    if (!broken && !answers) return;
-    const std::string file = sqlite3_db_filename(db, "main");
-    const std::string analysis = answers ? sqlite3_db_filename(db, "analysis") : "";
+    const auto fileOf = [this](const char* name) {
+        const char* file = sqlite3_db_filename(db, name);
+        return std::string(file ? file : "");   // "" for one in memory
+    };
+    checking = std::thread([this, main = fileOf("main"), analysis = fileOf("analysis")] {
+        const auto broken = [this](const std::string& file) {
+            sqlite3* own = nullptr;
+            bool is = false;
+            if (!file.empty() && sqlite3_open_v2(file.c_str(), &own, SQLITE_OPEN_READONLY, nullptr) == SQLITE_OK) {
+                sqlite3_busy_timeout(own, kOpenWaitMs);
+                sqlite3_progress_handler(own, 4000, [](void* q) { return static_cast<std::atomic<bool>*>(q)->load() ? 1 : 0; }, &quit);
+                is = isBroken(own, "PRAGMA quick_check(1)");
+            }
+            sqlite3_close(own);
+            return is;
+        };
+        brokenCatalog = broken(main);
+        brokenAnalysis = broken(analysis);
+        if (brokenCatalog || brokenAnalysis) post({Value(), nullptr, [this] { mendCatalog(); }});
+    });
+}
+
+void Library::Core::mendCatalog() {
+    if (!checking.joinable()) return;
+    checking.join();
+    if (quit || (!brokenCatalog && !brokenAnalysis)) return;
+    const std::string file = brokenCatalog ? sqlite3_db_filename(db, "main") : "";
+    const std::string analysis = brokenAnalysis ? sqlite3_db_filename(db, "analysis") : "";
     sqlite3_close(db);
     db = nullptr;
-    if (broken) emptied(file);
-    if (answers) emptied(analysis);
+    if (brokenCatalog) emptied(file);
+    if (brokenAnalysis) emptied(analysis);
     std::string err;
     if (!openCatalog(err)) openCatalogAt(":memory:", err);
+    catalogVersion = -1;
+    lastPut = {};
+    lookAround();
 }
 
 // The start of a transaction that changes the catalog. Another connection that writes in it is waited for, while the

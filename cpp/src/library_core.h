@@ -273,6 +273,7 @@ struct Library::Core {
     std::map<int, std::function<void(const Value&)>> listeners;
     int nextListener = 0;
     void run();
+    void lookAround();                            // the library's own look
     void serveReads();
     void post(Job job);
     void send(const Value& event);
@@ -298,7 +299,12 @@ struct Library::Core {
     bool openCatalog(std::string& err);
     int openCatalogAt(const std::string& file, std::string& err);
     bool openAnalysis(std::string& err);
+    // The catalog looked through for damage beside the library's thread, which reads meanwhile: in a large one it takes
+    // about a second. mendCatalog waits for that and makes what is damaged again; whatever writes calls it first.
     void checkCatalog();
+    void mendCatalog();
+    std::thread checking;
+    bool brokenCatalog = false, brokenAnalysis = false;   // what it found, once it is joined
     bool begin(std::string* err = nullptr);
     bool catalogHeld = false;                     // another connection did not let go of it in this look
     bool tagsDue = false;                         // the user's tags are others than those in the catalog may be
