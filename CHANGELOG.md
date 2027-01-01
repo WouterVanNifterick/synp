@@ -129,6 +129,8 @@
   have one category each sees no change. 1 catalog query changed.
 - browse.md: what a click and a double click do, program numbers as the synth shows them, when an empty filter may be
   hidden, and what an app for one synth may leave out (section 11).
+- [spec/download.md](spec/download.md), a draft: how a program gets packs and patches from a server, for any app and
+  any synth. Nothing implements it yet.
 
 ## Revision 2, 2026-12-10
 
