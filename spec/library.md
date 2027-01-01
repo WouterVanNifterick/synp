@@ -366,8 +366,8 @@ gives them (catalog.md 3.3), so a client need not hold the whole list.
   their first categories are the same, plus 1 when their synths are the same.
 - **Listed** are the items that meet `query` and share at least one such tag; `key`'s item, the items that hold what
   it holds and the other items of its group are left out. The rows are folded as `search` folds them (a group's row,
-  and the row copies fold into, takes its best score), by score, most first, then in `search`'s order; the first
-  `limit` of them.
+  and the row copies fold into, takes its best score), by score, most first, then by id; the first `limit` of
+  them.
 - A later version also weighs `meta.analysis.descriptors`, where both items have them.
 
 ## 8. Writes

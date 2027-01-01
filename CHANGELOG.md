@@ -79,6 +79,11 @@
   The index is 3.8 MB of a 47 MB catalog, a new catalog fills in the same 8 s, and SQLite's plan of every read is
   as it was. Both conformance runners check the plans of the statements that take a pack's rows out; 4 checks
   more.
+- `search` and `step` give the rows named by the text first (catalog.md 3.3): a row whose name has the text's words and
+  no others, in their order. In id order alone the voice M-Opera was the last of 276 rows for `M-Opera`. `hitsOf` keeps
+  id order, and the new `resultsOf` is search's. `similar` breaks a tie by id, as it did. In FS1x's library of
+  211,457 rows `bass` takes 41 ms where it took 29, and `s`, 90,142 rows, 264 ms where it took 202. 8 catalog queries
+  and 1 library case more.
 
 ## Revision 2, 2026-12-10
 

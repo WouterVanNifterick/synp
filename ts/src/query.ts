@@ -69,6 +69,9 @@ function splitTag(text: string): [string, string] {
   return colon > 0 ? [text.slice(0, colon).toLowerCase(), text.slice(colon + 1)] : ['', text];
 }
 
+/** The words of a token or a name: its runs of letters and numbers. */
+const wordsOf = (text: string): string[] => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
 /** The search box's text sorted: `"two words"` keeps a phrase together as one token. */
 export function parseText(text: string): ParsedText {
   const out: ParsedText = { words: [], categories: [], synths: [], kinds: [], packs: [], creators: [], tags: [] };
@@ -97,7 +100,7 @@ export function parseText(text: string): ParsedText {
       else if (!RESERVED.has(key)) out.tags.push(['any', key, value]);
       continue;
     }
-    out.words.push(...token.split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+    out.words.push(...wordsOf(token));
   }
   return out;
 }
@@ -244,8 +247,7 @@ export interface Page {
  * The rows a query gives, as ids in the packs' order and each pack's own (the items' ids, `schema.ts`). With `fold`
  * (the default), a group whose items match gives one row: its head (the primary) when the head matches, else the first
  * of its items that does, so that a row is always one the query asked for (a DX7 variant under `@dx7`, not its FS1R
- * primary). An item of no group is a row of its own. Then rows that hold the same are one (`foldCopies`). A list keeps
- * these for its query and takes each page of them by `rowsOf`.
+ * primary). An item of no group is a row of its own. Then rows that hold the same are one (`foldCopies`).
  */
 export function hitsOf(sql: Sql, query: CatalogQuery, fold = true): number[] {
   const where = whereOf(sql, query);
@@ -263,6 +265,22 @@ export function hitsOf(sql: Sql, query: CatalogQuery, fold = true): number[] {
   const own = Float64Array.from(JSON.parse(typeof found?.ids === 'string' ? found.ids : '[]') as number[]).sort();
   const contents = JSON.parse(typeof found?.contents === 'string' ? found.contents : '[]') as [number, string, number][];
   return fold ? foldCopies(groupRows(own, JSON.parse(typeof found?.folded === 'string' ? found.folded : '[]') as [number, number][]), contents) : Array.from(own);
+}
+
+/**
+ * The same ids in the order `search` gives them: the rows named by the query's text first, those whose name has its words
+ * and no others, in their order (spec/catalog.md, 3.3). A list keeps these for its query and takes each page by `rowsOf`.
+ */
+export function resultsOf(sql: Sql, query: CatalogQuery, fold = true): number[] {
+  const hits = hitsOf(sql, query, fold);
+  const asked = parseText(query.text ?? '').words.map((word) => word.toLowerCase());
+  if (!asked.length || hits.length < 2) return hits;
+  const named = new Set<number>();
+  for (const row of sql.all('SELECT id, name FROM items WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(hits)])) {
+    const words = wordsOf(String(row.name));
+    if (words.length === asked.length && words.every((word, n) => word.toLowerCase() === asked[n])) named.add(Number(row.id));
+  }
+  return named.size ? [...hits.filter((id) => named.has(id)), ...hits.filter((id) => !named.has(id))] : hits;
 }
 
 /** The rows of the items that matched: those that stand for themselves (`own`, in order), and for each group one. */
@@ -320,9 +338,9 @@ export function rowsOf(sql: Sql, ids: readonly number[]): CatalogRow[] {
   return ids.flatMap((id) => rows.get(id) ?? []);
 }
 
-/** A page of the rows a query gives (`hitsOf`), and how many it gives in all. */
+/** A page of the rows a query gives (`resultsOf`), and how many it gives in all. */
 export function search(sql: Sql, query: CatalogQuery, page: { offset?: number; limit?: number; fold?: boolean } = {}): Page {
-  const hits = hitsOf(sql, query, page.fold ?? true);
+  const hits = resultsOf(sql, query, page.fold ?? true);
   const limit = Math.max(0, Math.min(page.limit ?? 100, 10_000));
   const offset = Math.max(0, page.offset ?? 0);
   return { rows: rowsOf(sql, hits.slice(offset, offset + limit)), total: hits.length };
