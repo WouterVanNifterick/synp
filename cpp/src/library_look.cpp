@@ -1111,6 +1111,12 @@ static void putInOrder(std::vector<T>& list, const std::vector<T>& fresh, const 
         list.insert(std::upper_bound(list.begin(), list.end(), x, [&](const T& a, const T& b) { return walkOrder(path(a), path(b)); }), x);
 }
 
+// The tags new items have from elsewhere: the analysers' and the user's.
+void Library::Core::tagItems(int64_t first, int64_t past) {
+    putAnswers(first, past);
+    putUserTags(first, past);
+}
+
 // A whole pack's rows, in place of those it has.
 bool Library::Core::putPack(const PackInfo& p, const CatalogPack& cp, const PackRecord& record, std::string& err) {
     if (!execSql(db, "BEGIN IMMEDIATE", &err)) return false;
@@ -1129,11 +1135,9 @@ bool Library::Core::putPack(const PackInfo& p, const CatalogPack& cp, const Pack
         }
         {
             StopsWithLibrary stops(db, quit, lookStops);
-            ok = catalogRemoveRows(db, p.slug, err) && catalogPutRows(db, cp, place, err, ofFiles(p));
+            ok = catalogRemoveRows(db, p.slug, err) && catalogPutRows(db, cp, place, err, ofFiles(p), [this](int64_t first, int64_t past) { tagItems(first, past); });
         }
         if (ok) {
-            putAnswers(place * catalogPackSpan(), (place + 1) * catalogPackSpan());
-            tagItems(place * catalogPackSpan(), (place + 1) * catalogPackSpan());
             ok = putRecord(p.slug, record);
         }
     }
@@ -1186,13 +1190,9 @@ bool Library::Core::putFiles(const PackInfo& p, const std::string& was, const st
     std::vector<CatalogRun> put;
     if (ok) {
         StopsWithLibrary stops(db, quit, lookStops);
-        ok = catalogPutFiles(db, part, {paths.begin(), paths.end()}, order, lastPut, put, err);
+        ok = catalogPutFiles(db, part, {paths.begin(), paths.end()}, order, lastPut, put, err, [this](int64_t first, int64_t past) { tagItems(first, past); });
     }
     if (ok) {
-        for (auto& run : put) {
-            putAnswers(run.first, run.last + 1);
-            tagItems(run.first, run.last + 1);
-        }
         // The record as rowsOf would make it: the walk's problems, then the files' in the pack's order.
         kept = true;
         for (auto& u : record.uids)
@@ -1438,45 +1438,66 @@ bool Library::Core::freshState() {
     }
 }
 
+static std::vector<Tag> parsed(const std::vector<std::string>& tags) {
+    std::vector<Tag> out;
+    for (auto& t : tags) out.push_back(parseTag(t));
+    return out;
+}
+
+static const char* const kPutUserTag = "INSERT INTO tags (item, source, key, value) VALUES (?, 'user', ?, ?)";
+
+// The user's tags of items that are in the catalog.
+struct UserTags {
+    Words words;
+    Stmt none, put;
+    explicit UserTags(sqlite3* db) : words(db), none(db, "DELETE FROM tags WHERE item = ? AND source = 'user'"), put(db, kPutUserTag) {}
+    void set(int64_t id, const std::vector<Tag>& tags) {
+        words.out(id);
+        none.number(id).run();
+        for (auto& t : tags) put.number(id).text(t.key).text(t.value).run();
+        words.in(id);
+    }
+};
+
+// The user's tags as the state has them, on the items whose tags are others.
 void Library::Core::putUserTags() {
-    execSql(db, "BEGIN IMMEDIATE");
-    execSql(db, "DELETE FROM tags WHERE source = 'user'");
-    std::set<std::string> keys;
+    std::map<int64_t, std::vector<Tag>> has, due;
+    for (Stmt s(db, "SELECT item, key, value FROM tags WHERE source = 'user' ORDER BY rowid"); s.row();) has[s.i64(0)].push_back({s.str(1), s.str(2)});
     for (auto& m : state.items().members)
-        if (m.second.get("tags")) keys.insert(m.first);
-    putUserTags(keys);
+        if (const Value* tags = m.second.get("tags"))
+            for (auto& f : find(m.first)) due[f.id] = parsed(tags->stringList());
+    for (auto& h : has) due.emplace(h.first, std::vector<Tag>());
+    const auto same = [](const std::vector<Tag>& a, const std::vector<Tag>& b) {
+        return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const Tag& x, const Tag& y) { return x.key == y.key && x.value == y.value; });
+    };
+    execSql(db, "BEGIN IMMEDIATE");
+    UserTags put(db);
+    for (auto& d : due)
+        if (!same(d.second, has[d.first])) put.set(d.first, d.second);
     execSql(db, "COMMIT");
 }
 
 // The user's tags of some keys, on every item that has one.
 void Library::Core::putUserTags(const std::set<std::string>& keys) {
-    Stmt del(db, "DELETE FROM tags WHERE item = ? AND source = 'user'");
-    Stmt put(db, "INSERT INTO tags (item, source, key, value) VALUES (?, 'user', ?, ?)");
+    UserTags put(db);
     for (auto& key : keys) {
-        const std::vector<std::string> tags = state.tags(key);
-        for (auto& f : find(key)) {
-            del.number(f.id).run();
-            for (auto& t : tags) {
-                const Tag tag = parseTag(t);
-                put.number(f.id).text(tag.key).text(tag.value).run();
-            }
-        }
+        const std::vector<Tag> tags = parsed(state.tags(key));
+        for (auto& f : find(key)) put.set(f.id, tags);
     }
 }
 
-void Library::Core::tagItems(int64_t from, int64_t to) {
-    std::unordered_map<std::string, std::vector<std::string>> tagged;
-    for (auto& m : state.items().members)
-        if (const Value* tags = m.second.get("tags")) tagged[m.first] = tags->stringList();
-    if (tagged.empty()) return;
+// The user's tags on new items, whose words are not in yet.
+void Library::Core::putUserTags(int64_t first, int64_t past) {
+    if (state.items().members.empty()) return;
+    std::unordered_map<std::string, std::vector<int64_t>> ids;
     Stmt items(db, "SELECT i.id, coalesce(i.key, q.key || '#' || i.entry) FROM items i LEFT JOIN items q ON q.id = i.parent WHERE i.id >= ? AND i.id < ?");
-    Stmt put(db, "INSERT INTO tags (item, source, key, value) VALUES (?, 'user', ?, ?)");
-    for (items.number(from).number(to); items.row();)
-        if (const auto it = tagged.find(items.str(1)); it != tagged.end())
-            for (auto& t : it->second) {
-                const Tag tag = parseTag(t);
-                put.number(items.i64(0)).text(tag.key).text(tag.value).run();
-            }
+    for (items.number(first).number(past); items.row();) ids[items.str(1)].push_back(items.i64(0));
+    Stmt put(db, kPutUserTag);
+    for (auto& m : state.items().members)
+        if (const Value* tags = m.second.get("tags"))
+            if (const auto it = ids.find(m.first); it != ids.end())
+                for (int64_t id : it->second)
+                    for (auto& t : parsed(tags->stringList())) put.number(id).text(t.key).text(t.value).run();
 }
 
 // ---- keys ----------------------------------------------------------------------------------------------------------

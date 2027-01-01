@@ -3,6 +3,7 @@
 // milliseconds and checks nothing, so it is no test of the suite.
 //
 //   synp_library_speed <work folder> [<sounds in the pack> ...]
+#include "synp/catalog.h"
 #include "synp/json.h"
 #include "synp/library.h"
 #include "synp/synp.h"
@@ -86,7 +87,7 @@ int main(int argc, char** argv) {
     std::vector<int> sizes;
     for (int k = 2; k < argc; ++k) sizes.push_back(std::atoi(argv[k]));
     if (sizes.empty()) sizes = {100, 1000, 10000};
-    std::printf("%8s %8s %8s %8s %8s %8s %8s %8s %8s %8s\n", "sounds", "open", "look", "save", "over", "edit", "star", "remove", "32 saves", "batch 32");
+    std::printf("%8s %8s %8s %8s %8s %8s %8s %8s %8s %8s %8s %8s %8s\n", "sounds", "open", "look", "save", "over", "edit", "star", "remove", "32 saves", "batch 32", "tag", "tag all", "MB");
     for (const int size : sizes) {
         const fs::path work = fs::absolute(argv[1]) / std::to_string(size);
         std::error_code ec;
@@ -148,8 +149,23 @@ int main(int argc, char** argv) {
             r.set("requests", list);
             ask(r);
         });
-        std::printf("%8d %8.0f %8.1f %8.1f %8.1f %8.1f %8.1f %8.1f %8.0f %8.0f\n", size, open, look, saved, over, edit, star, removed, many, batch);
-        lib.reset();
+        Value keys = Value::array();
+        const Value found = ask(json("{\"op\":\"search\",\"query\":{},\"limit\":10000}"));
+        for (auto& r : found.get("rows")->items) keys.items.push_back(*r.get("key"));
+        const double tag = middle(5, [&] {
+            Value r = json("{\"op\":\"tag\",\"add\":[\"gig " + std::to_string(++n) + "\"]}");
+            r.set("keys", Value::array({keys.items[keys.items.size() / 2]}));
+            ask(r);
+        });
+        const double tagAll = ms([&] {
+            Value r = json("{\"op\":\"tag\",\"add\":[\"mine\"]}");
+            r.set("keys", keys);
+            ask(r);
+        });
+        lib.reset();   // the log goes into the catalog
+        const double mb = (double)fs::file_size(work / "data" / ("catalog-" + std::to_string(synp::kCatalogSchema) + ".sqlite"), ec) / 1e6;
+        std::printf("%8d %8.0f %8.1f %8.1f %8.1f %8.1f %8.1f %8.1f %8.0f %8.0f %8.1f %8.0f %8.1f\n", size, open, look, saved, over, edit, star, removed,
+                    many, batch, tag, tagAll, mb);
         fs::remove_all(work, ec);
     }
     return 0;

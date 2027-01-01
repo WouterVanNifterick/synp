@@ -137,6 +137,7 @@ void Library::Core::analyse(Job job) {
             Value keys = Value::array();
             std::string err;
             if (!execSql(db, "BEGIN IMMEDIATE", &err)) fail("io", err);
+            Words words(db);
             for (auto& w : *work) {
                 if (w.answers.size() < w.by.size()) break;   // the library closes
                 ++done;
@@ -155,7 +156,11 @@ void Library::Core::analyse(Job job) {
                            "WHERE i.content = ? OR i.key = ? OR i.parent IN (SELECT id FROM items WHERE content = ?)");
                 s.text(w.holds).text(w.holds).text(w.holds.substr(0, w.holds.find('#')));
                 while (s.row()) ids.push_back(s.i64(0)), slugs.insert(s.str(1));
-                for (int64_t id : ids) putAnswers(id, id + 1);
+                for (int64_t id : ids) {
+                    words.out(id);
+                    putAnswers(id, id + 1);
+                    words.in(id);
+                }
             }
             if (!execSql(db, "COMMIT", &err)) {
                 execSql(db, "ROLLBACK");

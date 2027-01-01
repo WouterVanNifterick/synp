@@ -267,6 +267,15 @@ int main(int argc, char** argv) {
     std::this_thread::sleep_for(std::chrono::milliseconds(400));
     check(!told("refresh", "") && !told("state", ""), "and told once");
 
+    // Another's tags are words here too, also when a write of its own reads the state first
+    const auto words = [&](const std::string& text) { return rows("{\"text\":\"" + text + "\"}").size(); };
+    const std::string tagged = rows("{}")[4].get("key")->str();
+    other("{\"op\":\"tag\",\"keys\":[\"" + tagged + "\"],\"add\":[\"sunday\"]}");
+    check(waitFor([&] { return words("sunday") == 1; }), "another's tag is found by its word");
+    other("{\"op\":\"tag\",\"keys\":[\"" + tagged + "\"],\"add\":[\"monday\"],\"remove\":[\"sunday\"]}");
+    star(0);
+    check(waitFor([&] { return words("monday") == 1 && words("sunday") == 0; }), "and after a write of its own");
+
     // A write of its own reads another's star before the library's next look does: that is told still
     clear();
     for (int k = 0; k < 3; ++k) {

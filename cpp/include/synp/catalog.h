@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 // synp/catalog.h - the patch library's catalog, catalog.sqlite: packs and their items as the tables of
-// spec/catalog.md (schema 7), written with synp's own SQL (sql/schema.sql and the named statements of
+// spec/catalog.md (schema 8), written with synp's own SQL (sql/schema.sql and the named statements of
 // sql/catalog.sql, built in), so that every implementation's catalog is made by the same statements. A host gives
 // the rows: its own library's, or packs as an index.json gives them (test/conformance.cpp). query.h reads it.
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -13,7 +14,7 @@ struct sqlite3;
 
 namespace synp {
 
-constexpr int kCatalogSchema = 7;
+constexpr int kCatalogSchema = 8;
 
 // An item as the catalog keeps it: a patch file, a bank, one patch of a bank, or an entry of a patch.
 struct CatalogItem {
@@ -73,8 +74,10 @@ bool buildCatalog(sqlite3* db, const CatalogData& data, std::string& err);
 // the caller's transaction (BEGIN with PRAGMA defer_foreign_keys = ON, then COMMIT), so that a caller reads a pack's
 // stamp and chooses its place in the transaction that puts it in. False, with err saying why.
 bool catalogTables(sqlite3* db, const std::string& builder, std::string& err);
+// Tags the caller has for the items with ids from first to before past, put in before the words that hold them are.
+using CatalogTags = std::function<void(int64_t first, int64_t past)>;
 // With room, the rows' ids leave room for files put in between them later (spec/catalog.md, 2.4).
-bool catalogPutRows(sqlite3* db, const CatalogPack& pack, int64_t place, std::string& err, bool room = false);
+bool catalogPutRows(sqlite3* db, const CatalogPack& pack, int64_t place, std::string& err, bool room = false, const CatalogTags& tags = {});
 bool catalogRemoveRows(sqlite3* db, const std::string& slug, std::string& err);
 // Some files of a pack changed in place (spec/catalog.md, 2.4): those at the paths gone taken out; then part's, which
 // is the pack with its changed files and their items alone, in their order, and its new stamp, put in where order, the
@@ -85,7 +88,7 @@ struct CatalogRun {
     int64_t first = 0, last = 0;
 };
 bool catalogPutFiles(sqlite3* db, const CatalogPack& part, const std::vector<std::string>& gone, const std::vector<std::string>& order,
-                     CatalogRun& last, std::vector<CatalogRun>& in, std::string& err);
+                     CatalogRun& last, std::vector<CatalogRun>& in, std::string& err, const CatalogTags& tags = {});
 int64_t catalogPackSpan();   // 2^24: a pack's rows have the ids from place × this
 
 // The stamp the catalog at path was made with; "" when there is none, it cannot be read, or its schema is another.

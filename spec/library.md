@@ -98,7 +98,7 @@ opens. From then on the library holds every path absolute, so the working direct
 
 | File | |
 | --- | --- |
-| `catalog-<schema>.sqlite` | the catalog (section 5): `catalog-7.sqlite` for catalog.md's schema 7. A library never changes a catalog of another schema, so two versions of an app keep a catalog each |
+| `catalog-<schema>.sqlite` | the catalog (section 5): `catalog-8.sqlite` for catalog.md's schema 8. A library never changes a catalog of another schema, so two versions of an app keep a catalog each |
 | `library-state.json` | the user's state (format.md, section 8) |
 | `library-journal.jsonl` | the journal (section 9) |
 | `library.lock` | the lock between processes (2.2) |

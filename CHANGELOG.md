@@ -135,6 +135,9 @@
   made outside the library. Ids may leave room between files, in a catalog that is kept current. New: the test
   `library-same` compares the catalog after random writes with one built afresh, and `synp_library_speed` measures.
 - The user's tags are on every item with the key, where they were on one of them only. 1 library case more.
+- A search word also finds a sound by its categories, the shared ones and the synth's own, by the values of its
+  generated tags (`mono`, `Warm`) and by the user's tags (catalog.md 2.5 and 3.2). `pad` finds what is in SynPad.
+  Catalog schema 8: only the view `items_words` changed. 3 catalog queries and 1 library case more.
 
 ## Revision 2, 2026-12-10
 

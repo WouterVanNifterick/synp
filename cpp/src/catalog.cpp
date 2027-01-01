@@ -248,7 +248,7 @@ std::vector<int64_t> firstItems(const Pack& p) {
 
 // One pack's rows at ids from place × 2^24 (spec/catalog.md, Putting a pack in), inside the caller's transaction. With
 // room its items' ids are spread over the middle half of the pack's, each file's id its first item's (2.4).
-bool putRows(sqlite3* db, Builder& put, const Pack& p, int64_t place, bool room, std::string& err) {
+bool putRows(sqlite3* db, Builder& put, const Pack& p, int64_t place, bool room, const CatalogTags& tags, std::string& err) {
     if (place < 1 || place > kMostId / kPackSpan || (int64_t)p.files.size() >= kPackSpan || (int64_t)p.items.size() >= kPackSpan) {
         err = "the pack " + p.slug + " does not fit the catalog's ids";
         return false;
@@ -278,6 +278,7 @@ bool putRows(sqlite3* db, Builder& put, const Pack& p, int64_t place, bool room,
         if (!putItem(put, p, r, place, itemId((int)at), fileId(r.file), itemId(r.parent), itemId(head[at]), variants[at], programs[at]))
             return failed();
     }
+    if (tags) tags(first, first + kPackSpan);
     if (!put.words.number(first).number(first + kPackSpan).run() || !put.grams.number(first).number(first + kPackSpan).run()) return failed();
     return true;
 }
@@ -286,7 +287,7 @@ bool putRows(sqlite3* db, Builder& put, const Pack& p, int64_t place, bool room,
 bool putPack(sqlite3* db, Builder& put, const Pack& p, int64_t place, std::string& err) {
     // A variant may come before the head it names: the references hold once the pack is in.
     if (!exec(db, "BEGIN; PRAGMA defer_foreign_keys = ON;", err)) return false;
-    if (putRows(db, put, p, place, false, err) && exec(db, "COMMIT", err)) return true;
+    if (putRows(db, put, p, place, false, {}, err) && exec(db, "COMMIT", err)) return true;
     std::string ignored;
     exec(db, "ROLLBACK", ignored);
     return false;
@@ -334,13 +335,13 @@ bool buildCatalog(sqlite3* db, const CatalogData& data, std::string& err) { retu
 
 bool catalogTables(sqlite3* db, const std::string& builder, std::string& err) { return makeTables(db, builder, "", err); }
 
-bool catalogPutRows(sqlite3* db, const CatalogPack& pack, int64_t place, std::string& err, bool room) {
+bool catalogPutRows(sqlite3* db, const CatalogPack& pack, int64_t place, std::string& err, bool room, const CatalogTags& tags) {
     Builder put(db);
     if (!put.ok()) {
         err = sqlite3_errmsg(db);
         return false;
     }
-    return putRows(db, put, pack, place, room, err);
+    return putRows(db, put, pack, place, room, tags, err);
 }
 
 bool catalogRemoveRows(sqlite3* db, const std::string& slug, std::string& err) {
@@ -437,7 +438,7 @@ static bool numbered(const std::string& path) {
 }
 
 bool catalogPutFiles(sqlite3* db, const CatalogPack& part, const std::vector<std::string>& gone, const std::vector<std::string>& order,
-                     CatalogRun& last, std::vector<CatalogRun>& in, std::string& err) {
+                     CatalogRun& last, std::vector<CatalogRun>& in, std::string& err, const CatalogTags& tags) {
     auto failed = [&] {
         err = sqlite3_errmsg(db);
         return false;
@@ -552,6 +553,7 @@ bool catalogPutFiles(sqlite3* db, const CatalogPack& part, const std::vector<std
             if (!r.group.empty() && r.entry < 0) groups.insert(r.group);
         }
         last = {start, start + many - 1};
+        if (tags) tags(start, start + many);
         if (!put.words.number(start).number(start + many).run() || !put.grams.number(start).number(start + many).run()) return failed();
         in.push_back(last);
         before = start;

@@ -1534,6 +1534,27 @@
       ]
     },
     {
+      "name": "a word finds the user's tags, and no more once they are undone",
+      "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "sunday" } }, "expect": { "ok": { "total": 0 } } },
+        { "request": { "op": "tag", "keys": ["h:e6a09281195f9b9e"], "add": ["set:Sunday gig", "slot 7"] }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "sunday" } }, "expect": { "ok": { "total": 1 } } },
+        { "request": { "op": "search", "query": { "text": "dark unda" } }, "expect": { "ok": { "total": 1 } } },
+        { "request": { "op": "search", "query": { "text": "gi 7" } }, "expect": { "ok": { "total": 1 } } },
+        { "request": { "op": "tag", "keys": ["h:e6a09281195f9b9e"], "add": ["late"], "remove": ["slot 7"] }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "7 sunday" } }, "expect": { "ok": { "total": 0 } } },
+        { "request": { "op": "search", "query": { "text": "sunday late" } }, "expect": { "ok": { "total": 1 } } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "late" } }, "expect": { "ok": { "total": 0 } } },
+        { "request": { "op": "search", "query": { "text": "slot" } }, "expect": { "ok": { "total": 1 } } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "sunday" } }, "expect": { "ok": { "total": 0 } } },
+        { "request": { "op": "search", "query": { "text": "dark" } }, "expect": { "ok": { "total": 1 } } }
+      ]
+    },
+    {
       "name": "search gives its rows their tags when asked, but the user's own and those the user hid",
       "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
       "steps": [

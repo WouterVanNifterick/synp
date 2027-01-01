@@ -188,6 +188,19 @@ private:
 };
 bool execSql(sqlite3* db, const char* sql, std::string* err = nullptr);
 
+// An item's words taken out of the indexes before its tags change, and put in after (catalog.md, 2.5).
+class Words {
+public:
+    explicit Words(sqlite3* db)
+        : noWords_(db, sql("remove_words")), noGrams_(db, sql("remove_grams")), words_(db, sql("put_words")), grams_(db, sql("put_grams")) {}
+    void out(int64_t id) { run(noWords_, id), run(noGrams_, id); }
+    void in(int64_t id) { run(words_, id), run(grams_, id); }
+private:
+    Stmt noWords_, noGrams_, words_, grams_;
+    static const char* sql(const char* name) { return catalogStatements().at(name).c_str(); }
+    static void run(Stmt& s, int64_t id) { s.number(id).number(id + 1).run(); }
+};
+
 // A file or folder of a pack, in its source.
 struct Place {
     int source = -1;
@@ -311,7 +324,8 @@ struct Library::Core {
     std::string seenOf(const lib::PackInfo& p) const;
     void putUserTags();                           // all of them
     void putUserTags(const std::set<std::string>& keys);
-    void tagItems(int64_t from, int64_t to);      // the user's, on new items with these ids
+    void putUserTags(int64_t first, int64_t past);   // on new items
+    void tagItems(int64_t first, int64_t past);
     bool freshState();
     const lib::PackInfo* packOf(const std::string& slug) const;
     const lib::PackInfo& packAt(const lib::Place& at, std::string& inPack) const;
@@ -334,7 +348,7 @@ struct Library::Core {
     std::string waitingQuery;
     bool openAnalysis(std::string& err);
     void analyse(Job job);
-    void putAnswers(int64_t from, int64_t to);    // those kept, as tags of the items with these ids
+    void putAnswers(int64_t from, int64_t to);    // those kept, as tags of the items with these ids; their words are the caller's
 
     // ---- the state and the journal (library_writes.cpp)
     State state;
