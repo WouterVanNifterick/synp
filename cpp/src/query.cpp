@@ -644,15 +644,15 @@ std::vector<CatalogRow> Catalog::copiesOf(const std::string& key) {
 std::vector<FacetCount> Catalog::facetCounts(const CatalogQuery& query, Facet facet) {
     error_.clear();
     const Where w = whereOf(*this, query, &facet);
-    if (facet == Facet::Creator) {
-        // Each creator of an item once, as written; most first, then by value.
+    if (facet == Facet::Creator || facet == Facet::Category) {
+        // Each line of an item's once, as written; most first, then by value.
+        const std::string column = facet == Facet::Creator ? "i.creators" : "i.category";
         std::map<std::string, int64_t> counts;
-        Rows r(db_, w.with() + "SELECT i.creators FROM items i " + w.where(), w.all(), error_);
+        Rows r(db_, w.with() + "SELECT " + column + " AS lines, count(*) AS n FROM items i " + w.where() + " GROUP BY " + column, w.all(), error_);
         while (r.next()) {
-            std::set<std::string> mine;
-            for (const std::string& c : linesOf(r.text(0)))
-                if (!c.empty()) mine.insert(c);
-            for (const std::string& c : mine) ++counts[c];
+            const std::vector<std::string> lines = linesOf(r.text("lines"));
+            for (const std::string& line : std::set<std::string>(lines.begin(), lines.end()))
+                if (!line.empty()) counts[line] += r.number("n", 0);
         }
         std::vector<FacetCount> out;
         for (auto& [value, n] : counts) out.push_back({value, n});
@@ -665,11 +665,9 @@ std::vector<FacetCount> Catalog::facetCounts(const CatalogQuery& query, Facet fa
                   " GROUP BY i.pack) c JOIN packs p ON p.id = c.pack";
     } else {
         const std::string value =
-            facet == Facet::Kind             ? "i.kind"
-            : facet == Facet::Synth          ? "i.synth"
-            : facet == Facet::CategoryNative ? "i.category_native"
-                                             : "CASE WHEN instr(i.category, char(10)) > 0 THEN substr(i.category, 1, instr(i.category, char(10)) - 1) "
-                                      "ELSE i.category END";
+            facet == Facet::Kind    ? "i.kind"
+            : facet == Facet::Synth ? "i.synth"
+                                    : "i.category_native";
         counted = "SELECT " + value + " AS value, count(*) AS n FROM items i " + w.where() + " GROUP BY value HAVING value IS NOT NULL";
     }
     std::vector<FacetCount> out;

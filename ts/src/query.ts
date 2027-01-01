@@ -376,22 +376,31 @@ export function entriesOf(sql: Sql, key: string): CatalogRow[] {
   return id === undefined ? [] : sql.all(`${ROWS} WHERE i.parent = ? ORDER BY i.id`, [id]).map(rowOf);
 }
 
-const FACET_VALUE: Readonly<Record<Exclude<Facet, 'pack'>, string>> = {
+const FACET_VALUE: Readonly<Record<Exclude<Facet, 'pack' | 'category'>, string>> = {
   kind: 'i.kind',
   synth: 'i.synth',
-  category: "CASE WHEN instr(i.category, char(10)) > 0 THEN substr(i.category, 1, instr(i.category, char(10)) - 1) ELSE i.category END",
   categoryNative: 'i.category_native',
 };
 
 /** How many items each value of a facet has under the query, the facet's own choice left out; most first. */
 export function facetCounts(sql: Sql, query: CatalogQuery, facet: Facet): { value: string; count: number }[] {
   const where = whereOf(sql, query, facet);
+  const params = [...where.setParams, ...where.params];
+  if (facet === 'category') {
+    // Each line of an item's once.
+    const counts = new Map<string, number>();
+    for (const row of sql.all(`${withSql(where)}SELECT i.category AS lines, count(*) AS n FROM items i ${whereSql(where)} GROUP BY i.category`, params))
+      for (const line of new Set(split(row.lines))) if (line) counts.set(line, (counts.get(line) ?? 0) + Number(row.n));
+    return [...counts]
+      .map(([value, count]) => ({ value, count }))
+      .sort((a, b) => b.count - a.count || (a.value < b.value ? -1 : 1));
+  }
   const counted =
     facet === 'pack'
       ? `SELECT p.slug AS value, c.n FROM (SELECT i.pack, count(*) AS n FROM items i ${whereSql(where)} GROUP BY i.pack) c JOIN packs p ON p.id = c.pack`
       : `SELECT ${FACET_VALUE[facet]} AS value, count(*) AS n FROM items i ${whereSql(where)} GROUP BY value HAVING value IS NOT NULL`;
   return sql
-    .all(`${withSql(where)}${counted} ORDER BY n DESC, value`, [...where.setParams, ...where.params])
+    .all(`${withSql(where)}${counted} ORDER BY n DESC, value`, params)
     .map((row) => ({ value: String(row.value), count: Number(row.n) }));
 }
 

@@ -124,6 +124,9 @@
   step more.
 - `search` with `tags` gives each row the creator's and the generated tags, without those the user hid. Without it an
   answer is as it was. 1 library case more.
+- The `category` facet counts an item under each of its categories (catalog.md 3.4), as a search for one finds it. It
+  counted only the first, so a pad that is also a lead was found under Lead and not in its count. An app whose sounds
+  have one category each sees no change. 1 catalog query changed.
 
 ## Revision 2, 2026-12-10
 

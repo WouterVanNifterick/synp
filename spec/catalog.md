@@ -235,7 +235,8 @@ itself among them, whether the query matches them or not; 1 when its content is 
 - **Facets.** A facet counts, for each of its values, the items that meet every condition except the facet's own:
   `GROUP BY` the value, most first, then by value.
   - `kind` and `synth` count their column.
-  - `category` counts the first category line.
+  - `category` counts an item once under each of its category lines, so that its counts can add up to more than the
+    items: a pad that is also a lead is found by both, and counted by both.
   - `categoryNative` counts `category_native`, the synth's own category as written (an FS1R's `Gt`). Its own
     condition is the category's, as `category`'s is, since a query's `category` matches either (3.2).
   - `pack` counts the pack's slug.

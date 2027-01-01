@@ -17,7 +17,7 @@ without restoring it (`get`'s `version`), and bounds what the history and the tr
 analysers, which work out tags by playing a patch or in any way the app has (11.2). Revision 9 gives a pack's cover
 (`pack`'s `cover`) and lists a copy of a pack beside it (3.2). Revision 10 reads a built-in pack's `pack.json` and
 `items.json` (3.1). Revision 11 lists in `packs` what the last look could not take,
-and gives `search`'s rows their tags (`tags`). It becomes version 1 when the C++ implementation passes
+gives `search`'s rows their tags (`tags`), and counts an item in each of its categories (catalog.md 3.4). It becomes version 1 when the C++ implementation passes
 all of `conformance/library/` and two apps use it.
 
 ## 1. What an app gives and what it gets
