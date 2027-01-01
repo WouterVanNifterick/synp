@@ -45,6 +45,11 @@ The bar that shows the loaded patch.
 - **A row** shows the star, the colour mark, the program number, the name (the largest), the category, and smaller and
   muted, the pack or bank. A list of banks shows each one's number in a narrow column of its own: `5 | Live`,
   `Int | Internal`. Hovering a number shows what MIDI selects it by: "MSB 5, program 12".
+- **The mouse.** A click moves the cursor to a row and, with audition on, plays it; the loaded patch stays loaded. A
+  double click loads it. An app that cannot play a patch without loading it loads on a click. A click on the star only
+  changes the star.
+- **Program numbers.** The library counts from 1. The list shows the number as the synth itself does: the V50's first is
+  00.
 - **Other synths.** A patch the app cannot play is not listed (`plays`, catalog.md 3.2) until the user turns on "Show
   other synths". It is never an error.
 - **Variants** fold into their group's row (`fold`), with their count; opening the row shows them.
@@ -86,7 +91,8 @@ All three are the user's (`library-state.json`): they work on read-only packs to
 
 - **The search box** takes the catalog's text (catalog.md 3.1): words, `#category`, `@synth`, `key:value`.
 - **Filters** for category, character (Bright, Dark, Slow, Fast …) and feature (mono, poly, fseq, formant …), with the
-  counts of `facets` and `tags`. A filter with no items left is dimmed, not hidden, so the row of filters does not move.
+  counts of `facets` and `tags`. A filter with no items left is dimmed, so the row does not move; an app that shows all
+  categories in one row MAY hide the empty ones, but never the one that is chosen.
 - **Similar.** Any patch offers "Similar", which shows `similar`'s rows (library.md 7.2) as a view.
 
 ## 8. Keys
@@ -120,3 +126,10 @@ An app gives ◀ and ▶ keys of its own choosing, which work outside text field
 - Leave empty space beside a list that scrolls.
 - Put ◀ and ▶ far apart, or make them small.
 - Make the user press a button to search.
+
+## 11. What a small app may leave out
+
+An app for one synth MAY have one form in place of two, and MAY leave out colour marks, junk, `rating`, variants,
+versions, Similar, the character filters and the trash. What it leaves out does no harm: it keeps the marks, junk and
+variants other apps set, hides junk, and folds variants as `fold` does. It always has the search, the star, the category
+filters, where a sound is from, and undo.

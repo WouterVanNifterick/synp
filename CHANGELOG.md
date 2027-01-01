@@ -127,6 +127,8 @@
 - The `category` facet counts an item under each of its categories (catalog.md 3.4), as a search for one finds it. It
   counted only the first, so a pad that is also a lead was found under Lead and not in its count. An app whose sounds
   have one category each sees no change. 1 catalog query changed.
+- browse.md: what a click and a double click do, program numbers as the synth shows them, when an empty filter may be
+  hidden, and what an app for one synth may leave out (section 11).
 
 ## Revision 2, 2026-12-10
 
