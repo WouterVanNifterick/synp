@@ -25,18 +25,6 @@ struct Work {
 
 } // namespace
 
-bool Library::Core::openAnalysis(std::string& err) {
-    if (config.analysers.empty()) return true;
-    const std::string file = u8s(u8(config.userData) / "analysis.sqlite");
-    if (!Stmt(db, "ATTACH DATABASE ? AS analysis").text(file).run()) {
-        err = "cannot open " + file;
-        return false;
-    }
-    return execSql(db, "PRAGMA analysis.journal_mode = WAL;"
-                       "CREATE TABLE IF NOT EXISTS analysis.answers (holds TEXT NOT NULL, key TEXT NOT NULL, version TEXT NOT NULL,"
-                       " value TEXT NOT NULL, PRIMARY KEY (holds, key, value)) WITHOUT ROWID;", &err);   // value '' for none
-}
-
 void Library::Core::putAnswers(int64_t from, int64_t to) {
     const std::string answered = kItems + "CROSS JOIN analysis.answers a WHERE a.holds = " + kHolds +
                                  " AND a.key = ? AND a.version = ? AND a.value <> '' AND i.id >= ? AND i.id < ?";
@@ -136,7 +124,7 @@ void Library::Core::analyse(Job job) {
             std::set<std::string> slugs;
             Value keys = Value::array();
             std::string err;
-            if (!execSql(db, "BEGIN IMMEDIATE", &err)) fail("io", err);
+            if (!begin(&err)) fail("io", err);
             Words words(db);
             for (auto& w : *work) {
                 if (w.answers.size() < w.by.size()) break;   // the library closes

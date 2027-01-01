@@ -106,7 +106,8 @@ bool isLink(const fs::directory_entry& e);
 // The library's lock between processes (2.2): held by the operating system, so a process that ends lets it go.
 class FileLock {
 public:
-    explicit FileLock(const fs::path& file);
+    // Waits for who holds it, for up to 10 seconds; waiting is called meanwhile, and may end it by throwing.
+    FileLock(const fs::path& file, const std::function<void()>& waiting);
     ~FileLock();
     FileLock(const FileLock&) = delete;
     FileLock& operator=(const FileLock&) = delete;
@@ -292,7 +293,15 @@ struct Library::Core {
     std::set<std::string> others;                 // packs another process changed in the catalog, not told yet
     std::vector<std::vector<Value>> indexDocs;    // each source's index documents, parsed
     std::vector<std::string> rawExts;
+    // ---- the catalog's file (library_catalog.cpp)
     bool openCatalog(std::string& err);
+    int openCatalogAt(const std::string& file, std::string& err);
+    bool openAnalysis(std::string& err);
+    void checkCatalog();
+    bool begin(std::string* err = nullptr);
+    bool catalogHeld = false;                     // another connection did not let go of it in this look
+    bool tagsDue = false;                         // the user's tags could not go in
+    bool ownLook = false;                         // the library's own look goes on, not a request
     // { changed, problems }. Of a pack whose stamp changed, only the files that changed are read and put in again, those
     // a write names among them; the whole pack with force, or when more of it changed. One that mayStop ends
     // when the library closes: before the next pack or file it would read, or while a pack's rows go in, that pack
@@ -346,7 +355,6 @@ struct Library::Core {
     std::deque<Job> analyses;                     // the requests after it
     std::deque<int64_t> waiting;                  // the items without an answer that waitingQuery finds, until something changes
     std::string waitingQuery;
-    bool openAnalysis(std::string& err);
     void analyse(Job job);
     void putAnswers(int64_t from, int64_t to);    // those kept, as tags of the items with these ids; their words are the caller's
 

@@ -1088,7 +1088,9 @@ Value Library::Core::writes(const std::string& op, const Value& r, bool& handled
 
     const bool dry = optBool(r, "dryRun", false);
     std::unique_ptr<FileLock> lock;
-    if (!dry) lock = std::make_unique<FileLock>(u8(config.userData) / "library.lock");
+    if (!dry) lock = std::make_unique<FileLock>(u8(config.userData) / "library.lock", [&] {
+        if (quit) throw Closing();
+    });
     readState(true);
     readJournal(true);
 

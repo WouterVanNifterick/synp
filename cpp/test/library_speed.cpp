@@ -25,7 +25,7 @@ namespace {
 // Made-up SysEx as long as a 4-operator voice.
 std::vector<uint8_t> sound(int n) {
     std::vector<uint8_t> out = {0xF0, 0x7D};
-    for (int k = 0; k < 130; ++k) out.push_back((uint8_t)((n >> (k % 3 * 7)) + k & 0x7F));
+    for (int k = 0; k < 130; ++k) out.push_back((uint8_t)(((n >> (k % 3 * 7)) + k) & 0x7F));
     out.push_back(0xF7);
     return out;
 }
@@ -38,7 +38,7 @@ void makePack(const fs::path& dir, int sounds) {
     fs::create_directories(dir);
     for (int n = 0; n < sounds; ++n) {
         synp::Patch p;
-        char uid[27], name[32];
+        char uid[40], name[40];
         std::snprintf(uid, sizeof uid, "01JF6Y8Q4ZKQ7M0F3V%08d", n);
         std::snprintf(name, sizeof name, "Sound %05d", n);
         Value list = Value::array(), one = Value::object();
@@ -61,7 +61,7 @@ void makePack(const fs::path& dir, int sounds) {
 
 Value save(const std::string& name, int n) {
     Value r = Value::object(), meta = Value::object(), pay = Value::object();
-    meta.set("name", Value::string(name));
+    meta.set("name", Value::string(name + std::to_string(n)));
     meta.set("kind", Value::string("voice"));
     pay.set("file", Value::string(synp::kSysex));
     pay.set("type", Value::string("sysex"));
@@ -130,9 +130,9 @@ int main(int argc, char** argv) {
         });
         const double look = middle(5, [&] { ask(refresh); });
         std::string key;
-        const double saved = middle(5, [&] { key = ask(save("New " + std::to_string(++n), n)).get("key")->str(); });
+        const double saved = middle(5, [&] { key = ask(save("New ", ++n)).get("key")->str(); });
         const double over = middle(5, [&] {
-            Value r = save("New", ++n);
+            Value r = save("Over ", ++n);
             r.set("replace", Value::string(key));
             ask(r);
         });
@@ -141,11 +141,11 @@ int main(int argc, char** argv) {
         const double star = middle(6, [&] { ask(json("{\"op\":\"star\",\"keys\":[\"" + key + "\"],\"on\":" + ((on = !on) ? "true" : "false") + "}")); });
         const double removed = ms([&] { ask(json("{\"op\":\"remove\",\"keys\":[\"" + key + "\"]}")); });
         const double many = ms([&] {
-            for (int k = 0; k < 32; ++k) ask(save("Bank " + std::to_string(++n), n));
+            for (int k = 0; k < 32; ++k) ask(save("Bank ", ++n));
         });
         const double batch = ms([&] {
             Value r = json("{\"op\":\"batch\",\"requests\":[]}"), list = Value::array();
-            for (int k = 0; k < 32; ++k) list.items.push_back(save("Batch " + std::to_string(++n), n));
+            for (int k = 0; k < 32; ++k) list.items.push_back(save("Batch ", ++n));
             r.set("requests", list);
             ask(r);
         });

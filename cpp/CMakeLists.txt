@@ -73,7 +73,7 @@ if(SYNP_CATALOG)
   target_link_libraries(synp_catalog PUBLIC synp ${_synp_sqlite})
   synp_flags(synp_catalog)
 
-  add_library(synp_library STATIC src/library.cpp src/library_files.cpp src/library_look.cpp src/library_reads.cpp
+  add_library(synp_library STATIC src/library.cpp src/library_catalog.cpp src/library_files.cpp src/library_look.cpp src/library_reads.cpp
               src/library_writes.cpp src/library_manage.cpp src/library_analyse.cpp src/character.cpp)
   add_library(synp::library ALIAS synp_library)
   target_link_libraries(synp_library PUBLIC synp_catalog)
@@ -118,6 +118,11 @@ if(SYNP_TESTS)
     synp_flags(synp_library_shared)
     add_test(NAME library-shared COMMAND synp_library_shared "${CMAKE_CURRENT_BINARY_DIR}/library-shared" $<TARGET_FILE:synp_cli>
              "${SYNP_ROOT}/conformance/library/strings.synpack")
+    # What stands in a library's way (library.md, 2.2 and 5): locks held, a damaged catalog, a write that fails half way.
+    add_executable(synp_library_stuck test/library_stuck.cpp)
+    target_link_libraries(synp_library_stuck PRIVATE synp_library)
+    synp_flags(synp_library_stuck)
+    add_test(NAME library-stuck COMMAND synp_library_stuck "${CMAKE_CURRENT_BINARY_DIR}/library-stuck")
     # The analysers (library.md, 11.2) in a program: beside other requests, a library closed under them, and character.h.
     add_executable(synp_library_analyse test/library_analyse.cpp)
     target_link_libraries(synp_library_analyse PRIVATE synp_library)

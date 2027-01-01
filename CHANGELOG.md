@@ -138,6 +138,11 @@
 - A search word also finds a sound by its categories, the shared ones and the synth's own, by the values of its
   generated tags (`mono`, `Warm`) and by the user's tags (catalog.md 2.5 and 3.2). `pad` finds what is in SynPad.
   Catalog schema 8: only the view `items_words` changed. 3 catalog queries and 1 library case more.
+- What stands in a library's way no longer stops it (library.md, 2.2 and 5). A write waits 10 seconds at most for another
+  process's lock, and closing does not wait for it at all. A catalog another connection holds does not keep the library
+  from opening (it took 10 seconds and failed), and a damaged one is made again in place. A write that answers `io`
+  because its journal entry cannot be written leaves nothing in `library-state.json`. The library's own looks go on
+  while requests keep coming. New: the test `library-stuck`.
 
 ## Revision 2, 2026-12-10
 

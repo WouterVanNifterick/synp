@@ -129,6 +129,7 @@ struct Library::Core::Tx {
     Value meta = Value::array();
     std::set<std::string> slugs;   // packs changed
     State stateBefore;
+    bool stateWritten = false;
     std::map<Place, std::vector<std::pair<int, std::string>>> keysBefore;
     std::vector<std::pair<Place, Place>> carried;
     std::set<std::pair<int, std::string>> histories;   // source, uid
@@ -728,6 +729,19 @@ struct Library::Core::Tx {
         if (carry) carryKeys();
     }
 
+    void putUserTags() {
+        std::set<std::string> tagged;
+        for (auto& s : state.items)
+            if (s.get("member")->str() == "tags") tagged.insert(s.get("key")->str());
+        if (tagged.empty()) return;
+        if (!c.begin()) {
+            c.tagsDue = true;
+            return;
+        }
+        c.putUserTags(tagged);
+        execSql(c.db, "COMMIT");
+    }
+
     void rollback() {
         hidden = false;
         for (auto it = done.rbegin(); it != done.rend(); ++it) {
@@ -748,6 +762,10 @@ struct Library::Core::Tx {
         done.clear();
         closeStaged(false);
         c.state = stateBefore;
+        try {
+            if (stateWritten) c.writeState();
+        } catch (Failure&) {
+        }
         try {
             bool filesAlone;
             c.look(false, written(0, filesAlone));
@@ -855,14 +873,7 @@ struct Library::Core::Tx {
         const bool entry = changed();
         if (!sameValue(Value::string(c.state.text()), Value::string(stateBefore.text()))) {
             c.writeState();
-            std::set<std::string> tagged;
-            for (auto& s : state.items)
-                if (s.get("member")->str() == "tags") tagged.insert(s.get("key")->str());
-            if (!tagged.empty()) {
-                execSql(c.db, "BEGIN IMMEDIATE");
-                c.putUserTags(tagged);
-                execSql(c.db, "COMMIT");
-            }
+            stateWritten = true;
         }
         pruneTrash();
         if (entry) {
@@ -874,6 +885,7 @@ struct Library::Core::Tx {
             e.set("undoes", undoes > 0 ? Value::number((double)undoes) : Value());
             c.addToJournal(e);
         }
+        putUserTags();
         pruneHistory();
         return changeValue(false, entry);
     }

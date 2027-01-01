@@ -159,10 +159,26 @@ void Library::Core::serveReads() {
 
 void Library::Core::run() {
     threadId = std::this_thread::get_id();
-    try {
-        look(false, {}, true);
-    } catch (...) {
-    }
+    // The library's own look. What the first one finds is told with ready.
+    const auto lookAround = [this] {
+        ownLook = true;
+        try {
+            const Value out = look(false, {}, true);
+            const Value* changed = out.get("changed");
+            if (ready && changed && !changed->items.empty()) {
+                Value c = Value::object();
+                c.set("event", Value::string("changed"));
+                c.set("packs", *changed);
+                c.set("keys", Value::array());
+                c.set("why", Value::string("refresh"));
+                send(c);
+            }
+        } catch (...) {
+        }
+        ownLook = false;
+    };
+    checkCatalog();
+    lookAround();
     // A look the close stopped is not done: nobody is told ready.
     if (!quit) {
         ready = true;
@@ -171,30 +187,24 @@ void Library::Core::run() {
         send(ev);
     }
     std::unique_lock<std::mutex> lk(m);
+    using Clock = std::chrono::steady_clock;
+    const auto watch = std::chrono::milliseconds(config.watch);
+    auto next = Clock::now() + watch;   // the library's own look, which requests that keep coming do not put off
     for (;;) {
         if (quit) break;
+        if (config.watch > 0 && Clock::now() >= next) {
+            lk.unlock();
+            const auto from = Clock::now();
+            lookAround();
+            lk.lock();
+            const auto now = Clock::now();
+            next = now + std::max<Clock::duration>(watch, now - from);   // half the time is for the requests
+            continue;
+        }
         if (jobs.empty()) {
-            if (config.watch > 0) {
-                if (!cv.wait_for(lk, std::chrono::milliseconds(config.watch), [&] { return quit || !jobs.empty(); })) {
-                    lk.unlock();
-                    try {
-                        const Value out = look(false, {}, true);
-                        const Value* changed = out.get("changed");
-                        if (changed && !changed->items.empty()) {
-                            Value c = Value::object();
-                            c.set("event", Value::string("changed"));
-                            c.set("packs", *changed);
-                            c.set("keys", Value::array());
-                            c.set("why", Value::string("refresh"));
-                            send(c);
-                        }
-                    } catch (...) {
-                    }
-                    lk.lock();
-                }
-            } else {
-                cv.wait(lk, [&] { return quit || !jobs.empty(); });
-            }
+            const auto due = [&] { return quit || !jobs.empty(); };
+            if (config.watch > 0) cv.wait_until(lk, next, due);
+            else cv.wait(lk, due);
             continue;
         }
         Job job = std::move(jobs.front());

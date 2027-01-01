@@ -114,7 +114,8 @@ so the functions in it must not need the instance that gave them.
 **Between processes**, several MAY open one library at once: an app, its plug-in in a host, its command line.
 
 - **The lock.** `library.lock` is locked by the operating system (`LockFileEx`, `flock`), so a process that ends
-  without letting go lets go. A write holds it while it changes files, the state or the journal, and waits for it.
+  without letting go lets go. A write holds it while it changes files, the state or the journal. It waits for it for up
+  to 10 seconds, then answers `io` and changes nothing; when the library closes it is answered `closed` at once.
   A long write, such as an import, takes it for one file at a time and is still one journal entry.
 - **Read, then change.** Under the lock, a write reads `library-state.json` and the journal again and changes what it
   read, never writing back an older copy of its own. A state or journal file that is there and cannot be read is not
@@ -124,6 +125,14 @@ so the functions in it must not need the instance that gave them.
 - **The catalog** is opened in WAL mode with a busy timeout, and changed in place, a pack at a time, in a transaction
   each. It is never replaced by another file: on Windows a file another process has open cannot be replaced. Inside a
   pack's transaction the pack's stamp is read again, so two processes that both saw a change put the pack in once.
+- **A catalog in use or damaged** does not keep a library from opening, as all it holds can be made again. One that
+  another connection writes in is read as it stands, and what has to go in waits for a next look. One that is damaged is
+  made empty in place (SQLite's `SQLITE_DBCONFIG_RESET_DATABASE`, then `VACUUM`) and filled again: when it does not
+  open, or when `PRAGMA quick_check`, before the first look, finds it broken. One that cannot be read or emptied within
+  a second, as when another program has it for itself, is done without: the library keeps a catalog in memory until the
+  next open. The same holds for `analysis.sqlite`, whose answers are then worked out again.
+- **State and journal go together.** A write that changed the state and cannot write its journal entry puts the state back
+  before it answers `io`.
 - **Seeing each other's writes.** A library looks at its sources and at `library-state.json` every `watch` milliseconds
   (section 5), and so sees what another process wrote. That process may have put a pack in the catalog already: a
   pack whose stamp is not the one of this library's look before is told as changed too.
@@ -265,7 +274,8 @@ the sources and of the packs in each.
 - **Looks.** When the library opens, every `watch` milliseconds, and at each `refresh`, it looks at its sources. It
   puts in again every pack whose stamp changed, takes out every pack that is gone, and puts the new ones in at the first
   free places. A new pack's place is chosen inside the transaction that puts it in. Of a pack whose files alone
-  changed, it MAY read and put in again those files only (catalog.md 2.4). A look that changed something sends
+  changed, it MAY read and put in again those files only (catalog.md 2.4). Requests that keep coming do not put a look
+  off; one that takes longer than `watch` leaves as long for requests before the next. A look that changed something sends
   `changed` with `why: refresh`; one that found another process's state sends it with `why: state`, and `packs` and
   `keys` empty.
 - **After a write**, the catalog has what the write changed before its answer is given. A library SHOULD read only the

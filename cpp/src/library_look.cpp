@@ -222,33 +222,7 @@ bool lib::packFileEntries(const fs::path& file, std::vector<zip::Entry>& out) {
     return true;
 }
 
-// ---- the core's catalog -------------------------------------------------------------------------------------------
-
-bool Library::Core::openCatalog(std::string& err) {
-    const fs::path file = u8(config.userData) / u8("catalog-" + std::to_string(kCatalogSchema) + ".sqlite");
-    if (sqlite3_open_v2(file.u8string().c_str(), &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nullptr) != SQLITE_OK) {
-        err = db ? sqlite3_errmsg(db) : "cannot open " + file.u8string();
-        return false;
-    }
-    sqlite3_busy_timeout(db, 10000);
-    // With synchronous NORMAL a power cut may take the last changes back out of a catalog in WAL mode, never damage it;
-    // the next look puts them in again. Writes that come one after another change the same pages, which a log of up to
-    // 16 MB gathers before they go in the file.
-    if (!execSql(db, "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA wal_autocheckpoint = 4000; PRAGMA foreign_keys = ON;", &err)) return false;
-    if (!execSql(db, "BEGIN IMMEDIATE", &err)) return false;
-    Stmt has(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'");
-    const bool made = has.row();
-    has.reset();
-    if (!made && !catalogTables(db, config.builder, err)) {
-        execSql(db, "ROLLBACK");
-        return false;
-    }
-    {
-        Stmt builder(db, "INSERT OR REPLACE INTO meta (key, value) VALUES ('builder', ?)");
-        builder.text(config.builder).run();
-    }
-    return execSql(db, "COMMIT", &err) && openAnalysis(err);
-}
+// ---- places and adapters -------------------------------------------------------------------------------------------
 
 const PackInfo* Library::Core::packOf(const std::string& slug) const {
     const auto it = bySlug.find(slug);
@@ -1119,7 +1093,7 @@ void Library::Core::tagItems(int64_t first, int64_t past) {
 
 // A whole pack's rows, in place of those it has.
 bool Library::Core::putPack(const PackInfo& p, const CatalogPack& cp, const PackRecord& record, std::string& err) {
-    if (!execSql(db, "BEGIN IMMEDIATE", &err)) return false;
+    if (!begin(&err)) return false;
     bool ok = execSql(db, "PRAGMA defer_foreign_keys = ON", &err);
     if (ok) {
         int64_t place = 0;
@@ -1180,7 +1154,7 @@ bool Library::Core::putFiles(const PackInfo& p, const std::string& was, const st
     if (!fresh.demoted.empty()) return back();
 
     std::string err;
-    if (!execSql(db, "BEGIN IMMEDIATE", &err)) return back();
+    if (!begin(&err)) return back();
     bool ok = execSql(db, "PRAGMA defer_foreign_keys = ON", &err);
     if (ok) {
         Stmt s(db, "SELECT stamp FROM packs WHERE slug = ?");
@@ -1226,6 +1200,7 @@ Value Library::Core::look(bool force, const Written& written, bool mayStop) {
         Stops(bool& f, bool now) : flag(f), before(f) { flag = now; }
         ~Stops() { flag = before; }
     } stops(lookStops, mayStop);
+    catalogHeld = false;
     std::vector<PackInfo> found;
     std::vector<Value> foundProblems;
     walk(found, foundProblems);
@@ -1262,7 +1237,7 @@ Value Library::Core::look(bool force, const Written& written, bool mayStop) {
         if (bySlug.count(st.first)) continue;
         if ((closing = lookEnds())) break;
         std::string err;
-        execSql(db, "BEGIN IMMEDIATE");
+        if (!begin(&err)) continue;   // the next look takes it out
         bool out;
         {
             StopsWithLibrary stops(db, quit, lookStops);
@@ -1338,7 +1313,7 @@ Value Library::Core::look(bool force, const Written& written, bool mayStop) {
     walkProblems.insert(walkProblems.end(), failures.begin(), failures.end());
     tellProblems();
     // The state another process wrote, and at the first look what was written while the library was closed.
-    if (mayStop && (freshState() || !ready)) putUserTags();
+    if (mayStop && (freshState() || !ready || tagsDue)) putUserTags();
     if (closing) {
         catalogVersion = -1;   // the records are of some packs as they are and of others as they were
         throw Closing();
@@ -1470,10 +1445,11 @@ void Library::Core::putUserTags() {
     const auto same = [](const std::vector<Tag>& a, const std::vector<Tag>& b) {
         return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const Tag& x, const Tag& y) { return x.key == y.key && x.value == y.value; });
     };
-    execSql(db, "BEGIN IMMEDIATE");
+    for (auto d = due.begin(); d != due.end();) d = same(d->second, has[d->first]) ? due.erase(d) : std::next(d);
+    tagsDue = !due.empty() && !begin();
+    if (due.empty() || tagsDue) return;
     UserTags put(db);
-    for (auto& d : due)
-        if (!same(d.second, has[d.first])) put.set(d.first, d.second);
+    for (auto& d : due) put.set(d.first, d.second);
     execSql(db, "COMMIT");
 }
 
