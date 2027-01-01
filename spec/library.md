@@ -16,7 +16,8 @@ bank and program numbers (format.md 7.5), what an app can play (`plays`, catalog
 without restoring it (`get`'s `version`), and bounds what the history and the trash keep (8.3, 8.5). Revision 8 adds
 analysers, which work out tags by playing a patch or in any way the app has (11.2). Revision 9 gives a pack's cover
 (`pack`'s `cover`) and lists a copy of a pack beside it (3.2). Revision 10 reads a built-in pack's `pack.json` and
-`items.json` (3.1). Revision 11 lists in `packs` what the last look could not take. It becomes version 1 when the C++ implementation passes
+`items.json` (3.1). Revision 11 lists in `packs` what the last look could not take,
+and gives `search`'s rows their tags (`tags`). It becomes version 1 when the C++ implementation passes
 all of `conformance/library/` and two apps use it.
 
 ## 1. What an app gives and what it gets
@@ -320,7 +321,7 @@ Either `{ "ok": { … } }`, always an object, or `{ "error": { "code", "message"
 
 | `op` | Members | `ok` |
 | --- | --- | --- |
-| `search` | `query`, `offset`, `limit` (at most 10,000), `fold` (default true) | `total`, `rows`, `ready` |
+| `search` | `query`, `offset`, `limit` (at most 10,000), `fold` (default true), `tags` (bool) | `total`, `rows`, `ready` |
 | `facets` | `query`, `facets` (any of `kind`, `synth`, `category`, `categoryNative`, `pack`, `creator`) | a member for each facet asked, an array of `{ value, count }` |
 | `tags` | `query`, `limit` (default 200) | `tags`: `{ source, key, value, count }`; `markNames`: the user's names for colours (8.4) |
 | `packs` | | `packs`: `{ slug, id, source, root, title, bank, items, writable, reason, stamp, dir, file }`; `problems`: what the last look could not take (3.3); `bank` is its number, 0 for `Internal`, null for none (format.md 7.5); `dir` is a folder's, `file` a pack file's |
@@ -360,6 +361,9 @@ A `query` is catalog.md's (section 3), its `entries` `true`, `false` or `"progra
 Every query takes `junk` as `hide` unless it says otherwise, in `search`, `facets`, `tags`, `step` and `similar` alike:
 junk is not listed until the user asks for it. Each of them takes `entries` alike too, so that with `"programs"` a
 sound's parts are in no total, count or step.
+
+With `tags`, each of `search`'s rows has `tags`, an array of `{ source, key, value }`: the creator's (`creator`), without
+those the user hid (8.4), and the `generated` ones. The user's own are in `userTags`, with or without it.
 
 The `creator` facet counts each creator of an item (`items.creators`, a line each) as written, as catalog.md 3.4
 counts the others.

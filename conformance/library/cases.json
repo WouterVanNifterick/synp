@@ -1532,6 +1532,30 @@
       ]
     },
     {
+      "name": "search gives its rows their tags when asked, but the user's own and those the user hid",
+      "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "tag", "keys": ["h:e6a09281195f9b9e"], "add": ["gig"] }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "search", "query": { "text": "dark" }, "tags": true },
+          "expect": { "ok": { "rows": [{ "name": "Dark Pad", "userTags": ["gig"], "tags": [
+            { "source": "creator", "key": "character", "value": "Dark" },
+            { "source": "generated", "key": "character", "value": "Slow" },
+            { "source": "generated", "key": "feature", "value": "formant" }
+          ] }] } }
+        },
+        { "request": { "op": "hide", "keys": ["h:e6a09281195f9b9e"], "tags": ["character:Dark"], "on": true }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "search", "query": { "text": "dark" }, "tags": true },
+          "expect": { "ok": { "rows": [{ "name": "Dark Pad", "tags": [
+            { "source": "generated", "key": "character", "value": "Slow" },
+            { "source": "generated", "key": "feature", "value": "formant" }
+          ] }] } }
+        }
+      ]
+    },
+    {
       "name": "similar ranks items by the character and feature tags they share, then category and synth",
       "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
       "steps": [

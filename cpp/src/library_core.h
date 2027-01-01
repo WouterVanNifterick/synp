@@ -323,6 +323,7 @@ struct Library::Core {
     Value reads(const std::string& op, const Value& r, bool& handled);
     Value writes(const std::string& op, const Value& r, bool& handled);
     Value rowValue(const CatalogRow& row);
+    Value tagsOf(const CatalogRow& row);                     // but the user's, and those the user hid
     void stateQuery(const Value* query, CatalogQuery& q);   // null or absent: no conditions but junk left out
     int markOf(const std::string& key) const;                // the user's colour mark, 0 for none
     bool junkOf(const std::string& key) const;

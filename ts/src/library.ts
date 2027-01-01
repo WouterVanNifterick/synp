@@ -40,6 +40,8 @@ export interface LibraryRow extends CatalogRow {
   /** A colour, 1 to 7; 0 for none. */
   mark: number;
   junk: boolean;
+  /** With `search`'s `tags`: the creator's and the generated ones. */
+  tags?: { source: string; key: string; value: string }[];
 }
 
 export type LibraryFacet = 'kind' | 'synth' | 'category' | 'categoryNative' | 'pack' | 'creator';
@@ -70,7 +72,7 @@ type Changed = { change: LibraryChange };
 
 /** Each op's members. */
 export interface LibraryRequests {
-  search: { query?: LibraryQuery; offset?: number; limit?: number; fold?: boolean };
+  search: { query?: LibraryQuery; offset?: number; limit?: number; fold?: boolean; tags?: boolean };
   facets: { query?: LibraryQuery; facets: LibraryFacet[] };
   tags: { query?: LibraryQuery; limit?: number };
   packs: object;

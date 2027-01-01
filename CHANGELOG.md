@@ -122,6 +122,8 @@
 - Library interface, draft revision 11: `packs` answers `problems`, what the last look could not take, which only
   `refresh` gave, by looking again. A browser can show a pack file that does not open when it opens its list. 1 library
   step more.
+- `search` with `tags` gives each row the creator's and the generated tags, without those the user hid. Without it an
+  answer is as it was. 1 library case more.
 
 ## Revision 2, 2026-12-10
 

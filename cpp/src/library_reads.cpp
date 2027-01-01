@@ -97,6 +97,26 @@ Value Library::Core::rowValue(const CatalogRow& r) {
     return v;
 }
 
+Value Library::Core::tagsOf(const CatalogRow& row) {
+    std::set<std::pair<std::string, std::string>> hidden;
+    for (auto& h : state.hidden(row.key)) {
+        const Tag tag = parseTag(h);
+        hidden.insert({tag.key, tag.value});
+    }
+    Value tags = Value::array();
+    Stmt s(db, "SELECT source, key, value FROM tags WHERE item = ? AND source <> 'user' ORDER BY rowid");
+    s.number(row.id);
+    while (s.row()) {
+        if (s.str(0) == "creator" && hidden.count({s.str(1), s.str(2)})) continue;
+        Value t = Value::object();
+        t.set("source", Value::string(s.str(0)));
+        t.set("key", Value::string(s.str(1)));
+        t.set("value", Value::string(s.str(2)));
+        tags.items.push_back(t);
+    }
+    return tags;
+}
+
 int Library::Core::markOf(const std::string& key) const {
     const Value* m = state.member(key, "mark");
     return m && m->type == Value::Number && m->n >= 1 && m->n <= 7 ? (int)m->n : 0;
@@ -301,7 +321,11 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
         const Page found = cat.search(q, page);
         checkCatalog();
         Value rows = Value::array();
-        for (auto& row : found.rows) rows.items.push_back(rowValue(row));
+        const bool tags = optBool(r, "tags", false);
+        for (auto& row : found.rows) {
+            rows.items.push_back(rowValue(row));
+            if (tags) rows.items.back().set("tags", tagsOf(row));
+        }
         ok.set("total", Value::number((double)found.total));
         ok.set("rows", rows);
         ok.set("ready", Value::boolean(ready));
