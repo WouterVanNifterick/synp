@@ -643,18 +643,15 @@ std::vector<uint8_t> Library::Core::synpackBytes(PackInfo shape, const PackInfo*
     int64_t patches = 0;
     for (auto& it : rows.items) patches += it.entry < 0 ? 1 : 0;
     packInfo.set("items", Value::number((double)patches));
+    std::map<std::string, int64_t> under;   // the size of what is in each folder, an exploded patch among them
+    for (auto& e : entries)
+        for (size_t at = e.name.find('/'); at != std::string::npos; at = e.name.find('/', at + 1)) under[e.name.substr(0, at)] += (int64_t)e.data.size();
     Value filesJson = Value::array();
     for (auto& f : rows.files) {
         Value row = Value::array();
         row.items.push_back(Value::string(f.path));
         row.items.push_back(Value::string(f.format));
-        int64_t size = f.size;
-        if (f.format == "synp") {
-            size = 0;
-            for (auto& e : entries)
-                if (e.name.rfind(id + "/" + f.path + "/", 0) == 0) size += (int64_t)e.data.size();
-        }
-        row.items.push_back(Value::number((double)size));
+        row.items.push_back(Value::number((double)(f.format == "synp" ? under[id + "/" + f.path] : f.size)));
         row.items.push_back(f.format == "synp" || f.hash.empty() ? Value() : Value::string(f.hash));
         row.items.push_back(f.content.empty() ? Value() : Value::string(f.content));
         filesJson.items.push_back(row);

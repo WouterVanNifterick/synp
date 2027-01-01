@@ -712,23 +712,30 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, Uids& claimed, PackRecord& 
         if (have) indexRows(doc, cp);
         // A pack file holds its patches: an adapter reads each one's payload for its rows' generated tags, as it does a
         // folder's (section 4), the index's generated tags standing for what the file says.
-        if (have && p.kind == PackInfo::PackFile && !config.adapters.empty())
+        if (have && p.kind == PackInfo::PackFile && !config.adapters.empty()) {
+            std::vector<std::vector<CatalogItem*>> ofFile(cp.files.size());
+            for (auto& r : cp.items)
+                if (r.file >= 0 && (size_t)r.file < ofFile.size()) ofFile[(size_t)r.file].push_back(&r);
+            std::unordered_map<std::string, std::vector<const zip::Entry*>> byPath;   // and those of a folder, by its path
+            for (auto& e : entries) {
+                byPath[e.name].push_back(&e);
+                for (size_t at = e.name.find('/'); at != std::string::npos; at = e.name.find('/', at + 1)) byPath[e.name.substr(0, at)].push_back(&e);
+            }
             for (size_t f = 0; f < cp.files.size(); ++f) {
                 stopIfClosing();
                 CatalogItem* top = nullptr;
                 std::vector<CatalogItem*> parts;
-                for (auto& r : cp.items)
-                    if (r.file == (int)f) {
-                        if (r.entry < 0) top = top ? top : &r;
-                        else parts.push_back(&r);
-                    }
+                for (CatalogItem* r : ofFile[f]) {
+                    if (r->entry < 0) top = top ? top : r;
+                    else parts.push_back(r);
+                }
                 if (!top) continue;
                 const std::string& path = cp.files[f].path;
                 std::vector<uint8_t> bytes;
                 std::vector<zip::Entry> under;
-                for (auto& e : entries)
-                    if (e.name == path) bytes = e.data;
-                    else if (e.name.rfind(path + "/", 0) == 0) under.push_back({e.name.substr(path.size() + 1), e.data, e.modified});
+                for (const zip::Entry* e : byPath[path])
+                    if (e->name == path) bytes = e->data;
+                    else if (e->name.size() > path.size() + 1) under.push_back({e->name.substr(path.size() + 1), e->data, e->modified});
                 std::vector<uint8_t> syx;
                 const Adapter* a = nullptr;
                 if (cp.files[f].format == "synp" || cp.files[f].format == "fsvr") {
@@ -754,6 +761,7 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, Uids& claimed, PackRecord& 
                 if (alike)
                     for (auto* e : parts) e->generated = mergedGenerated(items[(size_t)e->entry].generated, e->generated);
             }
+        }
         for (auto& r : cp.items) r.flags |= flagBitsOf(cp.flags);
         return cp;
     }
@@ -1548,20 +1556,33 @@ Found Library::Core::findOne(const std::string& key) {
     return all.front();
 }
 
-Found Library::Core::findItem(const Value& item) {
+Found Library::Core::findItem(const Value& item, ItemIds* read) {
     const std::string slug = item.get("pack") ? item.get("pack")->str() : "";
     const std::string path = item.get("path") ? item.get("path")->str() : "";
     if (slug.empty() || path.empty()) fail("bad-request", "an item needs pack and path");
-    Stmt s(db, "SELECT i.id FROM items i JOIN packs p ON p.id = i.pack JOIN files f ON f.id = i.file "
-               "WHERE p.slug = ? AND f.path = ? AND i.entry IS NULL ORDER BY i.id LIMIT 1");
-    s.text(slug).text(path);
-    if (!s.row()) {
+    std::optional<int64_t> id;
+    if (read) {
+        const auto [pack, unread] = read->try_emplace(slug);
+        if (unread) {
+            Stmt s(db, "SELECT f.path, i.id FROM items i JOIN packs p ON p.id = i.pack JOIN files f ON f.id = i.file "
+                       "WHERE p.slug = ? AND i.entry IS NULL ORDER BY i.id");
+            s.text(slug);
+            while (s.row()) pack->second.emplace(s.str(0), s.i64(1));
+        }
+        if (const auto at = pack->second.find(path); at != pack->second.end()) id = at->second;
+    } else {
+        Stmt s(db, "SELECT i.id FROM items i JOIN packs p ON p.id = i.pack JOIN files f ON f.id = i.file "
+                   "WHERE p.slug = ? AND f.path = ? AND i.entry IS NULL ORDER BY i.id LIMIT 1");
+        s.text(slug).text(path);
+        if (s.row()) id = s.i64(0);
+    }
+    if (!id) {
         Value extra = Value::object();
         extra.set("pack", Value::string(slug));
         extra.set("path", Value::string(path));
         fail("not-found", "no patch at " + slug + " " + path, extra);
     }
-    return {slug, path, -1, s.i64(0)};
+    return {slug, path, -1, *id};
 }
 
 std::vector<std::pair<int, std::string>> Library::Core::keysAt(const std::string& slug, const std::string& path) {

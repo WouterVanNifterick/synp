@@ -352,7 +352,8 @@ struct Library::Core {
     std::string inSource(const lib::PackInfo& p, const std::string& path) const;
     std::vector<lib::Found> find(const std::string& key);
     lib::Found findOne(const std::string& key);   // not-found, ambiguous
-    lib::Found findItem(const Value& item);        // { pack, path }
+    using ItemIds = std::map<std::string, std::unordered_map<std::string, int64_t>>;   // of packs' patches, by their paths
+    lib::Found findItem(const Value& item, ItemIds* read = nullptr);   // { pack, path }; of many, each pack is read once
     std::vector<std::pair<int, std::string>> keysAt(const std::string& slug, const std::string& path);
     bool keyListed(const std::string& key);
     const Adapter* adapterForFile(const std::string& name, const std::vector<uint8_t>& bytes, Adapter::Sniffed* sniffed) const;

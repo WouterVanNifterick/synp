@@ -195,7 +195,8 @@ std::vector<Found> Library::Core::targets(const Value& r) {
     std::vector<Found> out;
     if (const Value* items = r.get("items"); items && items->type != Value::Null) {
         if (items->type != Value::Array) fail("bad-request", "items must be an array of { pack, path }");
-        for (auto& it : items->items) out.push_back(findItem(it));
+        ItemIds read;
+        for (auto& it : items->items) out.push_back(findItem(it, items->items.size() > 1 ? &read : nullptr));
     } else {
         for (auto& key : needStrings(r, "keys")) {
             const Found f = findOne(key);

@@ -157,6 +157,9 @@
 - A search no longer waits for a look the library makes by itself. Beside a look a second at 10,000 files the slowest
   took 66 to 77 ms and takes 6 to 8. The look itself takes 18 ms instead of 66: names are made ready for sorting once,
   not for each comparison (new: `sortKey`), and ASCII names are compared without a copy.
+- Exporting many patches, and looking at a `.synpack` of many, takes time in step with their number, not with its square:
+  10,000 patches are exported in 5 seconds instead of 26 by `keys` and 48 by `items`, and such a pack is put in the
+  catalog in 2 seconds instead of 16.
 
 ## Revision 2, 2026-12-10
 
