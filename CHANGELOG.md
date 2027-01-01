@@ -160,6 +160,8 @@
 - Exporting many patches, and looking at a `.synpack` of many, takes time in step with their number, not with its square:
   10,000 patches are exported in 5 seconds instead of 26 by `keys` and 48 by `items`, and such a pack is put in the
   catalog in 2 seconds instead of 16.
+- A patch whose place is between two that were saved one after the other goes in alone too. There was no room between
+  them, so its whole pack was put in again: 2.6 seconds at 10,000 patches, now 57 ms.
 
 ## Revision 2, 2026-12-10
 

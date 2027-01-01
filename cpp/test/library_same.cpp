@@ -274,10 +274,50 @@ struct Run {
 
 } // namespace
 
+// A patch saved between two that were saved one after the other goes in alone: the others keep their ids. When there is
+// no room the whole pack goes in again, which takes seconds in a large one.
+bool goesBetween(const fs::path& work) {
+    std::error_code ec;
+    fs::remove_all(work, ec);
+    fs::create_directories(work / "user" / "one");
+    synp::LibraryConfig config;
+    config.userData = (work / "data").u8string();
+    config.watch = 0;
+    synp::LibrarySource source;
+    source.id = "user";
+    source.path = (work / "user").u8string();
+    source.writable = true;
+    config.sources = {source};
+    std::string err;
+    const auto lib = synp::Library::open(config, err);
+    if (!lib) return false;
+    const auto save = [&](const std::string& name) {
+        lib->callNow(object({{"op", str("save")}, {"pack", str("user/one")}, {"path", str(name + ".synp")}, {"meta", object({{"name", str(name)}, {"kind", str("voice")}})}}));
+    };
+    const auto ids = [&] {
+        std::map<std::string, double> out;
+        const Value a = lib->callNow(object({{"op", str("search")}, {"query", Value::object()}}));
+        if (const Value* ok = a.get("ok"))
+            for (auto& r : ok->get("rows")->items) out[r.get("name")->str()] = r.get("id")->n;
+        return out;
+    };
+    lib->callNow(object({{"op", str("refresh")}}));
+    for (const char* name : {"a", "m1", "m2", "m3", "z"}) save(name);
+    const auto before = ids();
+    save("m1b");
+    auto after = ids();
+    const bool in = after.erase("m1b") == 1;
+    return in && before.size() == 5 && before == after;
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     const int runs = argc > 2 ? std::atoi(argv[2]) : 4, steps = argc > 3 ? std::atoi(argv[3]) : 60, from = argc > 4 ? std::atoi(argv[4]) : 1;
+    if (!goesBetween(fs::absolute(argv[1]) / "between")) {
+        std::printf("FAIL a patch between two others: the whole pack went in again\n");
+        return 1;
+    }
     const std::string catalog = "catalog-" + std::to_string(synp::kCatalogSchema) + ".sqlite";
     for (int n = from; n < from + runs; ++n) {
         Run run;

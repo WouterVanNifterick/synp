@@ -525,14 +525,15 @@ bool catalogPutFiles(sqlite3* db, const CatalogPack& part, const std::vector<std
         const int64_t many = (int64_t)(to - one);
         const int64_t low = before ? itemsOf(before).last + 1 : first, high = after[k] ? itemsOf(after[k]).first : past;
         if (high - low < many || low <= before || (after[k] && low >= after[k])) return false;
-        // Where it stood; else beside the file put in last, so that a run of them takes no more room than it needs; else
-        // in the middle, or at the pack's ends as far off as other items stand apart.
+        // Where it stood; else close to the file put in last, so that a run of them takes little room and a file between two
+        // of them still has some; else in the middle, or at the pack's ends as far off as other items stand apart.
         const auto was = stood.find(order[k]);
         int64_t start = was != stood.end() ? was->second.at : 0;
         if (start < low || start + many > high) {
-            if (before && low == last.last + 1) start = low;
-            else if (after[k] && high == last.first) start = high - many;
-            else if (const int64_t room = (high - low - many) / 2; !before && after[k]) start = high - many - std::min(room, kMostStep);
+            const int64_t room = (high - low - many) / 2, close = std::min<int64_t>(room / 16, 16);
+            if (before && low == last.last + 1) start = low + close;
+            else if (after[k] && high == last.first) start = high - many - close;
+            else if (!before && after[k]) start = high - many - std::min(room, kMostStep);
             else start = low + (after[k] ? room : std::min(room, kMostStep));
         }
         if (after[k] && start >= after[k]) return false;
