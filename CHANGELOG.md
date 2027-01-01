@@ -103,6 +103,11 @@
 - Library interface, draft revision 10: a pack built into the app (a folder in a source's `files`) has its `pack.json`
   and `items.json` read through the source's `read`, as its cover was, so it can say who made it and its patches.
   1 library case more.
+- `search` and `step` give the rows named by the text first (catalog.md 3.3): a row whose name has the text's words and
+  no others, in their order. In id order alone the voice M-Opera was the last of 276 rows for `M-Opera`. `hitsOf` keeps
+  id order, and the new `resultsOf` is search's. `similar` breaks a tie by id, as it did. In FS1x's library of
+  211,457 rows `bass` takes 41 ms where it took 29, and `s`, 90,142 rows, 264 ms where it took 202. 8 catalog queries
+  and 1 library case more.
 
 ## Revision 2, 2026-12-10
 

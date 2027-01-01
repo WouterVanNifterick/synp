@@ -199,7 +199,16 @@ match `émile`, in either implementation.
 
 ### 3.3 Results and the fold
 
-A query's results are ids in ascending order.
+A query's results are ids: first those of the rows named by the text, then the others, each in ascending order.
+
+- **Named by the text.** The text has words (3.1), and the words of the row's name, cut as the text's are, are the same
+  words in the same order, all in lower case. So `m-opera` and `M Opera` both give the voice M-Opera before Opera
+  Mix. The text's categories, synths and tags do not count (`M-Opera @dx7`), a letter's diacritics do (`cafe` finds Café
+  and does not name it), and a name that holds more than the words is one of the others.
+- **The row's own name** counts, as the list shows it: not its patch's or its pack's, nor that of a member or a copy the
+  fold below leaves out. So the order says nothing of which rows there are, and `total` is the same.
+
+Which rows there are:
 
 - **Unfolded.** Every item that meets the conditions, once.
 - **Folded** (the default). A group whose items match gives one row:

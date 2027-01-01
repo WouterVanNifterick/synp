@@ -356,12 +356,12 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
         CatalogQuery q;
         stateQuery(r.get("query"), q);
         const int64_t by = optNumber(r, "by", 1);
-        const std::vector<int64_t> hits = cat.hitsOf(q, optBool(r, "fold", true));
+        const std::vector<int64_t> hits = cat.resultsOf(q, optBool(r, "fold", true));
         checkCatalog();
         int64_t at = -1;   // the first place an item of the key has among the rows
         for (auto& f : find(key)) {
-            const auto it = std::lower_bound(hits.begin(), hits.end(), f.id);
-            if (it != hits.end() && *it == f.id && (at < 0 || it - hits.begin() < at)) at = it - hits.begin();
+            const auto it = std::find(hits.begin(), hits.end(), f.id);
+            if (it != hits.end() && (at < 0 || it - hits.begin() < at)) at = it - hits.begin();
         }
         if (at < 0) {
             Value extra = Value::object();
@@ -472,7 +472,7 @@ Value Library::Core::reads(const std::string& op, const Value& r, bool& handled)
             }
             score[row] = std::max(score[row], s);
         }
-        std::vector<std::pair<int64_t, int64_t>> order(score.begin(), score.end());   // by id: search's order
+        std::vector<std::pair<int64_t, int64_t>> order(score.begin(), score.end());   // by id
         std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
         if ((int64_t)order.size() > limit) order.resize((size_t)limit);
         std::vector<int64_t> ids;

@@ -2918,13 +2918,13 @@
             1
           ],
           [
-            50331648,
-            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
             2
           ],
           [
-            50331649,
-            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
             2
           ]
         ]
@@ -3197,6 +3197,212 @@
           2
         ]
       ]
+    },
+    {
+      "name": "named-first",
+      "call": "search",
+      "query": {
+        "text": "hoover"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "named-first-second-page",
+      "call": "search",
+      "query": {
+        "text": "hoover"
+      },
+      "page": {
+        "fold": false,
+        "offset": 1,
+        "limit": 1
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "named-first-punctuation-and-case",
+      "call": "search",
+      "query": {
+        "text": "CHORD-G7 (b)"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777218,
+            "pack:rave-stabs:g7/Chord G7 B.fs1",
+            2
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ],
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "named-first-words-in-another-order",
+      "call": "search",
+      "query": {
+        "text": "b hoover"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "named-first-quoted",
+      "call": "search",
+      "query": {
+        "text": "\"hoover b\""
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "named-first-with-a-synth",
+      "call": "search",
+      "query": {
+        "text": "hoover @fs1x"
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 3,
+        "rows": [
+          [
+            16777221,
+            "pack:rave-stabs:hoover/Hoover.synp",
+            1
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
+          [
+            50331648,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "named-first-entries",
+      "call": "search",
+      "query": {
+        "text": "hoover saw",
+        "entries": true
+      },
+      "page": {
+        "fold": false
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331650,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C/0",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "named-first-among-entries",
+      "call": "search",
+      "query": {
+        "text": "chord g7 b",
+        "entries": true
+      },
+      "expect": {
+        "total": 4,
+        "rows": [
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
+            1
+          ],
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            16777217,
+            "pack:rave-stabs:g7/Chord G7.fs1#0",
+            1
+          ],
+          [
+            16777220,
+            "pack:rave-stabs:g7/Chord G7.fs1#1",
+            1
+          ]
+        ]
+      }
     }
   ]
 }

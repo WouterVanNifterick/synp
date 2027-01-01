@@ -1896,6 +1896,34 @@
         },
         { "request": { "op": "search", "query": { "text": "creator:another" } }, "expect": { "ok": { "rows": [{ "name": "B" }] } } }
       ]
+    },
+    {
+      "name": "the rows named by the text come first, in search and in step alike",
+      "sources": [{ "id": "factory", "label": "Factory", "root": "library", "path": null, "index": ["named.index.json"] }],
+      "tree": {},
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "search", "query": { "text": "opera" } },
+          "expect": { "ok": { "total": 3, "rows": [{ "name": "Opera" }, { "name": "Opera Mix M" }, { "name": "M-Opera" }] } }
+        },
+        {
+          "request": { "op": "search", "query": { "text": "m opera" } },
+          "expect": { "ok": { "total": 2, "rows": [{ "name": "M-Opera" }, { "name": "Opera Mix M" }] } }
+        },
+        {
+          "request": { "op": "step", "query": { "text": "m opera" }, "key": "lib:Named/M-Opera.syx" },
+          "expect": { "ok": { "key": "lib:Named/Opera Mix M.syx", "place": 1, "total": 2 } }
+        },
+        {
+          "request": { "op": "step", "query": { "text": "m opera" }, "key": "lib:Named/Opera Mix M.syx" },
+          "expect": { "ok": { "key": null, "total": 2 } }
+        },
+        {
+          "request": { "op": "step", "query": { "text": "opera" }, "key": "lib:Named/M-Opera.syx", "by": -2 },
+          "expect": { "ok": { "key": "lib:Named/Opera.syx", "place": 0, "total": 3 } }
+        }
+      ]
     }
   ]
 }

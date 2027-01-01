@@ -111,6 +111,11 @@ void wordsOf(const std::string& token, std::vector<std::string>& out) {
     if (!word.empty()) out.push_back(std::move(word));
 }
 
+std::vector<std::string> lowered(std::vector<std::string> words) {
+    for (std::string& word : words) word = lower(word);
+    return words;
+}
+
 // A tag as the query takes it: split at its first colon when that is not first, the key in lower case.
 std::pair<std::string, std::string> splitTag(const std::string& text) {
     const size_t colon = text.find(':');
@@ -548,6 +553,23 @@ std::vector<int64_t> Catalog::hitsOf(const CatalogQuery& query, bool fold) {
     return copies(std::move(own));
 }
 
+std::vector<int64_t> Catalog::resultsOf(const CatalogQuery& query, bool fold) {
+    std::vector<int64_t> hits = hitsOf(query, fold);
+    const std::vector<std::string> asked = lowered(parseText(query.text).words);
+    if (asked.empty() || hits.size() < 2) return hits;
+    std::unordered_set<int64_t> named;
+    {
+        Rows r(db_, "SELECT id, name FROM items WHERE id IN (SELECT value FROM json_each(?))", {idList(hits)}, error_);
+        while (r.next()) {
+            std::vector<std::string> words;
+            wordsOf(r.text(1), words);
+            if (words.size() == asked.size() && lowered(std::move(words)) == asked) named.insert(r.number(0));
+        }
+    }
+    std::stable_partition(hits.begin(), hits.end(), [&](int64_t id) { return named.count(id) > 0; });
+    return hits;
+}
+
 std::vector<int64_t> Catalog::copiesInto(const std::vector<int64_t>& rows) {
     error_.clear();
     std::unordered_map<int64_t, Held> held;
@@ -577,7 +599,7 @@ std::vector<CatalogRow> Catalog::rowsOf(const std::vector<int64_t>& ids) {
 }
 
 Page Catalog::search(const CatalogQuery& query, const PageOptions& page) {
-    const std::vector<int64_t> hits = hitsOf(query, page.fold);
+    const std::vector<int64_t> hits = resultsOf(query, page.fold);
     const int64_t limit = std::max<int64_t>(0, std::min<int64_t>(page.limit, 10000));
     const int64_t offset = std::max<int64_t>(0, page.offset);
     Page out;

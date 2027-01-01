@@ -124,6 +124,8 @@ public:
     // The ids a query gives, in ascending order. Folded, a group whose items match gives one: its head when the head
     // matches, else the least of its items that does; then rows that hold the same are one (copiesInto).
     std::vector<int64_t> hitsOf(const CatalogQuery& query, bool fold = true);
+    // The same ids in the order search gives them: the rows named by the query's text first (spec/catalog.md, 3.3).
+    std::vector<int64_t> resultsOf(const CatalogQuery& query, bool fold = true);
     // Where each of these rows, in ascending order, goes when rows that hold the same are one (spec/catalog.md, 3.3):
     // itself when it stays, else the row it folds into, which is among them.
     std::vector<int64_t> copiesInto(const std::vector<int64_t>& rows);
