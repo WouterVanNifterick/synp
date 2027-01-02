@@ -167,6 +167,10 @@
 - library.md: an app keeps its selection until the next `changed` when a key is not found during a look (section 5).
 - [spec/download.md](spec/download.md), a draft: how a program gets packs and patches from a server, for any app and
   any synth. Nothing implements it yet.
+- Library interface, draft revision 12: a query's `sort` orders `search` and `step` by name, category, creator, kind,
+  synth, pack or a tag (catalog.md 3.3), and its `tagWords` looks for the text's words in the tags it names too (3.2), so
+  `flanger hall` finds what is tagged `insertion:Flanger` and `reverb:Hall1`. Those two and `variation` are suggested
+  keys (format.md 5). 22 catalog queries and 3 library cases more.
 
 ## Revision 2, 2026-12-10
 

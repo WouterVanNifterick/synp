@@ -140,6 +140,10 @@ void Library::Core::stateQuery(const Value* given, CatalogQuery& q) {
     q.pack = optString(query, "pack");
     q.root = optString(query, "root");
     q.tags = optStrings(query, "tags");
+    q.tagWords = optStrings(query, "tagWords");
+    q.sort = optStrings(query, "sort");
+    for (auto& by : q.sort)
+        if (!sortable(by)) fail("bad-request", "sort is by name, category, creator, kind, synth, pack or tag:<key>, not " + by);
     // entries: true, false, or "programs", the entries that are no parts of one sound (catalog.md 3.2).
     if (const Value* e = query.get("entries"); e && e->type == Value::String) {
         if (e->s != "programs") fail("bad-request", "entries is true, false or \"programs\"");

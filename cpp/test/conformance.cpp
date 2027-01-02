@@ -461,6 +461,8 @@ synp::CatalogQuery queryOf(const Value* q) {
     out.pack = str(*q, "pack");
     out.root = str(*q, "root");
     out.tags = strings(*q, "tags");
+    out.tagWords = strings(*q, "tagWords");
+    out.sort = strings(*q, "sort");
     out.entries = flag(*q, "entries") || str(*q, "entries") == "programs";
     out.programs = str(*q, "entries") == "programs";
     if (const Value* plays = q->get("plays"); plays && plays->type == Value::Array) out.plays = plays->stringList();

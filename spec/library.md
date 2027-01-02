@@ -17,7 +17,8 @@ without restoring it (`get`'s `version`), and bounds what the history and the tr
 analysers, which work out tags by playing a patch or in any way the app has (11.2). Revision 9 gives a pack's cover
 (`pack`'s `cover`) and lists a copy of a pack beside it (3.2). Revision 10 reads a built-in pack's `pack.json` and
 `items.json` (3.1). Revision 11 lists in `packs` what the last look could not take,
-gives `search`'s rows their tags (`tags`), and counts an item in each of its categories (catalog.md 3.4). It becomes version 1 when the C++ implementation passes
+gives `search`'s rows their tags (`tags`), and counts an item in each of its categories (catalog.md 3.4). Revision 12 sorts a query's rows (`sort`) and looks for its words in the
+tags it names (`tagWords`). It becomes version 1 when the C++ implementation passes
 all of `conformance/library/` and two apps use it.
 
 ## 1. What an app gives and what it gets
@@ -367,8 +368,9 @@ that order, as `{ name, file, from, length, events }` (`name` and `from` where t
 that is no MIDI file, is `{ name, file, from, error }`, its `error` `{ code: "bad-riff", message }`. Any other item
 answers `riffs: []`. An app plays the first riff with no `error`.
 
-A `query` is catalog.md's (section 3), its `entries` `true`, `false` or `"programs"` (any other value is refused with
-`bad-request`), with members more, which the library turns into conditions on keys:
+A `query` is catalog.md's (section 3), its `entries` `true`, `false` or `"programs"` and its `sort` only what can be
+sorted by (any other value is refused with `bad-request`). `search` and `step` take its `sort`; the other requests have
+orders of their own. It has members more, which the library turns into conditions on keys:
 
 | Member | |
 | --- | --- |

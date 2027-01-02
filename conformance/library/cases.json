@@ -1984,6 +1984,67 @@
       ]
     },
     {
+      "name": "a query's sort orders search and step alike, and one nothing can be sorted by is refused",
+      "sources": [
+        { "id": "factory", "label": "Factory", "root": "library", "path": null, "index": ["named.index.json"] }
+      ],
+      "tree": {},
+      "steps": [
+        {
+          "request": { "op": "refresh" },
+          "expect": { "ok": {} }
+        },
+        {
+          "request": { "op": "search", "query": { "text": "opera", "sort": ["-name"] } },
+          "expect": { "ok": { "total": 3, "rows": [{ "name": "Opera Mix M" }, { "name": "Opera" }, { "name": "M-Opera" }] } }
+        },
+        {
+          "request": { "op": "step", "query": { "text": "opera", "sort": ["-name"] }, "key": "lib:Named/Opera.syx" },
+          "expect": { "ok": { "key": "lib:Named/M-Opera.syx", "place": 2, "total": 3 } }
+        },
+        {
+          "request": { "op": "search", "query": { "sort": ["size"] } },
+          "expect": { "error": { "code": "bad-request" } }
+        }
+      ]
+    },
+    {
+      "name": "a sort by name takes nothing off after a dot, as it is no file's name",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/A.synp/meta.json": { "json": { "format": "synp", "version": 1, "name": "E.Piano 10" } },
+        "user/B.synp/meta.json": { "json": { "format": "synp", "version": 1, "name": "E.Piano 2" } }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "search", "query": { "sort": ["name"] } },
+          "expect": { "ok": { "total": 2, "rows": [{ "name": "E.Piano 2" }, { "name": "E.Piano 10" }] } }
+        }
+      ]
+    },
+    {
+      "name": "tagWords looks for the text's words in the tags it names",
+      "sources": [
+        { "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }
+      ],
+      "tree": {},
+      "steps": [
+        {
+          "request": { "op": "refresh" },
+          "expect": { "ok": {} }
+        },
+        {
+          "request": { "op": "search", "query": { "text": "slow formant" } },
+          "expect": { "ok": { "total": 2 } }
+        },
+        {
+          "request": { "op": "search", "query": { "text": "slow formant", "tagWords": ["character", "feature"] } },
+          "expect": { "ok": { "total": 2, "rows": [{ "name": "Warm Pad" }, { "name": "Dark Pad" }] } }
+        }
+      ]
+    },
+    {
       "name": "what another program changes before a write is found by the look after it",
       "sources": [{ "id": "user", "root": "user", "writable": true }],
       "tree": {

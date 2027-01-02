@@ -295,6 +295,7 @@ A `key:value` tag maps to CLAP's `extra_info`, and to a VST3 attribute where the
 | `instrument` | VST3's `MusicalInstrument`, `\|` between levels: `Synth Lead\|Analog`, `Piano\|A. Piano` |
 | `style` | VST3's `MusicalStyle`: `Electronica/Dance`, `Ambient/ChillOut`, `Pop` … |
 | `character` | VST3's `MusicalCharacter`: `Analog`, `Digital`, `Bright`, `Dark`, `Warm`, `Percussive`, `Moving`, `Long Release` …; also `Slow` and `Fast`, how soon it sounds |
+| `insertion`, `variation`, `reverb` | the type of the effect there, as the synth names it: `Flanger`, `Hall1` |
 | `feature` | what the patch uses, read from it: `mono`, `poly`, `fseq`, `formant`, `arp`, `sequence` … |
 | `era` | a year or a decade: `1983`, `1990s` |
 | `song`, `artist` | where the sound is known from |

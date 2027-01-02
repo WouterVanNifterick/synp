@@ -13,10 +13,9 @@ export function programNumber(path: string): number | null {
   return Number(/^(\d{3})(?: |\.synp$)/i.exec(name)?.[1] ?? 0) || null;
 }
 
-/** What a name sorts by: without its extension, in lower case, each run of digits padded to 20. */
-const sortKey = (name: string): string =>
-  name
-    .replace(/(?<=.)\.[^.]*$/s, '')
+/** What a name sorts by: without a file's extension, in lower case, each run of digits padded to 20. */
+export const sortKey = (name: string, file = true): string =>
+  (file ? name.replace(/(?<=.)\.[^.]*$/s, '') : name)
     .replace(/[A-Z]+/g, (letters) => letters.toLowerCase())
     .replace(/[0-9]+/g, (digits) => digits.padStart(20, '0'));
 

@@ -499,9 +499,9 @@ std::vector<int> programNumbers(const std::vector<std::pair<std::string, std::st
     return out;
 }
 
-// What a name sorts by: without its extension, in lower case, each run of digits padded to 20.
-std::string sortKey(const std::string& name) {
-    const size_t dot = name.rfind('.');
+// What a name sorts by: without a file's extension, in lower case, each run of digits padded to 20.
+std::string sortKey(const std::string& name, bool file) {
+    const size_t dot = file ? name.rfind('.') : std::string::npos;
     const std::string stem = lower(dot == 0 ? name : name.substr(0, dot));
     std::string out;
     for (size_t at = 0; at < stem.size();) {

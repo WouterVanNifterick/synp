@@ -3,6 +3,7 @@
 #include "synp/query.h"
 #include "synp/catalog.h"
 #include "synp/json.h"
+#include "synp/synp.h"
 #include "unicode_tables.h"
 #include <sqlite3.h>
 #include <algorithm>
@@ -427,22 +428,41 @@ std::vector<int64_t> Catalog::idsOfKeys(const std::vector<std::string>& keys) {
 
 namespace {
 
+// A word in the tags of some keys, as the indexes find it in an item's words: anywhere, or a short one at a word's start.
+const char kTagsHolding[] = " UNION SELECT item FROM tags WHERE key IN (SELECT value FROM json_each(?)) AND instr(lower(value), lower(?)) > 0";
+const char kTagsStarting[] = " UNION SELECT item FROM tags WHERE key IN (SELECT value FROM json_each(?)) "
+                             "AND ' ' || lower(value) GLOB '*[^0-9a-z]' || lower(?) || '*'";
+
+// What each row is sorted by: a statement over the ids (its one parameter, or the second after a tag's key) that gives
+// an id and a value.
+const std::map<std::string, std::string> kSorts = {
+    {"name", "SELECT id, name FROM items WHERE id IN (SELECT value FROM json_each(?))"},
+    {"category", "SELECT id, category FROM items WHERE id IN (SELECT value FROM json_each(?))"},
+    {"creator", "SELECT id, creators FROM items WHERE id IN (SELECT value FROM json_each(?))"},
+    {"kind", "SELECT id, kind FROM items WHERE id IN (SELECT value FROM json_each(?))"},
+    {"synth", "SELECT id, synth FROM items WHERE id IN (SELECT value FROM json_each(?))"},
+    {"pack", "SELECT i.id, p.title FROM items i JOIN packs p ON p.id = i.pack WHERE i.id IN (SELECT value FROM json_each(?))"},
+};
+const char kTagSort[] = "SELECT item, value FROM tags WHERE key = ? AND item IN (SELECT value FROM json_each(?)) ORDER BY rowid";
+
 Where whereOf(Catalog& catalog, const CatalogQuery& query, const Facet* without) {
     Where w;
     const auto add = [&](std::string clause, std::vector<Param> values) {
         w.clauses.push_back(std::move(clause));
         w.params.insert(w.params.end(), values.begin(), values.end());
     };
-    const auto set = [&](const std::string& name, const std::string& value, bool grams) {
-        w.sets.push_back(name + " AS MATERIALIZED (" + statement(grams ? "grams_matching" : "words_matching") + ")");
+    const auto set = [&](const std::string& name, const std::string& value, bool grams, const std::string& more = "") {
+        w.sets.push_back(name + " AS MATERIALIZED (" + statement(grams ? "grams_matching" : "words_matching") + more + ")");
         w.setParams.push_back(value);
     };
+    json::Value tagWords = json::Value::array();
+    for (const std::string& key : query.tagWords) tagWords.items.push_back(json::Value::string(lower(key)));
     const auto skip = [&](Facet f) { return without && *without == f; };
     ParsedText parsed = parseText(query.text);
     if (!query.entries) w.clauses.push_back("i.entry IS NULL");
     // A bank's programs are rows; a sound's parts are not, nor what else its patch holds with them (its sequence).
     else if (query.programs) w.clauses.push_back("(i.entry IS NULL OR i.parent NOT IN (" + statement("sounds_with_parts") + "))");
-    if (!parsed.words.empty() && !query.entries) {
+    if (!parsed.words.empty() && !query.entries && tagWords.items.empty()) {
         // The short words at once, as starts of words, and the others at once, anywhere: every word must match.
         std::string shortWords, longWords;
         for (const std::string& word : parsed.words) {
@@ -458,11 +478,17 @@ Where whereOf(Catalog& catalog, const CatalogQuery& query, const Facet* without)
             add("i.id IN inside", {});
         }
     } else {
-        // An entry has its own name's words and its patch's: each word in either.
+        // An entry has its own name's words and its patch's: each word in either. With tagWords, those tags' values too.
         for (size_t k = 0; k < parsed.words.size(); ++k) {
-            const std::string name = "word" + std::to_string(k);
-            set(name, ftsWord(parsed.words[k]), inner(parsed.words[k]));
-            add("(i.id IN " + name + " OR i.parent IN " + name + ")", {});
+            const std::string name = "word" + std::to_string(k), &word = parsed.words[k];
+            if (tagWords.items.empty()) {
+                set(name, ftsWord(word), inner(word));
+            } else {
+                set(name, ftsWord(word), inner(word), inner(word) ? kTagsHolding : kTagsStarting);
+                w.setParams.push_back(json::stringify(tagWords, 0));
+                w.setParams.push_back(word);
+            }
+            add(query.entries ? "(i.id IN " + name + " OR i.parent IN " + name + ")" : "i.id IN " + name, {});
         }
     }
     const auto with = [](std::vector<std::string> list, const std::string& chosen) {
@@ -553,8 +579,56 @@ std::vector<int64_t> Catalog::hitsOf(const CatalogQuery& query, bool fold) {
     return copies(std::move(own));
 }
 
+bool sortable(const std::string& by) {
+    const std::string what = by.substr(by.rfind('-', 0) == 0 ? 1 : 0);
+    return kSorts.count(what) || (what.rfind("tag:", 0) == 0 && what.size() > 4);
+}
+
+void Catalog::sortHits(std::vector<int64_t>& hits, const std::vector<std::string>& sort) {
+    struct Row {
+        int64_t id;
+        std::vector<int> places;   // its value's place among the values of each thing sorted by, from 0; none last
+    };
+    std::vector<Row> rows;
+    for (int64_t id : hits) rows.push_back({id, {}});
+    const std::string ids = idList(hits);
+    for (const std::string& by : sort) {
+        if (!sortable(by)) continue;
+        const bool down = by[0] == '-';
+        const std::string what = by.substr(down ? 1 : 0);
+        const bool tag = !kSorts.count(what);
+        std::unordered_map<int64_t, std::string> values;
+        {
+            std::vector<Param> params;
+            if (tag) params.push_back(lower(what.substr(4)));
+            params.push_back(ids);
+            Rows r(db_, tag ? kTagSort : kSorts.at(what), params, error_);
+            while (r.next()) {
+                const std::string value = r.text(1);
+                if (const std::string first = value.substr(0, value.find('\n')); !first.empty()) values.emplace(r.number(0), sortKey(first, false));
+            }
+        }
+        const auto before = [](const std::string& a, const std::string& b) { return json::compareUtf16(a, b) < 0; };
+        std::map<std::string, int, decltype(before)> places(before);
+        for (auto& v : values) places.emplace(v.second, 0);
+        int n = 0;
+        for (auto& p : places) p.second = n++;
+        for (Row& row : rows) {
+            const auto v = values.find(row.id);
+            const int place = v == values.end() ? n : places.at(v->second);
+            row.places.push_back(down && place < n ? n - 1 - place : place);
+        }
+    }
+    std::stable_sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.places < b.places; });
+    for (size_t k = 0; k < rows.size(); ++k) hits[k] = rows[k].id;
+}
+
 std::vector<int64_t> Catalog::resultsOf(const CatalogQuery& query, bool fold) {
     std::vector<int64_t> hits = hitsOf(query, fold);
+    if (!query.sort.empty()) {
+        sortHits(hits, query.sort);
+        return hits;
+    }
     const std::vector<std::string> asked = lowered(parseText(query.text).words);
     if (asked.empty() || hits.size() < 2) return hits;
     std::unordered_set<int64_t> named;
