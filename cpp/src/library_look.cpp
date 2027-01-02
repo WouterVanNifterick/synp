@@ -63,6 +63,8 @@ namespace {
 
 const char* const kManifests[] = {kPackManifest, "collection.json", "bank.json"};
 
+const char* const kPackInPack = "a pack file inside a pack";
+
 bool isPackFile(const std::string& ext) { return ext == "synpack" || ext == "fs1xpack"; }
 
 // A problem as a look lists it (3.3).
@@ -220,30 +222,7 @@ bool lib::packFileEntries(const fs::path& file, std::vector<zip::Entry>& out) {
     return true;
 }
 
-// ---- the core's catalog -------------------------------------------------------------------------------------------
-
-bool Library::Core::openCatalog(std::string& err) {
-    const fs::path file = u8(config.userData) / u8("catalog-" + std::to_string(kCatalogSchema) + ".sqlite");
-    if (sqlite3_open_v2(file.u8string().c_str(), &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nullptr) != SQLITE_OK) {
-        err = db ? sqlite3_errmsg(db) : "cannot open " + file.u8string();
-        return false;
-    }
-    sqlite3_busy_timeout(db, 10000);
-    if (!execSql(db, "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;", &err)) return false;
-    if (!execSql(db, "BEGIN IMMEDIATE", &err)) return false;
-    Stmt has(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'");
-    const bool made = has.row();
-    has.reset();
-    if (!made && !catalogTables(db, config.builder, err)) {
-        execSql(db, "ROLLBACK");
-        return false;
-    }
-    {
-        Stmt builder(db, "INSERT OR REPLACE INTO meta (key, value) VALUES ('builder', ?)");
-        builder.text(config.builder).run();
-    }
-    return execSql(db, "COMMIT", &err) && openAnalysis(err);
-}
+// ---- places and adapters -------------------------------------------------------------------------------------------
 
 const PackInfo* Library::Core::packOf(const std::string& slug) const {
     const auto it = bySlug.find(slug);
@@ -346,20 +325,53 @@ void readItemsJson(const ReadFile& read, PackInfo& p) {
     }
 }
 
+// What a pack on disk says of itself and its files. The stamps come first: what changes meanwhile is for the next look.
+void readOwnFiles(const fs::path& dir, PackInfo& p) {
+    for (const char* name : kManifests) p.manifestStamp += treeStamp(dir / name);
+    p.itemsStamp = treeStamp(dir / "items.json");
+    if (p.kind == PackInfo::Folder) readManifest(inFolder(dir), p);
+    readItemsJson(inFolder(dir), p);
+}
+
 bool namedByItems(const PackInfo& p, const std::string& path) {
     for (auto& m : p.itemsJson.members)
         if (m.first == path || m.first.rfind(path + "#", 0) == 0) return true;
     return false;
 }
 
-std::vector<fs::directory_entry> sortedEntries(const fs::path& dir) {
-    std::vector<fs::directory_entry> entries;
+struct Entry {
+    std::string name, sorts;
+    fs::directory_entry e;
+};
+
+// between is called between two of them.
+std::vector<Entry> sortedEntries(const fs::path& dir, const std::function<void()>& between) {
+    std::vector<Entry> entries;
     std::error_code ec;
-    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) entries.push_back(*it);
-    std::sort(entries.begin(), entries.end(), [](const fs::directory_entry& a, const fs::directory_entry& b) {
-        return compareNames(a.path().filename().u8string(), b.path().filename().u8string()) < 0;
+    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        between();
+        std::string name = it->path().filename().u8string(), sorts = sortKey(name);
+        entries.push_back({std::move(name), std::move(sorts), *it});
+    }
+    std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
+        const int c = json::compareUtf16(a.sorts, b.sorts);
+        return c ? c < 0 : json::compareUtf16(a.name, b.name) < 0;
     });
     return entries;
+}
+
+// Whether a walk finds path a before b: part by part, as sortedEntries orders each folder.
+bool walkOrder(const std::string& a, const std::string& b) {
+    size_t i = 0, j = 0;
+    for (;;) {
+        const size_t ea = a.find('/', i), eb = b.find('/', j);
+        const int c = compareNames(a.substr(i, ea == std::string::npos ? std::string::npos : ea - i),
+                                   b.substr(j, eb == std::string::npos ? std::string::npos : eb - j));
+        if (c != 0) return c < 0;
+        if (ea == std::string::npos || eb == std::string::npos) return ea == std::string::npos && eb != std::string::npos;
+        i = ea + 1;
+        j = eb + 1;
+    }
 }
 
 bool exploded(const fs::directory_entry& e) {
@@ -372,10 +384,16 @@ bool exploded(const fs::directory_entry& e) {
 
 } // namespace
 
+// A file's stamp from its folder's listing, which on Windows spares opening it. One with a path too long for Windows is
+// asked by stampOf, so that the stamp is the one a library that asks each file has.
+static void listed(FileInfo& f, const fs::directory_entry& e) {
+    if (e.path().native().size() < 260) f.stamp = stampLine(e);
+}
+
 void Library::Core::walkFolder(PackInfo& p, const fs::path& dir, const std::string& rel, int depth, std::vector<Value>& walkProblems) {
     (void)walkProblems;
-    for (auto& e : sortedEntries(dir)) {
-        const std::string name = e.path().filename().u8string();
+    for (auto& [name, sorts, e] : sortedEntries(dir, [this] { giveWay(); })) {
+        giveWay();
         if (name.empty() || name[0] == '.' || isLink(e)) continue;
         const std::string path = joinPath(rel, name);
         std::error_code ec;
@@ -390,9 +408,7 @@ void Library::Core::walkFolder(PackInfo& p, const fs::path& dir, const std::stri
         }
         const size_t had = p.files.size();
         fileOf(p, path, rel, name);
-        // The listing has its size and time, which on Windows spares opening it. A path too long for Windows is asked, so
-        // that the stamp is the one a library that asks each file has.
-        if (p.files.size() > had && e.path().native().size() < 260) p.files.back().stamp = stampLine(e);
+        if (p.files.size() > had) listed(p.files.back(), e);
     }
 }
 
@@ -404,7 +420,7 @@ void Library::Core::fileOf(PackInfo& p, const std::string& path, const std::stri
         for (const char* m : kManifests) own |= name == m;
         if (own) return;
     }
-    if (isPackFile(ext)) p.problems.push_back(problem("", path, "a pack file inside a pack"));
+    if (isPackFile(ext)) p.problems.push_back(problem("", path, kPackInPack));
     else if (ext == "synp") p.files.push_back({path, rel, FileInfo::Synp});
     else if (ext == "fsvr") p.files.push_back({path, rel, FileInfo::Fsvr});
     else if (std::find(rawExts.begin(), rawExts.end(), ext) != rawExts.end() || namedByItems(p, path))
@@ -468,8 +484,7 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
             p.kind = PackInfo::Folder;
             const fs::path root = u8(s.path);
             p.name = root.filename().u8string();
-            readManifest(inFolder(root), p);
-            readItemsJson(inFolder(root), p);
+            readOwnFiles(root, p);
             walkFolder(p, root, "", 0, walkProblems);
             mine.push_back(std::move(p));
         } else {
@@ -477,9 +492,9 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
             PackInfo loose;
             loose.source = si;
             loose.kind = PackInfo::Loose;
-            readItemsJson(inFolder(root), loose);
-            for (auto& e : sortedEntries(root)) {
-                const std::string name = e.path().filename().u8string();
+            readOwnFiles(root, loose);
+            for (auto& [name, sorts, e] : sortedEntries(root, [this] { giveWay(); })) {
+                giveWay();
                 if (name.empty() || name[0] == '.' || isLink(e)) continue;
                 if (std::find(s.ignore.begin(), s.ignore.end(), name) != s.ignore.end()) continue;
                 std::error_code ec;
@@ -492,8 +507,7 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
                     p.source = si;
                     p.kind = PackInfo::Folder;
                     p.inSource = p.name = name;
-                    readManifest(inFolder(e.path()), p);
-                    readItemsJson(inFolder(e.path()), p);
+                    readOwnFiles(e.path(), p);
                     walkFolder(p, e.path(), "", 0, walkProblems);
                     mine.push_back(std::move(p));
                     continue;
@@ -522,10 +536,12 @@ void Library::Core::walk(std::vector<PackInfo>& out, std::vector<Value>& walkPro
                     continue;
                 }
                 if (name == "items.json") continue;
+                const size_t had = loose.files.size();
                 if (ext == "synp") loose.files.push_back({name, "", FileInfo::Synp});
                 else if (ext == "fsvr") loose.files.push_back({name, "", FileInfo::Fsvr});
                 else if (std::find(rawExts.begin(), rawExts.end(), ext) != rawExts.end() || namedByItems(loose, name))
                     loose.files.push_back({name, "", FileInfo::Raw});
+                if (loose.files.size() > had) listed(loose.files.back(), e);
             }
             if (!loose.files.empty()) mine.insert(mine.begin(), std::move(loose));
         }
@@ -605,28 +621,19 @@ void Library::Core::rewalk(PackInfo& p) {
             if (sections.insert(s).second) p.sections.push_back(s);
         fileOf(p, path, rel, baseOf(path));
     }
-    auto walkOrder = [](const std::string& a, const std::string& b) {   // part by part, as sortedEntries orders each folder
-        size_t i = 0, j = 0;
-        for (;;) {
-            const size_t ea = a.find('/', i), eb = b.find('/', j);
-            const int c = compareNames(a.substr(i, ea == std::string::npos ? std::string::npos : ea - i),
-                                       b.substr(j, eb == std::string::npos ? std::string::npos : eb - j));
-            if (c != 0) return c < 0;
-            if (ea == std::string::npos || eb == std::string::npos) return ea == std::string::npos && eb != std::string::npos;
-            i = ea + 1;
-            j = eb + 1;
-        }
-    };
     std::stable_sort(p.files.begin(), p.files.end(), [&](const FileInfo& x, const FileInfo& y) { return walkOrder(x.path, y.path); });
     std::stable_sort(p.sections.begin(), p.sections.end(), walkOrder);
 }
 
+// A pack's stamp, of what its files' stamps were when the walk found them; those it did not get are asked here. So after
+// a write, which gives the stamps of the files it names, the others count as they were read, not as they now are.
 void Library::Core::stampOf(PackInfo& p) {
     std::error_code ec;
     std::string s = p.slug + "|" + p.title + "|" + p.reason + "|" + config.sources[(size_t)p.source].root + "|" + std::to_string((int)p.kind) + "\n";
     for (auto& a : config.adapters) s += "adapter|" + a->id() + "|" + a->version() + "\n";
     for (auto& a : config.analysers) s += "analyser|" + a.key + "|" + a.version + "\n";
     for (auto& e : rawExts) s += "raw|" + e + "\n";
+    p.base = s;
     if (p.indexDoc >= 0) {
         const Value& doc = indexDocs[(size_t)p.source][(size_t)p.indexDoc];
         s += "index|" + (doc.get("stamp") ? doc.get("stamp")->str() : sha256Hex([&] {
@@ -642,10 +649,14 @@ void Library::Core::stampOf(PackInfo& p) {
         if (p.kind == PackInfo::PackFile) {
             s += treeStamp(dir);
         } else {
-            for (const char* m : kManifests) s += treeStamp(dir / m);
-            s += treeStamp(dir / "items.json");
+            s += p.manifestStamp;
+            p.base = s;
+            s += p.itemsStamp;
             for (auto& sec : p.sections) s += "section|" + sec + "\n";
-            for (auto& f : p.files) s += f.stamp.empty() ? treeStamp(dir / u8(f.path)) : f.stamp;
+            for (auto& f : p.files) {
+                if (f.stamp.empty()) f.stamp = treeStamp(dir / u8(f.path));
+                s += f.stamp;
+            }
         }
     }
     p.stamp = sha256((const uint8_t*)s.data(), s.size()).substr(0, 16);
@@ -653,8 +664,8 @@ void Library::Core::stampOf(PackInfo& p) {
 
 // ---- rows ----------------------------------------------------------------------------------------------------------
 
-CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::string>& claimed, Value& record) {
-    const LibrarySource& src = config.sources[(size_t)p.source];
+// The pack's own columns, with no files or items.
+CatalogPack Library::Core::columnsOf(const PackInfo& p) const {
     CatalogPack cp;
     cp.slug = p.slug;
     auto text = [&](const char* member) {
@@ -662,7 +673,7 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
         return v ? v->str() : std::string();
     };
     cp.uid = text("uid");
-    cp.root = src.root;
+    cp.root = config.sources[(size_t)p.source].root;
     cp.path = p.inSource;
     cp.title = p.title;
     cp.vendor = text("vendor");
@@ -676,10 +687,12 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
     }
     cp.writable = p.writable;
     cp.stamp = p.stamp;
-    const int packBits = flagBitsOf(cp.flags);
-    Value uids = Value::array(), demoted = Value::array(), probs = Value::array(), unread = Value::array();
-    for (auto& pr : p.problems) probs.items.push_back(pr);
-    auto say = [&](const std::string& path, const std::string& what) { probs.items.push_back(problem(p.slug, path, what)); };
+    return cp;
+}
+
+CatalogPack Library::Core::rowsOf(const PackInfo& p, Uids& claimed, PackRecord& record) {
+    CatalogPack cp = columnsOf(p);
+    record.problems = p.problems;
 
     if (p.indexDoc >= 0 || p.kind == PackInfo::PackFile) {
         Value doc;
@@ -693,29 +706,36 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
                 for (auto& e : entries)
                     if (e.name == "index.json") have = json::parse(e.data, doc);
             const bool read = have || canRead(absolute(p.source, p.inSource));
-            if (!have) say("", read ? "a pack file with no index.json" : "cannot be read");
-            if (!read) record.set("unread", Value::array({Value::string("")}));
+            if (!have) record.problems.push_back(problem(p.slug, "", read ? "a pack file with no index.json" : "cannot be read"));
+            if (!read) record.unread.push_back("");
         }
         if (have) indexRows(doc, cp);
         // A pack file holds its patches: an adapter reads each one's payload for its rows' generated tags, as it does a
         // folder's (section 4), the index's generated tags standing for what the file says.
-        if (have && p.kind == PackInfo::PackFile && !config.adapters.empty())
+        if (have && p.kind == PackInfo::PackFile && !config.adapters.empty()) {
+            std::vector<std::vector<CatalogItem*>> ofFile(cp.files.size());
+            for (auto& r : cp.items)
+                if (r.file >= 0 && (size_t)r.file < ofFile.size()) ofFile[(size_t)r.file].push_back(&r);
+            std::unordered_map<std::string, std::vector<const zip::Entry*>> byPath;   // and those of a folder, by its path
+            for (auto& e : entries) {
+                byPath[e.name].push_back(&e);
+                for (size_t at = e.name.find('/'); at != std::string::npos; at = e.name.find('/', at + 1)) byPath[e.name.substr(0, at)].push_back(&e);
+            }
             for (size_t f = 0; f < cp.files.size(); ++f) {
                 stopIfClosing();
                 CatalogItem* top = nullptr;
                 std::vector<CatalogItem*> parts;
-                for (auto& r : cp.items)
-                    if (r.file == (int)f) {
-                        if (r.entry < 0) top = top ? top : &r;
-                        else parts.push_back(&r);
-                    }
+                for (CatalogItem* r : ofFile[f]) {
+                    if (r->entry < 0) top = top ? top : r;
+                    else parts.push_back(r);
+                }
                 if (!top) continue;
                 const std::string& path = cp.files[f].path;
                 std::vector<uint8_t> bytes;
                 std::vector<zip::Entry> under;
-                for (auto& e : entries)
-                    if (e.name == path) bytes = e.data;
-                    else if (e.name.rfind(path + "/", 0) == 0) under.push_back({e.name.substr(path.size() + 1), e.data, e.modified});
+                for (const zip::Entry* e : byPath[path])
+                    if (e->name == path) bytes = e->data;
+                    else if (e->name.size() > path.size() + 1) under.push_back({e->name.substr(path.size() + 1), e->data, e->modified});
                 std::vector<uint8_t> syx;
                 const Adapter* a = nullptr;
                 if (cp.files[f].format == "synp" || cp.files[f].format == "fsvr") {
@@ -741,214 +761,211 @@ CatalogPack Library::Core::rowsOf(const PackInfo& p, std::map<std::string, std::
                 if (alike)
                     for (auto* e : parts) e->generated = mergedGenerated(items[(size_t)e->entry].generated, e->generated);
             }
-        for (auto& r : cp.items) r.flags |= packBits;
-        record.set("uids", uids);
-        record.set("demoted", demoted);
-        record.set("problems", probs);
+        }
+        for (auto& r : cp.items) r.flags |= flagBitsOf(cp.flags);
         return cp;
     }
+    for (auto& f : p.files) fileRows(p, f, claimed, cp, record);
+    return cp;
+}
 
-    for (auto& f : p.files) {
-        stopIfClosing();
-        const std::string name = baseOf(f.path);
-        std::vector<uint8_t> bytes;
-        bool read = false;
-        const fs::path abs = p.kind == PackInfo::Named ? fs::path() : absolute(p.source, inSource(p, f.path));
-        if (f.kind != FileInfo::Exploded) {
-            read = p.kind == PackInfo::Named ? src.read && src.read(inSource(p, f.path), bytes) : readBytes(abs, bytes);
-            if (!read) {
-                say(f.path, "cannot be read");
-                if (p.kind != PackInfo::Named) unread.items.push_back(Value::string(f.path));
-                continue;
-            }
+// A file's rows put after the others, and what the record says of it.
+void Library::Core::fileRows(const PackInfo& p, const FileInfo& f, Uids& claimed, CatalogPack& cp, PackRecord& record) {
+    const LibrarySource& src = config.sources[(size_t)p.source];
+    const int packBits = flagBitsOf(cp.flags);
+    auto say = [&](const std::string& path, const std::string& what) { record.problems.push_back(problem(p.slug, path, what)); };
+    stopIfClosing();
+    const std::string name = baseOf(f.path);
+    std::vector<uint8_t> bytes;
+    bool read = false;
+    const fs::path abs = p.kind == PackInfo::Named ? fs::path() : absolute(p.source, inSource(p, f.path));
+    if (f.kind != FileInfo::Exploded) {
+        read = p.kind == PackInfo::Named ? src.read && src.read(inSource(p, f.path), bytes) : readBytes(abs, bytes);
+        if (!read) {
+            say(f.path, "cannot be read");
+            if (p.kind != PackInfo::Named) record.unread.push_back(f.path);
+            return;
         }
-        CatalogFile cf;
-        cf.path = f.path;
-        cf.section = f.section;
-        cf.format = f.kind == FileInfo::Exploded ? "synp" : extOf(name);
-        cf.size = (int64_t)bytes.size();
-        if (f.kind != FileInfo::Exploded) cf.hash = sha256Hex(bytes);
-        const int fileAt = (int)cp.files.size();
+    }
+    CatalogFile cf;
+    cf.path = f.path;
+    cf.section = f.section;
+    cf.format = f.kind == FileInfo::Exploded ? "synp" : extOf(name);
+    cf.size = (int64_t)bytes.size();
+    if (f.kind != FileInfo::Exploded) cf.hash = sha256Hex(bytes);
+    const int fileAt = (int)cp.files.size();
 
-        if (f.kind == FileInfo::Raw) {
-            cp.files.push_back(cf);
-            const std::string fileKey = hashKey(bytes);
-            const Value* own = p.itemsJson.get(f.path);
-            Adapter::Sniffed sniffed;
-            const Adapter* a = adapterForFile(name, bytes, &sniffed);
-            std::vector<Adapter::Item> items;
-            if (a) a->contents(bytes, items);
-            CatalogItem row;
-            row.file = fileAt;
-            row.flags = packBits;
-            const int parent = (int)cp.items.size();
-            if (items.size() == 1) {
-                fromAdapter(row, items[0]);
-                row.key = hashKey(items[0].bytes);
-                if (own) applyMembers(row, *own, true);
-                cp.items.push_back(row);
-                continue;
-            }
-            row.key = fileKey;
-            row.name = stemOf(name);
-            row.kind = items.empty() ? "file" : "bank";
-            row.synth = sniffed.synth;
-            if (own) applyMembers(row, *own, true);
-            cp.items.push_back(row);
-            if (!items.empty()) {
-                for (size_t n = 0; n < items.size(); ++n) {
-                    CatalogItem e;
-                    fromAdapter(e, items[n]);
-                    if (e.synth.empty()) e.synth = row.synth;
-                    if (own) applyMembers(e, *own, false);
-                    if (const Value* mine = p.itemsJson.get(f.path + "#" + std::to_string(n))) applyMembers(e, *mine, true);
-                    e.key = hashKey(items[n].bytes);
-                    e.file = fileAt;
-                    e.entry = (int)n;
-                    e.parent = parent;
-                    e.flags = packBits;
-                    cp.items.push_back(std::move(e));
-                }
-            } else {
-                // What items.json says of its entries, <file>#<n>, in order of n.
-                std::vector<std::pair<int, const Value*>> entries;
-                for (auto& m : p.itemsJson.members)
-                    if (m.first.rfind(f.path + "#", 0) == 0) {
-                        const std::string n = m.first.substr(f.path.size() + 1);
-                        if (!n.empty() && n.find_first_not_of("0123456789") == std::string::npos) entries.push_back({std::stoi(n), &m.second});
-                    }
-                std::sort(entries.begin(), entries.end(), [](auto& x, auto& y) { return x.first < y.first; });
-                for (auto& en : entries) {
-                    CatalogItem e;
-                    e.kind = "file";
-                    e.synth = row.synth;
-                    if (own) applyMembers(e, *own, false);
-                    applyMembers(e, *en.second, true);
-                    e.key = fileKey + "#" + std::to_string(en.first);
-                    e.file = fileAt;
-                    e.entry = en.first;
-                    e.parent = parent;
-                    e.flags = packBits;
-                    cp.items.push_back(std::move(e));
-                }
-            }
-            continue;
-        }
-
-        // A .synp, an .fsvr or an exploded patch.
-        Patch patch;
-        std::string err;
-        bool ok;
-        if (f.kind == FileInfo::Exploded) {
-            std::vector<zip::Entry> entries;
-            ok = folderEntries(abs, entries);
-            if (ok) {
-                cf.content = content(entries);
-                int64_t size = 0;
-                for (auto& e : entries) size += (int64_t)e.data.size();
-                cf.size = size;
-                ok = fromEntries(std::move(entries), patch, err);
-            }
-        } else {
-            ok = synp::read(bytes, patch, err);
-            if (ok && zip::is(bytes)) fileContent(bytes, cf.content);
-        }
-        if (!ok) {
-            say(f.path, "a damaged patch" + (err.empty() ? std::string() : ": " + err));
-            continue;
-        }
+    if (f.kind == FileInfo::Raw) {
         cp.files.push_back(cf);
-        std::string uid = patch.text("uid");
-        bool demote = false;
-        if (!uid.empty() && isUid(uid)) {
-            uids.items.push_back(Value::array({Value::string(f.path), Value::string(uid)}));
-            if (claimed.count(uid)) {
-                demote = true;
-                demoted.items.push_back(Value::string(f.path));
-                say(f.path, "a duplicate uid");
-            } else {
-                claimed[uid] = p.slug + ":" + f.path;
-            }
-        } else {
-            uid.clear();
-        }
-        if (demote) uid.clear();
+        const std::string fileKey = hashKey(bytes);
+        const Value* own = p.itemsJson.get(f.path);
+        Adapter::Sniffed sniffed;
+        const Adapter* a = adapterForFile(name, bytes, &sniffed);
+        std::vector<Adapter::Item> items;
+        if (a) a->contents(bytes, items);
         CatalogItem row;
         row.file = fileAt;
-        row.key = !uid.empty() ? uidKey(uid) : "pack:" + p.slug + ":" + f.path;
-        row.name = patch.text("name");
-        if (row.name.empty()) row.name = stemOf(name);
-        row.kind = patch.text("kind");
-        row.synth = patch.text("synth");
-        const std::vector<uint8_t> syx = sysex(patch);
-        Adapter::Sniffed sniffed;
-        const Adapter* a = adapterForSynth(row.synth);
-        if (!a && !syx.empty()) a = adapterForFile(kSysex, syx, &sniffed);
-        if (row.kind.empty()) row.kind = !sniffed.kind.empty() ? sniffed.kind : "patch";
-        if (row.synth.empty()) row.synth = sniffed.synth;
-        row.category = patch.list("category");
-        row.categoryNative = patch.text("categoryNative");
-        row.creators = patch.list("creators");
-        row.tags = patch.list("tags");
-        // What an adapter reads in the payload: the patch itself as its first item when that is of the patch's kind
-        // (an FS1R performance, then its voices), and the items in its contents' places.
-        std::vector<Adapter::Item> items;
-        const bool adapted = a && !syx.empty() && a->contents(syx, items) && !items.empty();
-        const bool itself = adapted && (items.size() == 1 || items[0].kind == row.kind);
-        row.generated = mergedGenerated(itself ? items[0].generated : std::vector<std::string>{}, generatedTags(patch.meta));
-        row.group = patch.text("group");
-        row.variant = patch.text("variant");
-        if (const Value* v = patch.meta.get("primary")) row.primary = v->type == Value::Bool && v->b;
-        row.flags = packBits | flagBitsOf(patch.list("flags"));
-        row.preview = patch.entry("preview.ogg") != nullptr;
-        row.payload = payloadTypes(patch);
+        row.flags = packBits;
         const int parent = (int)cp.items.size();
+        if (items.size() == 1) {
+            fromAdapter(row, items[0]);
+            row.key = hashKey(items[0].bytes);
+            if (own) applyMembers(row, *own, true);
+            cp.items.push_back(row);
+            return;
+        }
+        row.key = fileKey;
+        row.name = stemOf(name);
+        row.kind = items.empty() ? "file" : "bank";
+        row.synth = sniffed.synth;
+        if (own) applyMembers(row, *own, true);
         cp.items.push_back(row);
-        const Value* contents = patch.meta.get("contents");
-        if (contents && contents->type == Value::Array && !contents->items.empty()) {
-            // The adapter's items stand for the contents only when it lists as many, of the same kinds.
-            bool alike = adapted && items.size() == contents->items.size();
-            for (size_t n = 0; alike && n < items.size(); ++n) {
-                const Value* k = contents->items[n].get("kind");
-                alike = !k || k->str().empty() || items[n].kind.empty() || k->str() == items[n].kind;
-            }
-            for (size_t n = 0; n < contents->items.size(); ++n) {
-                const Value& c = contents->items[n];
+        if (!items.empty()) {
+            for (size_t n = 0; n < items.size(); ++n) {
                 CatalogItem e;
-                e.name = c.get("name") ? c.get("name")->str() : "";
-                e.kind = c.get("kind") ? c.get("kind")->str() : "";
-                if (e.kind.empty()) e.kind = "patch";
-                e.synth = c.get("synth") ? c.get("synth")->str() : row.synth;
-                e.part = partOf(c.get("part"));
-                if (e.part >= 1) e.program = e.part;
-                e.key = !uid.empty() ? uidKey(uid, (int)n) : row.key + "#" + std::to_string(n);
+                fromAdapter(e, items[n]);
+                if (e.synth.empty()) e.synth = row.synth;
+                if (own) applyMembers(e, *own, false);
+                if (const Value* mine = p.itemsJson.get(f.path + "#" + std::to_string(n))) applyMembers(e, *mine, true);
+                e.key = hashKey(items[n].bytes);
+                e.file = fileAt;
+                e.entry = (int)n;
+                e.parent = parent;
+                e.flags = packBits;
+                cp.items.push_back(std::move(e));
+            }
+        } else {
+            // What items.json says of its entries, <file>#<n>, in order of n.
+            std::vector<std::pair<int, const Value*>> entries;
+            for (auto& m : p.itemsJson.members)
+                if (m.first.rfind(f.path + "#", 0) == 0) {
+                    const std::string n = m.first.substr(f.path.size() + 1);
+                    if (!n.empty() && n.find_first_not_of("0123456789") == std::string::npos) entries.push_back({std::stoi(n), &m.second});
+                }
+            std::sort(entries.begin(), entries.end(), [](auto& x, auto& y) { return x.first < y.first; });
+            for (auto& en : entries) {
+                CatalogItem e;
+                e.kind = "file";
+                e.synth = row.synth;
+                if (own) applyMembers(e, *own, false);
+                applyMembers(e, *en.second, true);
+                e.key = fileKey + "#" + std::to_string(en.first);
+                e.file = fileAt;
+                e.entry = en.first;
+                e.parent = parent;
+                e.flags = packBits;
+                cp.items.push_back(std::move(e));
+            }
+        }
+        return;
+    }
+
+    // A .synp, an .fsvr or an exploded patch.
+    Patch patch;
+    std::string err;
+    bool ok;
+    if (f.kind == FileInfo::Exploded) {
+        std::vector<zip::Entry> entries;
+        ok = folderEntries(abs, entries);
+        if (ok) {
+            cf.content = content(entries);
+            int64_t size = 0;
+            for (auto& e : entries) size += (int64_t)e.data.size();
+            cf.size = size;
+            ok = fromEntries(std::move(entries), patch, err);
+        }
+    } else {
+        ok = synp::read(bytes, patch, err);
+        if (ok && zip::is(bytes)) fileContent(bytes, cf.content);
+    }
+    if (!ok) {
+        say(f.path, "a damaged patch" + (err.empty() ? std::string() : ": " + err));
+        return;
+    }
+    cp.files.push_back(cf);
+    std::string uid = patch.text("uid");
+    bool demote = false;
+    if (!uid.empty() && isUid(uid)) {
+        record.uids.push_back({f.path, uid});
+        if (claimed[uid]++) {
+            demote = true;
+            record.demoted.push_back(f.path);
+            say(f.path, "a duplicate uid");
+        }
+    } else {
+        uid.clear();
+    }
+    if (demote) uid.clear();
+    CatalogItem row;
+    row.file = fileAt;
+    row.key = !uid.empty() ? uidKey(uid) : "pack:" + p.slug + ":" + f.path;
+    row.name = patch.text("name");
+    if (row.name.empty()) row.name = stemOf(name);
+    row.kind = patch.text("kind");
+    row.synth = patch.text("synth");
+    const std::vector<uint8_t> syx = sysex(patch);
+    Adapter::Sniffed sniffed;
+    const Adapter* a = adapterForSynth(row.synth);
+    if (!a && !syx.empty()) a = adapterForFile(kSysex, syx, &sniffed);
+    if (row.kind.empty()) row.kind = !sniffed.kind.empty() ? sniffed.kind : "patch";
+    if (row.synth.empty()) row.synth = sniffed.synth;
+    row.category = patch.list("category");
+    row.categoryNative = patch.text("categoryNative");
+    row.creators = patch.list("creators");
+    row.tags = patch.list("tags");
+    // What an adapter reads in the payload: the patch itself as its first item when that is of the patch's kind
+    // (an FS1R performance, then its voices), and the items in its contents' places.
+    std::vector<Adapter::Item> items;
+    const bool adapted = a && !syx.empty() && a->contents(syx, items) && !items.empty();
+    const bool itself = adapted && (items.size() == 1 || items[0].kind == row.kind);
+    row.generated = mergedGenerated(itself ? items[0].generated : std::vector<std::string>{}, generatedTags(patch.meta));
+    row.group = patch.text("group");
+    row.variant = patch.text("variant");
+    if (const Value* v = patch.meta.get("primary")) row.primary = v->type == Value::Bool && v->b;
+    row.flags = packBits | flagBitsOf(patch.list("flags"));
+    row.preview = patch.entry("preview.ogg") != nullptr;
+    row.payload = payloadTypes(patch);
+    const int parent = (int)cp.items.size();
+    cp.items.push_back(row);
+    const Value* contents = patch.meta.get("contents");
+    if (contents && contents->type == Value::Array && !contents->items.empty()) {
+        // The adapter's items stand for the contents only when it lists as many, of the same kinds.
+        bool alike = adapted && items.size() == contents->items.size();
+        for (size_t n = 0; alike && n < items.size(); ++n) {
+            const Value* k = contents->items[n].get("kind");
+            alike = !k || k->str().empty() || items[n].kind.empty() || k->str() == items[n].kind;
+        }
+        for (size_t n = 0; n < contents->items.size(); ++n) {
+            const Value& c = contents->items[n];
+            CatalogItem e;
+            e.name = c.get("name") ? c.get("name")->str() : "";
+            e.kind = c.get("kind") ? c.get("kind")->str() : "";
+            if (e.kind.empty()) e.kind = "patch";
+            e.synth = c.get("synth") ? c.get("synth")->str() : row.synth;
+            e.part = partOf(c.get("part"));
+            if (e.part >= 1) e.program = e.part;
+            e.key = !uid.empty() ? uidKey(uid, (int)n) : row.key + "#" + std::to_string(n);
+            e.file = fileAt;
+            e.entry = (int)n;
+            e.parent = parent;
+            e.flags = row.flags;
+            if (alike) e.generated = items[n].generated;
+            cp.items.push_back(std::move(e));
+        }
+    } else if (adapted) {
+        if (items.size() > 1)
+            for (size_t n = 0; n < items.size(); ++n) {
+                CatalogItem e;
+                fromAdapter(e, items[n]);
+                if (e.synth.empty()) e.synth = row.synth;
+                e.key = !uid.empty() ? uidKey(uid, (int)n) : hashKey(items[n].bytes);
                 e.file = fileAt;
                 e.entry = (int)n;
                 e.parent = parent;
                 e.flags = row.flags;
-                if (alike) e.generated = items[n].generated;
                 cp.items.push_back(std::move(e));
             }
-        } else if (adapted) {
-            if (items.size() > 1)
-                for (size_t n = 0; n < items.size(); ++n) {
-                    CatalogItem e;
-                    fromAdapter(e, items[n]);
-                    if (e.synth.empty()) e.synth = row.synth;
-                    e.key = !uid.empty() ? uidKey(uid, (int)n) : hashKey(items[n].bytes);
-                    e.file = fileAt;
-                    e.entry = (int)n;
-                    e.parent = parent;
-                    e.flags = row.flags;
-                    cp.items.push_back(std::move(e));
-                }
-        }
     }
-    record.set("uids", uids);
-    record.set("demoted", demoted);
-    record.set("problems", probs);
-    if (!unread.items.empty()) record.set("unread", unread);
-    return cp;
 }
 
 // ---- a look --------------------------------------------------------------------------------------------------------
@@ -977,37 +994,274 @@ private:
 
 } // namespace
 
-Value Library::Core::look(bool force, const std::set<std::string>& again, bool mayStop) {
+// ---- what a look keeps of a pack -------------------------------------------------------------------------------------
+
+bool lib::Written::has(int source, const std::string& path) const {
+    for (Place at{source, path};; at.path = parentOf(at.path)) {
+        if (places.count(at)) return true;
+        if (at.path.find('/') == std::string::npos) return false;
+    }
+}
+
+bool lib::PackRecord::read(const std::string& text, PackRecord& out) {
+    Value v;
+    if (!json::parse(text, v) || v.type != Value::Object) return false;
+    const auto list = [&](const char* name) {
+        const Value* l = v.get(name);
+        return l ? l->stringList() : std::vector<std::string>{};
+    };
+    out = {};
+    if (const Value* uids = v.get("uids"))
+        for (auto& u : uids->items)
+            if (u.items.size() > 1) out.uids.push_back({u.items[0].str(), u.items[1].str()});
+    out.demoted = list("demoted");
+    if (const Value* problems = v.get("problems")) out.problems = problems->items;
+    out.unread = list("unread");
+    return true;
+}
+
+std::string lib::PackRecord::text() const {
+    std::string out = "{\"uids\":[";   // by hand, as there is one for each file of the pack
+    for (auto& u : uids) {
+        if (out.back() != '[') out += ',';
+        out += '[';
+        out += json::stringify(Value::string(u.first), 0);
+        out += ",\"" + u.second + "\"]";
+    }
+    out += "],\"demoted\":" + json::stringify(Value::strings(demoted), 0) + ",\"problems\":" + json::stringify(Value::array(problems), 0);
+    if (!unread.empty()) out += ",\"unread\":" + json::stringify(Value::strings(unread), 0);
+    return out + "}";
+}
+
+// The records as the catalog has them, read again when another connection changed it.
+void Library::Core::readRecords() {
+    Stmt version(db, "PRAGMA main.data_version");
+    const int64_t is = version.row() ? version.i64(0) : -1;
+    if (is == catalogVersion && is >= 0) return;
+    records.clear();
+    Stmt s(db, "SELECT substr(key, 9), value FROM meta WHERE key >= 'library:' AND key < 'library;'");
+    while (s.row()) {
+        PackRecord r;
+        if (PackRecord::read(s.str(1), r)) records[s.str(0)] = std::move(r);
+    }
+    catalogVersion = is;
+}
+
+bool Library::Core::putRecord(const std::string& slug, const PackRecord& record) {
+    return Stmt(db, "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)").text("library:" + slug).text(record.text()).run();
+}
+
+// What of a pack the next look compares: its stamp, and the files that could not be read.
+std::string Library::Core::seenOf(const PackInfo& p) const {
+    const auto r = records.find(p.slug);
+    return p.stamp + (r == records.end() || r->second.unread.empty() ? std::string() : json::stringify(Value::strings(r->second.unread), 0));
+}
+
+// The look's problems: the walk's, then each pack's in order.
+void Library::Core::tellProblems() {
+    problems = walkProblems;
+    for (auto& p : packs)
+        if (const auto r = records.find(p.slug); r != records.end())
+            problems.insert(problems.end(), r->second.problems.begin(), r->second.problems.end());
+}
+
+namespace {
+
+void letGo(Uids& claimed, const std::string& uid) {
+    const auto it = claimed.find(uid);
+    if (it != claimed.end() && --it->second <= 0) claimed.erase(it);
+}
+
+// A pack whose files are found one by one in its folder.
+bool ofFiles(const PackInfo& p) { return (p.kind == PackInfo::Folder || p.kind == PackInfo::Loose) && p.indexDoc < 0; }
+
+// The files of a pack to put in again, at most: with more, the whole pack goes in again in less time.
+bool fewOf(const PackInfo& p, size_t files) { return files <= 16 || files <= p.files.size() / 2; }
+
+// The files of a pack that differ between two looks, those a write names, and those not read before. False when the
+// whole pack has to be put in again: more than its files changed, or most of them.
+bool changedFiles(const PackInfo& before, const PackInfo& p, const Written& written, const std::vector<std::string>& unread,
+                  std::set<std::string>& out) {
+    if (!ofFiles(before) || !ofFiles(p) || before.base != p.base || before.inSource != p.inSource) return false;
+    std::unordered_map<std::string, const FileInfo*> was;
+    for (auto& f : before.files) was[f.path] = &f;
+    for (auto& f : p.files) {
+        const auto it = was.find(f.path);
+        const bool same = it != was.end() && !f.stamp.empty() && it->second->stamp == f.stamp && it->second->kind == f.kind;
+        if (!same || written.has(p.source, joinPath(p.inSource, f.path))) out.insert(f.path);
+        if (it != was.end()) was.erase(it);
+    }
+    for (auto& f : was) out.insert(f.first);
+    for (auto& at : written.places)   // one a write took away may be in neither
+        if (at.source == p.source && (p.inSource.empty() || at.path.rfind(p.inSource + "/", 0) == 0))
+            out.insert(at.path.substr(p.inSource.empty() ? 0 : p.inSource.size() + 1));
+    out.insert(unread.begin(), unread.end());
+    // What items.json says of a file, or of its entries <file>#<n>, where it says it otherwise now.
+    const auto said = [&](const PackInfo& a, const PackInfo& b) {
+        for (auto& m : a.itemsJson.members) {
+            const Value* other = b.itemsJson.get(m.first);
+            if (other && json::stringify(*other, 0) == json::stringify(m.second, 0)) continue;
+            out.insert(m.first);
+            out.insert(m.first.substr(0, m.first.rfind('#')));
+        }
+    };
+    said(before, p);
+    said(p, before);
+    return fewOf(p, out.size());
+}
+
+} // namespace
+
+// What a list of a record says of some files taken out, and what it says now put in where a walk finds them.
+template <class T, class Path>
+static void putInOrder(std::vector<T>& list, const std::vector<T>& fresh, const std::set<std::string>& paths, Path path) {
+    list.erase(std::remove_if(list.begin(), list.end(), [&](const T& x) { return paths.count(path(x)) > 0; }), list.end());
+    for (auto& x : fresh)
+        list.insert(std::upper_bound(list.begin(), list.end(), x, [&](const T& a, const T& b) { return walkOrder(path(a), path(b)); }), x);
+}
+
+// The tags new items have from elsewhere: the analysers' and the user's.
+void Library::Core::tagItems(int64_t first, int64_t past) {
+    putAnswers(first, past);
+    putUserTags(first, past);
+}
+
+// A whole pack's rows, in place of those it has.
+bool Library::Core::putPack(const PackInfo& p, const CatalogPack& cp, const PackRecord& record, std::string& err) {
+    if (!begin(&err)) return false;
+    bool ok = execSql(db, "PRAGMA defer_foreign_keys = ON", &err);
+    if (ok) {
+        int64_t place = 0;
+        {
+            Stmt id(db, "SELECT id FROM packs WHERE slug = ?");
+            id.text(p.slug);
+            if (id.row()) place = id.i64(0);
+        }
+        if (!place) {
+            Stmt ids(db, "SELECT id FROM packs ORDER BY id");
+            place = 1;
+            while (ids.row() && ids.i64(0) == place) ++place;
+        }
+        {
+            StopsWithLibrary stops(db, quit, lookStops);
+            ok = catalogRemoveRows(db, p.slug, err) && catalogPutRows(db, cp, place, err, ofFiles(p), [this](int64_t first, int64_t past) { tagItems(first, past); });
+        }
+        if (ok) {
+            ok = putRecord(p.slug, record);
+        }
+    }
+    ok = ok && execSql(db, "COMMIT", &err);
+    if (!ok) execSql(db, "ROLLBACK");
+    return ok;
+}
+
+// Some files of a pack put in again, and those that are gone taken out, the other rows left as they are. was is the
+// stamp the catalog has to have the pack under. claimed holds the pack's uids as the record has them; after, as they
+// now are. False, nothing changed, when the whole pack has to go in.
+bool Library::Core::putFiles(const PackInfo& p, const std::string& was, const std::set<std::string>& paths, Uids& claimed) {
+    PackRecord& record = records.at(p.slug);
+    PackRecord fresh, old;   // old: what the record says of these files, for when they do not go in
+    bool kept = false;
+    const auto uidsFile = [](const auto& uid) -> const std::string& { return uid.first; };
+    std::vector<std::string> freed;
+    for (auto& u : record.uids)
+        if (paths.count(u.first)) freed.push_back(u.second);
+    for (auto& uid : freed)
+        if (const auto it = claimed.find(uid); it == claimed.end() || it->second != 1) return false;   // another file's too
+    for (auto& uid : freed) letGo(claimed, uid);
+    const auto back = [&] {
+        for (auto& u : fresh.uids) letGo(claimed, u.second);
+        for (auto& uid : freed) ++claimed[uid];
+        return false;
+    };
+    CatalogPack part = columnsOf(p);
+    std::vector<std::string> order;
+    order.reserve(p.files.size());
+    try {
+        for (auto& f : p.files) {
+            order.push_back(f.path);
+            if (paths.count(f.path)) fileRows(p, f, claimed, part, fresh);
+        }
+    } catch (Closing&) {
+        back();
+        throw;
+    }
+    if (!fresh.demoted.empty()) return back();
+
+    std::string err;
+    if (!begin(&err)) return back();
+    bool ok = execSql(db, "PRAGMA defer_foreign_keys = ON", &err);
+    if (ok) {
+        Stmt s(db, "SELECT stamp FROM packs WHERE slug = ?");
+        s.text(p.slug);
+        ok = s.row() && s.str(0) == was;
+    }
+    std::vector<CatalogRun> put;
+    if (ok) {
+        StopsWithLibrary stops(db, quit, lookStops);
+        ok = catalogPutFiles(db, part, {paths.begin(), paths.end()}, order, lastPut, put, err, [this](int64_t first, int64_t past) { tagItems(first, past); });
+    }
+    if (ok) {
+        // The record as rowsOf would make it: the walk's problems, then the files' in the pack's order.
+        kept = true;
+        for (auto& u : record.uids)
+            if (paths.count(u.first)) old.uids.push_back(u);
+        old.problems = record.problems;
+        old.unread = record.unread;
+        const auto walks = [](const Value& problem) { return problem.get("problem")->str() == kPackInPack; };
+        record.problems.erase(std::remove_if(record.problems.begin(), record.problems.end(), walks), record.problems.end());
+        const auto itself = [](const std::string& path) -> const std::string& { return path; };
+        putInOrder(record.uids, fresh.uids, paths, uidsFile);
+        putInOrder(record.problems, fresh.problems, paths, [](const Value& problem) { return problem.get("path")->str(); });
+        putInOrder(record.unread, fresh.unread, paths, itself);
+        record.problems.insert(record.problems.begin(), p.problems.begin(), p.problems.end());
+        ok = putRecord(p.slug, record);
+    }
+    ok = ok && execSql(db, "COMMIT", &err);
+    if (ok) return true;
+    execSql(db, "ROLLBACK");
+    if (kept) {
+        putInOrder(record.uids, old.uids, paths, uidsFile);
+        record.problems = old.problems;
+        record.unread = old.unread;
+    }
+    return back();
+}
+
+Value Library::Core::look(bool force, const Written& written, bool mayStop) {
     struct Stops {
         bool& flag;
         const bool before;
         Stops(bool& f, bool now) : flag(f), before(f) { flag = now; }
         ~Stops() { flag = before; }
     } stops(lookStops, mayStop);
+    catalogHeld = false;
     std::vector<PackInfo> found;
-    std::vector<Value> walkProblems;
-    walk(found, walkProblems);
+    std::vector<Value> foundProblems;
+    walk(found, foundProblems);
     for (auto& p : found) {
-        stopIfClosing();
+        giveWay();
         stampOf(p);
     }
     // The packs as found, for reads answered while their rows go in.
-    packs = found;
+    std::vector<PackInfo> before = std::move(packs);
+    std::map<std::string, size_t> beforeAt = std::move(bySlug);
+    packs = std::move(found);
     bySlug.clear();
     for (size_t k = 0; k < packs.size(); ++k) bySlug[packs[k].slug] = k;
+    walkProblems = std::move(foundProblems);
+    readRecords();
     std::map<std::string, std::string> stamps;
     {
         Stmt s(db, "SELECT slug, stamp FROM packs");
         while (s.row()) stamps[s.str(0)] = s.str(1);
     }
-    std::set<std::string> present;
-    for (auto& p : found) present.insert(p.slug);
     const bool looked = ready;
     std::map<std::string, std::string> now;
     for (auto& was : seen)
-        if (looked && !present.count(was.first) && !stamps.count(was.first)) others.insert(was.first);
+        if (looked && !bySlug.count(was.first) && !stamps.count(was.first)) others.insert(was.first);
     Value changed = Value::array();
-    std::vector<Value> all = walkProblems;
+    std::vector<Value> failures;
     // When the library closes while this look goes on, it ends between two packs, between two files of the pack it is
     // reading, or in the middle of putting a pack's rows in; that pack is then in the catalog as it was. Each pack goes
     // in by a transaction of its own, so the catalog holds the ones done, under their stamps, and the next look reads
@@ -1015,10 +1269,10 @@ Value Library::Core::look(bool force, const std::set<std::string>& again, bool m
     bool closing = false;
     // Packs that are gone go first, so their places are free for the new ones.
     for (auto& st : stamps) {
-        if (present.count(st.first)) continue;
+        if (bySlug.count(st.first)) continue;
         if ((closing = lookEnds())) break;
         std::string err;
-        execSql(db, "BEGIN IMMEDIATE");
+        if (!begin(&err)) continue;   // the next look takes it out
         bool out;
         {
             StopsWithLibrary stops(db, quit, lookStops);
@@ -1032,111 +1286,77 @@ Value Library::Core::look(bool force, const std::set<std::string>& again, bool m
         Stmt del(db, "DELETE FROM meta WHERE key = ?");
         del.text("library:" + st.first).run();
         execSql(db, "COMMIT");
+        records.erase(st.first);
         changed.items.push_back(Value::string(st.first));
     }
-    std::map<std::string, std::string> claimed;
-    const int total = (int)found.size();
+    Uids claimed;
+    const int total = (int)packs.size();
     int done = 0;
-    for (auto& p : found) {
+    for (auto& p : packs) {
         if (closing || (closing = lookEnds())) break;
-        Value record;
-        bool have = false;
-        {
-            Stmt s(db, "SELECT value FROM meta WHERE key = ?");
-            s.text("library:" + p.slug);
-            if (s.row()) have = json::parse(s.str(0), record) && record.type == Value::Object;
-        }
-        const auto was = claimed;
-        bool need = force || again.count(p.slug) || !have || !stamps.count(p.slug) || stamps[p.slug] != p.stamp;
-        if (!need) {
+        const auto held = records.find(p.slug);
+        const auto stamp = stamps.find(p.slug);
+        const bool there = held != records.end() && stamp != stamps.end();
+        bool need = force || written.slugs.count(p.slug) || !there || stamp->second != p.stamp, whole = force || !there;
+        if (there) {
             // Its rows hold unless a uid of its files is claimed now by another file, or freed.
-            std::vector<std::string> demotedNow;
-            if (const Value* uids = record.get("uids"))
-                for (auto& u : uids->items) {
-                    if (u.items.size() < 2) continue;
-                    const std::string uid = u.items[1].str();
-                    if (claimed.count(uid)) demotedNow.push_back(u.items[0].str());
-                    else claimed[uid] = p.slug + ":" + u.items[0].str();
-                }
-            const Value* d = record.get("demoted");
-            if ((d ? d->stringList() : std::vector<std::string>{}) != demotedNow) need = true;
+            const PackRecord& record = held->second;
+            std::vector<std::string> demoted;
+            for (auto& u : record.uids)
+                if (claimed[u.second]++) demoted.push_back(u.first);
+            if (demoted != record.demoted) need = whole = true;
             // A file another program held then may be let go now, its stamp the same.
-            if (const Value* unread = record.get("unread"))
-                for (auto& path : unread->items) need = need || canRead(absolute(p.source, inSource(p, path.str())));
+            for (auto& path : record.unread) need = need || canRead(absolute(p.source, inSource(p, path)));
         }
         if (need) {
-            claimed = was;
-            Value fresh = Value::object();
-            CatalogPack cp;
+            const auto was = beforeAt.find(p.slug);
+            std::set<std::string> paths;
+            bool put = false;
             try {
-                cp = rowsOf(p, claimed, fresh);
+                if (!whole && was != beforeAt.end() && changedFiles(before[was->second], p, written, held->second.unread, paths))
+                    put = putFiles(p, before[was->second].stamp, paths, claimed);
+                if (!put && !lookEnds()) {
+                    if (there)
+                        for (auto& u : held->second.uids) letGo(claimed, u.second);
+                    PackRecord fresh;
+                    const CatalogPack cp = rowsOf(p, claimed, fresh);
+                    std::string err;
+                    put = putPack(p, cp, fresh, err);
+                    if (!put && !lookEnds()) failures.push_back(problem(p.slug, "", "not put in the catalog: " + err));
+                    records[p.slug] = std::move(fresh);
+                }
             } catch (Closing&) {
-                closing = true;
-                break;
             }
-            std::string err;
-            bool ok = execSql(db, "BEGIN IMMEDIATE", &err) && execSql(db, "PRAGMA defer_foreign_keys = ON", &err);
-            if (ok) {
-                int64_t place = 0;
-                {
-                    Stmt id(db, "SELECT id FROM packs WHERE slug = ?");
-                    id.text(p.slug);
-                    if (id.row()) place = id.i64(0);
-                }
-                if (!place) {
-                    Stmt ids(db, "SELECT id FROM packs ORDER BY id");
-                    place = 1;
-                    while (ids.row() && ids.i64(0) == place) ++place;
-                }
-                {
-                    StopsWithLibrary stops(db, quit, lookStops);
-                    ok = catalogRemoveRows(db, p.slug, err) && catalogPutRows(db, cp, place, err);
-                }
-                if (ok) {
-                    putAnswers(place * catalogPackSpan(), (place + 1) * catalogPackSpan());
-                    Stmt put(db, "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)");
-                    ok = put.text("library:" + p.slug).text(json::stringify(fresh, 0)).run();
-                }
-                ok = ok && execSql(db, "COMMIT", &err);
-                if (!ok) execSql(db, "ROLLBACK");
-            }
-            if (!ok && lookEnds()) {
+            if (!put && lookEnds()) {
                 closing = true;   // stopped, and rolled back: not a problem of the pack's
                 break;
             }
-            if (!ok) all.push_back(problem(p.slug, "", "not put in the catalog: " + err));
-            record = fresh;
             changed.items.push_back(Value::string(p.slug));
         }
-        const Value* unread = record.get("unread");
-        const std::string& is = now[p.slug] = p.stamp + (unread ? json::stringify(*unread, 0) : "");
+        const std::string& is = now[p.slug] = seenOf(p);
         if (need) others.erase(p.slug);
         else if (looked && (!seen.count(p.slug) || seen[p.slug] != is)) others.insert(p.slug);
-        if (const Value* probs = record.get("problems"))
-            for (auto& pr : probs->items) all.push_back(pr);
         Value ev = Value::object();
         ev.set("event", Value::string("indexing"));
         ev.set("done", Value::number(++done));
         ev.set("total", Value::number(total));
-        if (!ready) {
-            send(ev);
-            serveReads();
-        }
+        if (!ready) send(ev);
+        if (ownLook) serveReads();
     }
-    packs = std::move(found);
-    bySlug.clear();
-    for (size_t k = 0; k < packs.size(); ++k) bySlug[packs[k].slug] = k;
-    problems = all;
-    // The packs put in have new rows, which the user's tags go on: also when the look ends here, since the next one
-    // may find nothing changed and would leave them without.
-    const bool freshTags = mayStop && freshState();
-    if (!changed.items.empty() || freshTags) putUserTags();
-    if (closing) throw Closing();
+    walkProblems.insert(walkProblems.end(), failures.begin(), failures.end());
+    tellProblems();
+    // The state another process wrote, and at the first look what was written while the library was closed.
+    if (mayStop && (freshState() || !ready || tagsDue)) putUserTags();
+    if (closing) {
+        catalogVersion = -1;   // the records are of some packs as they are and of others as they were
+        throw Closing();
+    }
+    uids = std::move(claimed);
     seen = std::move(now);
     // The look that follows a write leaves what it finds of others' to the library's next one.
     if (!mayStop) {
         for (auto& slug : changed.items)
-            if (!again.count(slug.str())) others.insert(slug.str());
+            if (!written.slugs.count(slug.str())) others.insert(slug.str());
     } else {
         for (auto& slug : others) changed.items.push_back(Value::string(slug));
         others.clear();
@@ -1158,6 +1378,65 @@ Value Library::Core::look(bool force, const std::set<std::string>& again, bool m
     return out;
 }
 
+bool Library::Core::follow(const Written& written) {
+    Stmt version(db, "PRAGMA main.data_version");
+    if (!ready || !version.row() || version.i64(0) != catalogVersion) return false;
+    version.reset();
+    struct Changes {
+        std::set<std::string> paths;
+        std::vector<FileInfo> files;   // those that are there, as a walk finds them
+    };
+    std::map<PackInfo*, Changes> changes;
+    for (auto& at : written.places) {
+        std::string path;
+        PackInfo* p = nullptr;
+        try {
+            p = &packs[bySlug.at(packAt(at, path).slug)];
+        } catch (Failure&) {
+            return false;   // no pack yet
+        }
+        const std::string name = baseOf(path), section = parentOf(path);
+        if (path.empty() || path[0] == '.' || !ofFiles(*p) || isPackFile(extOf(name)) || !records.count(p->slug)) return false;
+        if (!section.empty() && std::find(p->sections.begin(), p->sections.end(), section) == p->sections.end()) return false;
+        if (section.empty() && (name == "items.json" || name == "index.json" || std::count(std::begin(kManifests), std::end(kManifests), name))) return false;
+        const std::vector<std::string>& ignore = config.sources[(size_t)p->source].ignore;
+        if (p->kind == PackInfo::Loose && std::count(ignore.begin(), ignore.end(), name)) return false;
+        const fs::path file = absolute(at.source, at.path);
+        std::error_code ec;
+        const fs::file_type type = fs::symlink_status(file, ec).type();
+        Changes& c = changes[p];
+        c.paths.insert(path);
+        if (type == fs::file_type::not_found) continue;
+        if (type != fs::file_type::regular) return false;
+        PackInfo one;
+        one.itemsJson = p->itemsJson;
+        fileOf(one, path, section, name);
+        for (auto& f : one.files) {
+            f.stamp = treeStamp(file);
+            c.files.push_back(f);
+        }
+    }
+    // The packs that files only left go first, so that a uid that moved is free for the pack it moved to.
+    std::vector<std::pair<PackInfo*, Changes*>> order;
+    for (auto& [p, c] : changes) order.insert(c.files.empty() ? order.begin() : order.end(), {p, &c});
+    for (auto& [p, c] : order) {
+        const std::string was = p->stamp;
+        p->files.erase(std::remove_if(p->files.begin(), p->files.end(), [&](const FileInfo& f) { return c->paths.count(f.path) > 0; }), p->files.end());
+        for (auto& f : c->files)
+            p->files.insert(std::upper_bound(p->files.begin(), p->files.end(), f, [](const FileInfo& x, const FileInfo& y) { return walkOrder(x.path, y.path); }), f);
+        stampOf(*p);
+        // A loose pack with no patch left is none. What is put in by then stays, and the look goes on from there.
+        if ((p->kind == PackInfo::Loose && p->files.empty()) || !putFiles(*p, was, c->paths, uids)) {
+            p->stamp = was;
+            return false;
+        }
+        seen[p->slug] = seenOf(*p);
+        others.erase(p->slug);
+    }
+    tellProblems();
+    return true;
+}
+
 // The state read again when another process wrote it; one that cannot be read now is for the next look.
 bool Library::Core::freshState() {
     try {
@@ -1167,21 +1446,67 @@ bool Library::Core::freshState() {
     }
 }
 
-void Library::Core::putUserTags() {
-    execSql(db, "BEGIN IMMEDIATE");
-    execSql(db, "DELETE FROM tags WHERE source = 'user'");
-    Catalog cat(db);
-    Stmt put(db, "INSERT INTO tags (item, source, key, value) VALUES (?, 'user', ?, ?)");
-    for (auto& m : state.items().members) {
-        const std::vector<std::string> tags = state.tags(m.first);
-        if (tags.empty()) continue;
-        for (int64_t id : cat.idsOfKeys({m.first}))
-            for (auto& t : tags) {
-                const Tag tag = parseTag(t);
-                put.number(id).text(tag.key).text(tag.value).run();
-            }
+static std::vector<Tag> parsed(const std::vector<std::string>& tags) {
+    std::vector<Tag> out;
+    for (auto& t : tags) out.push_back(parseTag(t));
+    return out;
+}
+
+static const char* const kPutUserTag = "INSERT INTO tags (item, source, key, value) VALUES (?, 'user', ?, ?)";
+
+// The user's tags of items that are in the catalog.
+struct UserTags {
+    Words words;
+    Stmt none, put;
+    explicit UserTags(sqlite3* db) : words(db), none(db, "DELETE FROM tags WHERE item = ? AND source = 'user'"), put(db, kPutUserTag) {}
+    void set(int64_t id, const std::vector<Tag>& tags) {
+        words.out(id);
+        none.number(id).run();
+        for (auto& t : tags) put.number(id).text(t.key).text(t.value).run();
+        words.in(id);
     }
+};
+
+// The user's tags as the state has them, on the items whose tags are others.
+void Library::Core::putUserTags() {
+    std::map<int64_t, std::vector<Tag>> has, due;
+    for (Stmt s(db, "SELECT item, key, value FROM tags WHERE source = 'user' ORDER BY rowid"); s.row();) has[s.i64(0)].push_back({s.str(1), s.str(2)});
+    for (auto& m : state.items().members)
+        if (const Value* tags = m.second.get("tags"))
+            for (auto& f : find(m.first)) due[f.id] = parsed(tags->stringList());
+    for (auto& h : has) due.emplace(h.first, std::vector<Tag>());
+    const auto same = [](const std::vector<Tag>& a, const std::vector<Tag>& b) {
+        return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const Tag& x, const Tag& y) { return x.key == y.key && x.value == y.value; });
+    };
+    for (auto d = due.begin(); d != due.end();) d = same(d->second, has[d->first]) ? due.erase(d) : std::next(d);
+    tagsDue = !due.empty() && !begin();
+    if (due.empty() || tagsDue) return;
+    UserTags put(db);
+    for (auto& d : due) put.set(d.first, d.second);
     execSql(db, "COMMIT");
+}
+
+// The user's tags of some keys, on every item that has one.
+void Library::Core::putUserTags(const std::set<std::string>& keys) {
+    UserTags put(db);
+    for (auto& key : keys) {
+        const std::vector<Tag> tags = parsed(state.tags(key));
+        for (auto& f : find(key)) put.set(f.id, tags);
+    }
+}
+
+// The user's tags on new items, whose words are not in yet.
+void Library::Core::putUserTags(int64_t first, int64_t past) {
+    if (state.items().members.empty()) return;
+    std::unordered_map<std::string, std::vector<int64_t>> ids;
+    Stmt items(db, "SELECT i.id, coalesce(i.key, q.key || '#' || i.entry) FROM items i LEFT JOIN items q ON q.id = i.parent WHERE i.id >= ? AND i.id < ?");
+    for (items.number(first).number(past); items.row();) ids[items.str(1)].push_back(items.i64(0));
+    Stmt put(db, kPutUserTag);
+    for (auto& m : state.items().members)
+        if (const Value* tags = m.second.get("tags"))
+            if (const auto it = ids.find(m.first); it != ids.end())
+                for (int64_t id : it->second)
+                    for (auto& t : parsed(tags->stringList())) put.number(id).text(t.key).text(t.value).run();
 }
 
 // ---- keys ----------------------------------------------------------------------------------------------------------
@@ -1231,20 +1556,33 @@ Found Library::Core::findOne(const std::string& key) {
     return all.front();
 }
 
-Found Library::Core::findItem(const Value& item) {
+Found Library::Core::findItem(const Value& item, ItemIds* read) {
     const std::string slug = item.get("pack") ? item.get("pack")->str() : "";
     const std::string path = item.get("path") ? item.get("path")->str() : "";
     if (slug.empty() || path.empty()) fail("bad-request", "an item needs pack and path");
-    Stmt s(db, "SELECT i.id FROM items i JOIN packs p ON p.id = i.pack JOIN files f ON f.id = i.file "
-               "WHERE p.slug = ? AND f.path = ? AND i.entry IS NULL ORDER BY i.id LIMIT 1");
-    s.text(slug).text(path);
-    if (!s.row()) {
+    std::optional<int64_t> id;
+    if (read) {
+        const auto [pack, unread] = read->try_emplace(slug);
+        if (unread) {
+            Stmt s(db, "SELECT f.path, i.id FROM items i JOIN packs p ON p.id = i.pack JOIN files f ON f.id = i.file "
+                       "WHERE p.slug = ? AND i.entry IS NULL ORDER BY i.id");
+            s.text(slug);
+            while (s.row()) pack->second.emplace(s.str(0), s.i64(1));
+        }
+        if (const auto at = pack->second.find(path); at != pack->second.end()) id = at->second;
+    } else {
+        Stmt s(db, "SELECT i.id FROM items i JOIN packs p ON p.id = i.pack JOIN files f ON f.id = i.file "
+                   "WHERE p.slug = ? AND f.path = ? AND i.entry IS NULL ORDER BY i.id LIMIT 1");
+        s.text(slug).text(path);
+        if (s.row()) id = s.i64(0);
+    }
+    if (!id) {
         Value extra = Value::object();
         extra.set("pack", Value::string(slug));
         extra.set("path", Value::string(path));
         fail("not-found", "no patch at " + slug + " " + path, extra);
     }
-    return {slug, path, -1, s.i64(0)};
+    return {slug, path, -1, *id};
 }
 
 std::vector<std::pair<int, std::string>> Library::Core::keysAt(const std::string& slug, const std::string& path) {

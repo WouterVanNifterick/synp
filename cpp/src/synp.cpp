@@ -511,8 +511,7 @@ std::string orderKey(const std::string& text) {
     return out;
 }
 
-// What a file's name sorts by: without its extension.
-static std::string sortKey(const std::string& name) {
+std::string sortKey(const std::string& name) {
     const size_t dot = name.rfind('.');
     return orderKey(dot == 0 ? name : name.substr(0, dot));
 }

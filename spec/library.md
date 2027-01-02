@@ -99,7 +99,7 @@ opens. From then on the library holds every path absolute, so the working direct
 
 | File | |
 | --- | --- |
-| `catalog-<schema>.sqlite` | the catalog (section 5): `catalog-7.sqlite` for catalog.md's schema 7. A library never changes a catalog of another schema, so two versions of an app keep a catalog each |
+| `catalog-<schema>.sqlite` | the catalog (section 5): `catalog-8.sqlite` for catalog.md's schema 8. A library never changes a catalog of another schema, so two versions of an app keep a catalog each |
 | `library-state.json` | the user's state (format.md, section 8) |
 | `library-journal.jsonl` | the journal (section 9) |
 | `library.lock` | the lock between processes (2.2) |
@@ -115,7 +115,8 @@ so the functions in it must not need the instance that gave them.
 **Between processes**, several MAY open one library at once: an app, its plug-in in a host, its command line.
 
 - **The lock.** `library.lock` is locked by the operating system (`LockFileEx`, `flock`), so a process that ends
-  without letting go lets go. A write holds it while it changes files, the state or the journal, and waits for it.
+  without letting go lets go. A write holds it while it changes files, the state or the journal. It waits for it for up
+  to 10 seconds, then answers `io` and changes nothing; when the library closes it is answered `closed` at once.
   A long write, such as an import, takes it for one file at a time and is still one journal entry.
 - **Read, then change.** Under the lock, a write reads `library-state.json` and the journal again and changes what it
   read, never writing back an older copy of its own. A state or journal file that is there and cannot be read is not
@@ -125,6 +126,16 @@ so the functions in it must not need the instance that gave them.
 - **The catalog** is opened in WAL mode with a busy timeout, and changed in place, a pack at a time, in a transaction
   each. It is never replaced by another file: on Windows a file another process has open cannot be replaced. Inside a
   pack's transaction the pack's stamp is read again, so two processes that both saw a change put the pack in once.
+- **A catalog in use or damaged** does not keep a library from opening, as all it holds can be made again. One that
+  another connection writes in is read as it stands, and what has to go in waits for a next look. One that is damaged is
+  made empty in place (SQLite's `SQLITE_DBCONFIG_RESET_DATABASE`, then `VACUUM`) and filled again: when it does not
+  open, or when `PRAGMA quick_check` finds it broken. A library SHOULD check each time it opens, beside the reads, which
+  do not wait: 300,000 items take a second. A write waits until the catalog is checked and whole. What was filled again
+  is told with `changed`, `why: refresh`. One that cannot be read or emptied within
+  a second, as when another program has it for itself, is done without: the library keeps a catalog in memory until the
+  next open. The same holds for `analysis.sqlite`, whose answers are then worked out again.
+- **State and journal go together.** A write that changed the state and cannot write its journal entry puts the state back
+  before it answers `io`.
 - **Seeing each other's writes.** A library looks at its sources and at `library-state.json` every `watch` milliseconds
   (section 5), and so sees what another process wrote. That process may have put a pack in the catalog already: a
   pack whose stamp is not the one of this library's look before is told as changed too.
@@ -251,8 +262,8 @@ the old key over to the new one, and lists both in the change's `keys` (8.1):
   bank.
 
 **Keys that name several items.** An `h:` key is shared by every copy of the same bytes. A request that acts on files
-(`remove`, `move`, `copy`, `duplicate`, `save` with `replace`, `restore`) takes either `keys`, each naming one file, or
-`items`, each `{ pack, path }`. A key that names several files is refused with `ambiguous`, which lists them.
+(`remove`, `move`, `copy`, `duplicate`, `export`, `save` with `replace`, `restore`) takes either `keys`, each naming one
+file, or `items`, each `{ pack, path }`. A key that names several files is refused with `ambiguous`, which lists them.
 
 ## 5. The catalog
 
@@ -265,13 +276,22 @@ the sources and of the packs in each.
   Windows lacks what was written through another hard link to a file until the file is opened in that folder.
 - **Looks.** When the library opens, every `watch` milliseconds, and at each `refresh`, it looks at its sources. It
   puts in again every pack whose stamp changed, takes out every pack that is gone, and puts the new ones in at the first
-  free places. A new pack's place is chosen inside the transaction that puts it in. A look that changed something sends
+  free places. A new pack's place is chosen inside the transaction that puts it in. Of a pack whose files alone
+  changed, it MAY read and put in again those files only (catalog.md 2.4). Requests that keep coming do not put a look
+  off; one that takes longer than `watch` leaves as long for requests before the next. A read that comes while the
+  library looks by itself SHOULD be answered between two files. While files move between packs a key may then answer
+  `not-found` for a moment, so an app keeps its selection until the next `changed`. A look that changed something sends
   `changed` with `why: refresh`; one that found another process's state sends it with `why: state`, and `packs` and
   `keys` empty.
+- **After a write**, the catalog has what the write changed before its answer is given. A library SHOULD read only the
+  files the write names, and not look through its sources again: what others changed is for the next look. So that it
+  finds that, the stamp a library then gives the pack MUST hold the other files, `pack.json` and `items.json` among them,
+  as they were when it read them, not as they are on disk by now.
 - **A file that could not be read**, as when another program holds it, is in the look's `problems` (3.3). Each look
   after that tries it, and puts its pack in again once it can be read, though its stamp is the same.
   A file inside an exploded patch is not tried again until its stamp changes, or a `refresh` with `force`.
-- **The user's tags** go into `tags` with source `user`, from the state, and are put in again when the state changes.
+- **The user's tags** go into `tags` with source `user`, from the state, on every item that has the key, and are put in
+  again when the state changes, also when it was a write that read what another process wrote in it.
 - **Ready.** Until the first look at every source is done, answers to reads come from the catalog as it stands and say
   `"ready": false`. The library sends `ready` when it is done (section 12).
 
@@ -566,7 +586,7 @@ These act on many items at once. Each takes `dryRun`, answers a `change` and is 
 | `validate` | `pack` or `keys`; `fix` | Lists `problems`, `{ key, path, problem, fix }`: a damaged file, `meta.json` problems, a missing or duplicate uid, `kind` against what the adapter sniffs, `contents` against what the adapter reads. With `fix`, writes the fixes |
 | `dedupe` | `pack` or none | `groups` of items that hold the same: the same `content`, or the same `h:` key. Removes nothing |
 | `import` | `pack`, `section`; `files` (`{ name, bytes }`) or `paths`; `as` (`raw` or `synp`) | Brings files in, one patch file each. `raw` puts them as they are. `synp` makes a `.synp` of each patch an adapter finds in them, named and numbered as `save` does, the original kept in its `origin`; a file no adapter claims is listed in `skipped` with `no-adapter` |
-| `export` | `keys` or `pack`; `to`: `synpack` or `bank`; `kind` | `synpack`: the pack or the patches as a `.synpack` (format.md, 7.2), answered as `bytes`; a folder pack's goes with its cover, its `README.md` and its `items.json`, and no other file of its own. An index's pack is its index's files, read through its source's `read` (2), and its `index.json` lists the index's rows; a source with no `read` answers `not-found`. `bank`: the patches as one bank file through the adapter's `toBank` |
+| `export` | `keys`, `items` or `pack`; `to`: `synpack` or `bank`; `kind` | `synpack`: the pack or the patches as a `.synpack` (format.md, 7.2), answered as `bytes`; a folder pack's goes with its cover, its `README.md` and its `items.json`, and no other file of its own. An index's pack is its index's files, read through its source's `read` (2), and its `index.json` lists the index's rows; a source with no `read` answers `not-found`. `bank`: the patches as one bank file through the adapter's `toBank` |
 
 **Later versions** define `normalize` (levels), `feed`, `install`, `update` and `uninstall`. A library of this version
 answers them `unsupported`. `feed`, `install` and `update` will ask a server as [download.md](download.md) says.
@@ -665,7 +685,7 @@ lib->onEvent([](const synp::json::Value& event) { … });
 ```
 
 - **Threads.** The library has its own thread, on which it answers, calls `read`, the adapters and the services, and
-  sends events, and one for the analysers. `callNow` MUST NOT be called on that thread (from an answer or an event),
+  sends events, one for the analysers, and one that checks the catalog when it opens (2.2). `callNow` MUST NOT be called on that thread (from an answer or an event),
   where it would wait for itself. An app never calls the library from its audio thread.
 - **Closing.** When the last open lets go, the requests still waiting are answered `closed`. A look through the
   sources that is under way, the library's own or a `refresh`, ends there: before the next file it would read, or in
@@ -707,7 +727,8 @@ An app's bridge (a web view's native functions, an HTTP route) carries the same 
 - **The config** is the case's `sources` (a `read` folder as the case gives it, so from `<folder>`), with `"watch": 0`
   and `"test": { "now": 1765400000000, "random": "0123456789abcdef" }` unless the case gives its own. So the first uid
   a case makes is `01KC50MDG004HMASW9NF6YY093`, the second `01KC50MDG08NKRKAYDXW0J6HB7`, and today is 2025-12-10.
-- **Steps.** Each `request` is sent with `callNow`, in order, and its answer must match `expect`:
+- **Steps.** A step's `outside` names files another program writes first, given as the `tree`'s are. Then each `request`
+  is sent with `callNow`, in order, and its answer must match `expect`:
   - every member `expect` gives must be in the answer, equal, recursively; members the answer has besides are allowed;
   - an array must have as many elements as `expect`'s, each matching the one at its place in the same way;
   - an `error`'s `message` is not compared;

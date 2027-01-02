@@ -243,25 +243,51 @@ std::string treeStamp(const fs::path& p) {
 
 std::string sha256Hex(const std::vector<uint8_t>& bytes) { return sha256(bytes.data(), bytes.size()); }
 
-FileLock::FileLock(const fs::path& file) {
+FileLock::FileLock(const fs::path& file, const std::function<void()>& waiting) {
     std::error_code ec;
     fs::create_directories(file.parent_path(), ec);
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    // A while at a time, so that waiting is called and can end it.
+    const auto lockedBy = [&](const std::function<bool()>& wait) {
+        while (!wait()) {
+            waiting();
+            if (std::chrono::steady_clock::now() >= until) fail("io", "another program is writing in the library: cannot lock " + u8s(file));
+        }
+    };
 #ifdef _WIN32
+    // Asked for once, so that those who wait get it in turn.
     HANDLE h = CreateFileW(file.wstring().c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                           nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+                           nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OVERLAPPED, nullptr);
     if (h == INVALID_HANDLE_VALUE) fail("io", "cannot open " + u8s(file));
     OVERLAPPED o{};
-    if (!LockFileEx(h, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &o)) {
+    o.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    const bool ours = LockFileEx(h, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &o) != 0;
+    try {
+        if (!ours && GetLastError() != ERROR_IO_PENDING) fail("io", "cannot lock " + u8s(file));
+        if (!ours) lockedBy([&] { return WaitForSingleObject(o.hEvent, 20) == WAIT_OBJECT_0; });
+        DWORD none = 0;
+        if (!ours && !GetOverlappedResult(h, &o, &none, FALSE)) fail("io", "cannot lock " + u8s(file));
+    } catch (...) {
+        DWORD none = 0;
+        if (CancelIo(h)) GetOverlappedResult(h, &o, &none, TRUE);   // until then it writes in o
         CloseHandle(h);
-        fail("io", "cannot lock " + u8s(file));
+        CloseHandle(o.hEvent);
+        throw;
     }
+    CloseHandle(o.hEvent);
     handle_ = h;
 #else
     fd_ = ::open(file.c_str(), O_RDWR | O_CREAT, 0644);
     if (fd_ < 0) fail("io", "cannot open " + u8s(file));
-    if (flock(fd_, LOCK_EX) != 0) {
+    try {
+        lockedBy([&] {
+            if (flock(fd_, LOCK_EX | LOCK_NB) == 0) return true;
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            return false;
+        });
+    } catch (...) {
         ::close(fd_);
-        fail("io", "cannot lock " + u8s(file));
+        throw;
     }
 #endif
 }

@@ -47,7 +47,7 @@ bool Library::Core::readState(bool always) {
     std::string err;
     stateDamaged = readOwn(file, bytes, always ? kReadWaitMs : 0) && !fresh.read(bytes, err);
     if (!stateDamaged) state = fresh;   // else what it held before, which the next write puts back
-    if (stamp != stateStamp) otherState = ready;
+    if (stamp != stateStamp) otherState = ready, tagsDue = true;
     stateStamp = stamp;
     return true;
 }
@@ -74,30 +74,34 @@ void Library::Core::readJournal(bool always) {
     const std::string stamp = treeStamp(file);
     if (!always && stamp == journalStamp) return;
     std::vector<uint8_t> bytes;
-    const bool there = readOwn(file, bytes, kReadWaitMs);
-    journal.clear();
-    if (there) {
-        size_t at = 0;
-        while (at < bytes.size()) {
-            size_t end = at;
-            while (end < bytes.size() && bytes[end] != '\n') ++end;
-            Value line;
-            if (end > at && json::parse(std::string(bytes.begin() + (std::ptrdiff_t)at, bytes.begin() + (std::ptrdiff_t)end), line) &&
-                line.type == Value::Object && line.get("id"))
-                journal.push_back(std::move(line));
-            at = end + 1;
-        }
-    }
+    readOwn(file, bytes, kReadWaitMs);
+    std::string text(bytes.begin(), bytes.end());
     journalStamp = stamp;
+    if (text == journalText) return;
+    journal.clear();
+    journalText.clear();
+    for (size_t at = 0; at < text.size();) {
+        const size_t end = std::min(text.find('\n', at), text.size());
+        Value line;
+        if (end > at && json::parse(text.substr(at, end - at), line) && line.type == Value::Object && line.get("id")) {
+            journal.push_back(std::move(line));
+            journalText += text.substr(at, end - at) + "\n";
+        }
+        at = end + 1;
+    }
 }
 
-void Library::Core::writeJournal() {
-    const size_t keep = (size_t)std::max(1, config.journal);
-    if (journal.size() > keep) journal.erase(journal.begin(), journal.end() - (std::ptrdiff_t)keep);
-    std::string text;
-    for (auto& e : journal) text += json::stringify(e, 0) + "\n";
+// The entry put at the journal's end, which holds it once the file does.
+void Library::Core::addToJournal(const Value& entry) {
+    const size_t keep = (size_t)std::max(1, config.journal), over = journal.size() + 1 > keep ? journal.size() + 1 - keep : 0;
+    size_t from = 0;
+    for (size_t k = 0; k < over; ++k) from = journalText.find('\n', from) + 1;
+    std::string text = journalText.substr(from) + json::stringify(entry, 0) + "\n";
     const fs::path file = u8(config.userData) / "library-journal.jsonl";
     writeWhole(file, bytesOfText(text));
+    journal.erase(journal.begin(), journal.begin() + (std::ptrdiff_t)over);
+    journal.push_back(entry);
+    journalText = std::move(text);
     journalStamp = treeStamp(file);
 }
 
@@ -152,13 +156,15 @@ int Library::Core::sourceIndex(const std::string& id) const {
 // A file name not yet taken in a folder of a source, A to Z folded: <stem>, <stem> 2, <stem> 3 ...
 std::string Library::Core::uniqueIn(int src, const std::string& folder, const std::string& name) const {
     std::set<std::string> names;
+#ifndef _WIN32   // where the disk takes two cases of a name for one, it is asked for each name below
     std::error_code ec;
     for (fs::directory_iterator it(absolute(src, folder), ec), end; !ec && it != end; it.increment(ec)) names.insert(lowerAscii(it->path().filename().u8string()));
+#endif
     if (pending) pending->names(absolute(src, folder), names);   // a pack file's, not on disk yet (8.5)
     const std::string ext = baseOf(name).rfind('.') != std::string::npos && baseOf(name).rfind('.') > 0 ? name.substr(name.rfind('.')) : "";
     const std::string stem = name.substr(0, name.size() - ext.size());
     std::string out = name;
-    for (int n = 2; names.count(lowerAscii(out)); ++n) out = stem + " " + std::to_string(n) + ext;
+    for (int n = 2; names.count(lowerAscii(out)) || there(absolute(src, joinPath(folder, out))); ++n) out = stem + " " + std::to_string(n) + ext;
     return out;
 }
 
@@ -173,12 +179,14 @@ std::string lib::Numbering::name(const std::string& kind, const std::string& nam
 
 lib::Numbering Library::Core::numberingOf(const PackInfo& p) const {
     Numbering out;
+    out.on = p.kind != PackInfo::Loose && p.files.empty();
+    if (std::none_of(p.files.begin(), p.files.end(), [](const FileInfo& f) { return programNumber(f.path) > 0; })) return out;
     Stmt s(db, "SELECT f.path, i.kind FROM items i JOIN files f ON f.id = i.file JOIN packs p ON p.id = i.pack "
                "WHERE p.slug = ? AND i.entry IS NULL AND f.format = 'synp'");
     s.text(p.slug);
     while (s.row())
         if (const int n = programNumber(s.str(0)); n > 0) out.taken[s.str(1)].insert(n);
-    out.on = p.kind != PackInfo::Loose && (p.files.empty() || !out.taken.empty());
+    out.on = p.kind != PackInfo::Loose && !out.taken.empty();
     return out;
 }
 
@@ -187,14 +195,15 @@ std::vector<Found> Library::Core::targets(const Value& r) {
     std::vector<Found> out;
     if (const Value* items = r.get("items"); items && items->type != Value::Null) {
         if (items->type != Value::Array) fail("bad-request", "items must be an array of { pack, path }");
-        for (auto& it : items->items) out.push_back(findItem(it));
+        ItemIds read;
+        for (auto& it : items->items) out.push_back(findItem(it, items->items.size() > 1 ? &read : nullptr));
     } else {
         for (auto& key : needStrings(r, "keys")) {
             const Found f = findOne(key);
             if (f.entry >= 0) {
                 Value extra = Value::object();
                 extra.set("key", Value::string(key));
-                fail("bad-request", "an entry alone cannot be moved, copied or removed: " + key, extra);
+                fail("bad-request", "an entry alone cannot be moved, copied, removed or exported: " + key, extra);
             }
             out.push_back(f);
         }
@@ -1080,7 +1089,9 @@ Value Library::Core::writes(const std::string& op, const Value& r, bool& handled
 
     const bool dry = optBool(r, "dryRun", false);
     std::unique_ptr<FileLock> lock;
-    if (!dry) lock = std::make_unique<FileLock>(u8(config.userData) / "library.lock");
+    if (!dry) lock = std::make_unique<FileLock>(u8(config.userData) / "library.lock", [&] {
+        if (quit) throw Closing();
+    });
     readState(true);
     readJournal(true);
 

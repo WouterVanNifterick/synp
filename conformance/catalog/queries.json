@@ -263,12 +263,69 @@
         "text": "dark"
       },
       "expect": {
-        "total": 1,
+        "total": 2,
         "rows": [
           [
             16777218,
             "pack:rave-stabs:g7/Chord G7 B.fs1",
             2
+          ],
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "word-of-a-category",
+      "call": "search",
+      "query": {
+        "text": "synpad"
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            50331652,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "word-of-a-native-category",
+      "call": "search",
+      "query": {
+        "text": "sc"
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "word-of-a-category-and-a-name",
+      "call": "search",
+      "query": {
+        "text": "brass rom1a",
+        "entries": true
+      },
+      "expect": {
+        "total": 1,
+        "rows": [
+          [
+            33554433,
+            "dx7:Factory/ROM1A.syx#0",
+            1
           ]
         ]
       }
@@ -1717,6 +1774,10 @@
         [
           "my-sounds",
           3
+        ],
+        [
+          "dx7/Other",
+          1
         ]
       ]
     },
@@ -2145,14 +2206,20 @@
       }
     },
     {
-      "name": "generated-not-words",
+      "name": "generated-words",
       "call": "search",
       "query": {
         "text": "noisy"
       },
       "expect": {
-        "total": 0,
-        "rows": []
+        "total": 1,
+        "rows": [
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
       }
     },
     {
@@ -3290,11 +3357,16 @@
         "fold": false
       },
       "expect": {
-        "total": 1,
+        "total": 2,
         "rows": [
           [
             50331648,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
             2
           ]
         ]
@@ -3310,11 +3382,16 @@
         "fold": false
       },
       "expect": {
-        "total": 1,
+        "total": 2,
         "rows": [
           [
             50331648,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1B",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
             2
           ]
         ]
@@ -4129,8 +4206,14 @@
         "text": "noisy bright"
       },
       "expect": {
-        "total": 0,
-        "rows": []
+        "total": 1,
+        "rows": [
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ]
+        ]
       }
     },
     {
@@ -4209,11 +4292,26 @@
         ]
       },
       "expect": {
-        "total": 1,
+        "total": 4,
         "rows": [
+          [
+            16777216,
+            "pack:rave-stabs:g7/Chord G7.fs1",
+            2
+          ],
+          [
+            50331649,
+            "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1C",
+            2
+          ],
           [
             50331652,
             "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D",
+            1
+          ],
+          [
+            67108869,
+            "dx7:Other/Chord G7 B.syx",
             1
           ]
         ]

@@ -339,7 +339,7 @@
       ]
     },
     {
-      "name": "a key two files share names neither for a write, but takes a star",
+      "name": "a key two files share names neither for a write, but takes a star and a tag",
       "sources": [{ "id": "user", "root": "user", "writable": true }],
       "tree": {
         "user/a/X.syx": { "hex": "F07D00F7" },
@@ -354,9 +354,11 @@
         },
         { "request": { "op": "star", "keys": ["h:47258023bb0a54ae"], "on": true }, "expect": { "ok": {} } },
         { "request": { "op": "search", "query": { "starred": true }, "fold": false }, "expect": { "ok": { "total": 2 } } },
+        { "request": { "op": "tag", "keys": ["h:47258023bb0a54ae"], "add": ["live"] }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "userTags": ["live"] }, "fold": false }, "expect": { "ok": { "total": 2 } } },
         {
           "request": { "op": "remove", "items": [{ "pack": "user/b", "path": "Y.syx" }] },
-          "expect": { "ok": { "change": { "files": [{ "do": "trash", "pack": "user/b", "path": "Y.syx", "to": ".synp-trash/2/b/Y.syx" }] } } },
+          "expect": { "ok": { "change": { "files": [{ "do": "trash", "pack": "user/b", "path": "Y.syx", "to": ".synp-trash/3/b/Y.syx" }] } } },
           "absent": ["user/b/Y.syx"]
         }
       ]
@@ -650,6 +652,16 @@
           "request": { "op": "export", "keys": ["h:03ebfb3f2ac3062b"], "to": "synpack" },
           "expect": { "error": { "code": "ambiguous", "items": [{ "pack": "user/a", "path": "One.syx" }, { "pack": "user/b", "path": "Two.syx" }] } }
         },
+        {
+          "request": { "op": "export", "items": [{ "pack": "user/b", "path": "Two.syx" }], "to": "synpack" },
+          "expect": { "ok": { "bytes": "UEsDBBQAAAgAAKqmilv/iYEtBQAAAAUAAAAOAAAAZXhwb3J0L1R3by5zeXjwfQAB91BLAwQUAAAICACqpopbZJF2kEkBAAAzAgAAEQAAAGV4cG9ydC9pbmRleC5qc29uXVC9bsMgEN77GDfTCofYqb137dQt8nDGh4NiwMLkx4ry7gUsR2oX7nTcd9/PA5TzBgM0MC92Qnl+17anOzC4kp+1s9AUDOaAZoo7ZcG7oqtrOvRUqb6LawkDzQN0H//pPjkf4jToMFIcfG2DWZ7IIDQ7BjqQmePZJwOlR4rt8Qg/N/cxL4k3vyUDLqhTnVA7lIJXu64uqkKommMtOvqsBGG1l+WhVnJfVrVERUKJ/aEk4iTLKmqzl3FsWwbSjRdjEw+caYGVNhaywS/Zgo9toiYZkmUGFk3aOMcwsiQbTrFKDDS4jNnabwz6mlalJwzOz8k8DqkM3l2mFCR6jfn+5LXBldK7waNJWsZ1e/J01XRLOLLk4/l+lZaA0tmwSpxwGR320L5yjOGdmv9hAePZ/vpABMaAX87z8Ni+6tbmh2+F/52vaT7ffgFQSwMEFAAACAgAqqaKW7s9cZ4uAAAAOQAAABAAAABleHBvcnQvcGFjay5qc29uq+ZSUFAqTs5IzU1UslIw0gFxM1OATKXUioL8ohIlsEhJZklOKkjQFSLIVcsFAFBLAQIUABQAAAgAAKqmilv/iYEtBQAAAAUAAAAOAAAAAAAAAAAAAAAAAAAAAABleHBvcnQvVHdvLnN5eFBLAQIUABQAAAgIAKqmiltkkXaQSQEAADMCAAARAAAAAAAAAAAAAAAAADEAAABleHBvcnQvaW5kZXguanNvblBLAQIUABQAAAgIAKqmilu7PXGeLgAAADkAAAAQAAAAAAAAAAAAAAAAAKkBAABleHBvcnQvcGFjay5qc29uUEsFBgAAAAADAAMAuQAAAAUCAAAAAA==" } },
+          "treeHash": "start"
+        },
+        {
+          "request": { "op": "export", "items": [{ "pack": "user/b", "path": "Gone.syx" }], "to": "synpack" },
+          "expect": { "error": { "code": "not-found" } }
+        },
+        { "request": { "op": "export", "to": "synpack" }, "expect": { "error": { "code": "bad-request" } } },
         { "request": { "op": "bulk", "keys": ["h:03ebfb3f2ac3062b"], "addTags": ["x"] }, "expect": { "error": { "code": "ambiguous" } } },
         { "request": { "op": "journal" }, "expect": { "ok": { "entries": [] } } }
       ]
@@ -1532,6 +1544,27 @@
       ]
     },
     {
+      "name": "a word finds the user's tags, and no more once they are undone",
+      "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "sunday" } }, "expect": { "ok": { "total": 0 } } },
+        { "request": { "op": "tag", "keys": ["h:e6a09281195f9b9e"], "add": ["set:Sunday gig", "slot 7"] }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "sunday" } }, "expect": { "ok": { "total": 1 } } },
+        { "request": { "op": "search", "query": { "text": "dark unda" } }, "expect": { "ok": { "total": 1 } } },
+        { "request": { "op": "search", "query": { "text": "gi 7" } }, "expect": { "ok": { "total": 1 } } },
+        { "request": { "op": "tag", "keys": ["h:e6a09281195f9b9e"], "add": ["late"], "remove": ["slot 7"] }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "7 sunday" } }, "expect": { "ok": { "total": 0 } } },
+        { "request": { "op": "search", "query": { "text": "sunday late" } }, "expect": { "ok": { "total": 1 } } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "late" } }, "expect": { "ok": { "total": 0 } } },
+        { "request": { "op": "search", "query": { "text": "slot" } }, "expect": { "ok": { "total": 1 } } },
+        { "request": { "op": "undo" }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "sunday" } }, "expect": { "ok": { "total": 0 } } },
+        { "request": { "op": "search", "query": { "text": "dark" } }, "expect": { "ok": { "total": 1 } } }
+      ]
+    },
+    {
       "name": "search gives its rows their tags when asked, but the user's own and those the user hid",
       "sources": [{ "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }],
       "steps": [
@@ -1988,12 +2021,67 @@
         },
         {
           "request": { "op": "search", "query": { "text": "slow formant" } },
-          "expect": { "ok": { "total": 0 } }
+          "expect": { "ok": { "total": 2 } }
         },
         {
           "request": { "op": "search", "query": { "text": "slow formant", "tagWords": ["character", "feature"] } },
           "expect": { "ok": { "total": 2, "rows": [{ "name": "Warm Pad" }, { "name": "Dark Pad" }] } }
         }
+      ]
+    },
+    {
+      "name": "what another program changes before a write is found by the look after it",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/Loose.syx": { "hex": "F07D00F7" },
+        "user/pads/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Pads", "vendor": "Me" } },
+        "user/pads/A.syx": { "hex": "F07D01F7" },
+        "user/pads/Open.synp/meta.json": { "json": { "format": "synp", "version": 1, "name": "Open" } }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "outside": { "user/pads/pack.json": { "json": { "schema": 2, "id": "pads", "title": "Pads", "vendor": "Somebody else" } } },
+          "request": { "op": "save", "pack": "user/pads", "meta": { "name": "One", "kind": "voice" }, "payloads": [] },
+          "expect": { "ok": { "path": "One.synp" } }
+        },
+        { "request": { "op": "refresh" }, "expect": { "ok": { "changed": ["user/pads"] } } },
+        {
+          "outside": { "user/pads/items.json": { "json": { "A.syx": { "name": "Said outside" } } } },
+          "request": { "op": "save", "pack": "user/pads", "meta": { "name": "Two", "kind": "voice" }, "payloads": [] },
+          "expect": { "ok": { "path": "Two.synp" } }
+        },
+        { "request": { "op": "refresh" }, "expect": { "ok": { "changed": ["user/pads"] } } },
+        { "request": { "op": "search", "query": { "text": "said outside" } }, "expect": { "ok": { "rows": [{ "file": "A.syx", "name": "Said outside" }] } } },
+        {
+          "outside": { "user/pads/Open.synp/meta.json": { "json": { "format": "synp", "version": 1, "name": "Edited outside" } } },
+          "request": { "op": "save", "pack": "user/pads", "meta": { "name": "Three", "kind": "voice" }, "payloads": [] },
+          "expect": { "ok": { "path": "Three.synp" } }
+        },
+        { "request": { "op": "refresh" }, "expect": { "ok": { "changed": ["user/pads"] } } },
+        { "request": { "op": "search", "query": { "text": "edited outside" } }, "expect": { "ok": { "rows": [{ "file": "Open.synp", "name": "Edited outside" }] } } },
+        {
+          "outside": { "user/Loose.syx": { "hex": "F07D0203F7" } },
+          "request": { "op": "save", "pack": "user", "meta": { "name": "Four", "kind": "voice" }, "payloads": [] },
+          "expect": { "ok": { "path": "Four.synp" } }
+        },
+        { "request": { "op": "refresh" }, "expect": { "ok": { "changed": ["user"] } } },
+        { "request": { "op": "search", "query": { "keys": ["h:2e2c148ec9cd57ad"] } }, "expect": { "ok": { "rows": [{ "file": "Loose.syx" }] } } }
+      ]
+    },
+    {
+      "name": "tags another program wrote are searched, though a write read the state first",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": { "user/pads/Glass.synp": { "from": "../synp/voice.synp" }, "user/pads/A.syx": { "hex": "F07D01F7" } },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "outside": { "userData/library-state.json": { "json": { "format": "synp-state", "version": 1, "items": { "u:01JF6Y8Q4ZKQ7M0F3V9X2B5C1D": { "tags": ["gig"] } } } } },
+          "request": { "op": "star", "keys": ["h:f81528a8e4da9f2a"], "on": true },
+          "expect": { "ok": {} }
+        },
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        { "request": { "op": "search", "query": { "text": "gig" } }, "expect": { "ok": { "rows": [{ "file": "Glass.synp", "userTags": ["gig"] }] } } }
       ]
     }
   ]

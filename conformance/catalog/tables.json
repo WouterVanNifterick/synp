@@ -12,7 +12,7 @@
       ],
       [
         "schema",
-        "7"
+        "8"
       ]
     ]
   },
@@ -883,83 +883,83 @@
     "rows": [
       [
         16777216,
-        "Chord G7  chord-g7 Rave Stabs g7  stab character Bright era 1992"
+        "Chord G7  chord-g7 Rave Stabs g7 SynComp Sc  stab character Bright era 1992"
       ],
       [
         16777217,
-        "Chord G7    "
+        "Chord G7      "
       ],
       [
         16777218,
-        "Chord G7 B  chord-g7 Rave Stabs g7  stab character Dark"
+        "Chord G7 B  chord-g7 Rave Stabs g7 SynComp Sc  stab character Dark"
       ],
       [
         16777219,
-        "Organ Stab  organ Rave Stabs organ  stab character Bright"
+        "Organ Stab  organ Rave Stabs organ Organ Or  stab character Bright"
       ],
       [
         16777220,
-        "Chord Seq    "
+        "Chord Seq      "
       ],
       [
         16777221,
-        "Hoover   Rave Stabs hoover "
+        "Hoover   Rave Stabs hoover SynLead  "
       ],
       [
         33554432,
-        "ROM1A   DX7 Factory Cartridges "
+        "ROM1A   DX7 Factory Cartridges   "
       ],
       [
         33554433,
-        "BRASS   1    "
+        "BRASS   1    Brass  "
       ],
       [
         33554434,
-        "STRINGS 1    "
+        "STRINGS 1    Strings  "
       ],
       [
         50331648,
-        "Hoover B Ann Example\nBo hoover My Sounds Leads  rave character Detuned"
+        "Hoover B Ann Example\nBo hoover My Sounds Leads SynLead\nSynComp   rave character Detuned"
       ],
       [
         50331649,
-        "Hoover Ann Example hoover My Sounds Leads  rave era 1991"
+        "Hoover Ann Example hoover My Sounds Leads SynLead   rave era 1991 noisy Bright"
       ],
       [
         50331650,
-        "Hoover Saw    "
+        "Hoover Saw      "
       ],
       [
         50331651,
-        "Hoover Formant    feature formant"
+        "Hoover Formant      feature formant"
       ],
       [
         50331652,
-        "Glass \"Pad\" Café Bo  My Sounds Pads instrument Synth Pad|Glass character Warm  soft"
+        "Glass \"Pad\" Café Bo  My Sounds Pads SynPad Pd  soft character Warm instrument Synth Pad|Glass Dark"
       ],
       [
         67108864,
-        "OTHER   DX7 Other  "
+        "OTHER   DX7 Other    "
       ],
       [
         67108865,
-        "BRASS   1    "
+        "BRASS   1    Brass  "
       ],
       [
         67108866,
-        "BRASS   1    "
+        "BRASS   1    Brass  "
       ],
       [
         67108867,
-        "BRASS   1    "
+        "BRASS   1    Brass  "
       ],
       [
         67108868,
-        "BRASS   1    "
+        "BRASS   1    Brass  "
       ],
       [
         67108869,
-        "Chord G7 B   DX7 Other  "
+        "Chord G7 B   DX7 Other  SynComp  "
       ]
     ]
   }

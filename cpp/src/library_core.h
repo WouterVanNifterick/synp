@@ -11,6 +11,7 @@
 #include "synp/synp.h"
 #include "synp/zip.h"
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
@@ -22,6 +23,7 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -105,7 +107,8 @@ bool isLink(const fs::directory_entry& e);
 // The library's lock between processes (2.2): held by the operating system, so a process that ends lets it go.
 class FileLock {
 public:
-    explicit FileLock(const fs::path& file);
+    // Waits for who holds it, for up to 10 seconds; waiting is called meanwhile, and may end it by throwing.
+    FileLock(const fs::path& file, const std::function<void()>& waiting);
     ~FileLock();
     FileLock(const FileLock&) = delete;
     FileLock& operator=(const FileLock&) = delete;
@@ -123,7 +126,7 @@ struct FileInfo {
     std::string path;      // in the pack, '/' between parts
     std::string section;   // its folder in the pack, "" at the top
     enum Kind { Synp, Exploded, Fsvr, Raw } kind = Raw;
-    std::string stamp = {};   // its line of treeStamp, from its folder's listing; "" when the file is asked
+    std::string stamp = {};   // its treeStamp, as its folder's listing or stampOf found it before it was read
 };
 
 struct PackInfo {
@@ -141,7 +144,9 @@ struct PackInfo {
     std::vector<FileInfo> files;
     Value itemsJson = Value::object();   // its items.json
     bool hasItemsJson = false;
-    std::string stamp;
+    std::string stamp;             // what the catalog's rows of it were made of (section 5)
+    std::string base;              // the part of that which is not its files, sections or items.json
+    std::string manifestStamp, itemsStamp;   // of its manifests and its items.json, from before they were read
     int indexDoc = -1;             // the source's index document describing it
     std::vector<Value> problems;   // what the walk could not take in it
 };
@@ -186,6 +191,19 @@ private:
 };
 bool execSql(sqlite3* db, const char* sql, std::string* err = nullptr);
 
+// An item's words taken out of the indexes before its tags change, and put in after (catalog.md, 2.5).
+class Words {
+public:
+    explicit Words(sqlite3* db)
+        : noWords_(db, sql("remove_words")), noGrams_(db, sql("remove_grams")), words_(db, sql("put_words")), grams_(db, sql("put_grams")) {}
+    void out(int64_t id) { run(noWords_, id), run(noGrams_, id); }
+    void in(int64_t id) { run(words_, id), run(grams_, id); }
+private:
+    Stmt noWords_, noGrams_, words_, grams_;
+    static const char* sql(const char* name) { return catalogStatements().at(name).c_str(); }
+    static void run(Stmt& s, int64_t id) { s.number(id).number(id + 1).run(); }
+};
+
 // A file or folder of a pack, in its source.
 struct Place {
     int source = -1;
@@ -193,6 +211,27 @@ struct Place {
     bool operator<(const Place& o) const { return source != o.source ? source < o.source : path < o.path; }
     bool operator==(const Place& o) const { return source == o.source && path == o.path; }
 };
+
+// What the files of a write changed: the packs, and the places of the files and folders in them.
+struct Written {
+    std::set<std::string> slugs;
+    std::set<Place> places;
+    bool has(int source, const std::string& path) const;   // the place itself, or in a folder that is one
+};
+
+// What the catalog keeps of a pack beside its rows, in its meta as library:<slug>, for the looks after the one that put
+// it in.
+struct PackRecord {
+    std::vector<std::pair<std::string, std::string>> uids;   // its files with a uid, in the pack's order
+    std::vector<std::string> demoted;                        // those whose uid an earlier file has
+    std::vector<Value> problems;                             // the walk's first
+    std::vector<std::string> unread;                         // files that could not be read
+    static bool read(const std::string& text, PackRecord& out);
+    std::string text() const;
+};
+
+// How many files have each uid.
+using Uids = std::unordered_map<std::string, int>;
 
 // Where a key is: a pack, a path in it, and the entry (-1 for the whole file).
 struct Found {
@@ -235,7 +274,10 @@ struct Library::Core {
     std::map<int, std::function<void(const Value&)>> listeners;
     int nextListener = 0;
     void run();
+    void lookAround();                            // the library's own look
     void serveReads();
+    std::chrono::steady_clock::time_point readsAgain;
+    void giveWay();                               // between two files of a look: it ends there, or lets a read go first
     void post(Job job);
     void send(const Value& event);
     Value answer(const Value& request);
@@ -247,17 +289,40 @@ struct Library::Core {
     std::vector<lib::PackInfo> packs;
     std::map<std::string, size_t> bySlug;
     std::vector<Value> problems;
+    std::vector<Value> walkProblems;              // those no pack's record has
+    std::map<std::string, lib::PackRecord> records;   // as the catalog has them, by slug
+    lib::Uids uids;                               // of every file of every pack, at the last look
+    int64_t catalogVersion = -1;                  // another once another connection changed the catalog, and records with it
+    CatalogRun lastPut;
     std::map<std::string, std::string> seen;      // each pack's stamp and what of it could not be read, at the last look
     std::set<std::string> others;                 // packs another process changed in the catalog, not told yet
     std::vector<std::vector<Value>> indexDocs;    // each source's index documents, parsed
     std::vector<std::string> rawExts;
+    // ---- the catalog's file (library_catalog.cpp)
     bool openCatalog(std::string& err);
-    // { changed, problems }; the packs in again are put in whether their stamps changed or not. One that mayStop ends
+    int openCatalogAt(const std::string& file, std::string& err);
+    bool openAnalysis(std::string& err);
+    // The catalog looked through for damage beside the library's thread, which reads meanwhile: in a large one it takes
+    // about a second. mendCatalog waits for that and makes what is damaged again; whatever writes calls it first.
+    void checkCatalog();
+    void mendCatalog();
+    std::thread checking;
+    bool brokenCatalog = false, brokenAnalysis = false;   // what it found, once it is joined
+    bool begin(std::string* err = nullptr);
+    bool catalogHeld = false;                     // another connection did not let go of it in this look
+    bool tagsDue = false;                         // the user's tags are others than those in the catalog may be
+    bool ownLook = false;                         // the library's own look goes on, not a request
+    // { changed, problems }. Of a pack whose stamp changed, only the files that changed are read and put in again, those
+    // a write names among them; the whole pack with force, or when more of it changed. One that mayStop ends
     // when the library closes: before the next pack or file it would read, or while a pack's rows go in, that pack
     // then left as the catalog had it. What it put in before is settled, and it throws Closing. The library's own
     // looks and a refresh may stop, never the look that follows a write.
     struct Closing {};
-    Value look(bool force, const std::set<std::string>& again = {}, bool mayStop = false);
+    Value look(bool force, const lib::Written& written = {}, bool mayStop = false);
+    // The catalog after a write, of the files it names alone, the sources not walked: so it costs the same in a large
+    // pack as in a small one. False, nothing changed, when a look has to do it: a pack or folder came or went, a file's
+    // uid is another's too, or another process changed the catalog since the last look.
+    bool follow(const lib::Written& written);
     bool lookStops = false;                       // the look under way mayStop
     bool lookEnds() const { return lookStops && quit; }
     void stopIfClosing() const {
@@ -267,8 +332,19 @@ struct Library::Core {
     void walkFolder(lib::PackInfo& p, const lib::fs::path& dir, const std::string& rel, int depth, std::vector<Value>& walkProblems);
     void fileOf(lib::PackInfo& p, const std::string& path, const std::string& rel, const std::string& name);
     void stampOf(lib::PackInfo& p);
-    CatalogPack rowsOf(const lib::PackInfo& p, std::map<std::string, std::string>& claimed, Value& record);
-    void putUserTags();
+    CatalogPack columnsOf(const lib::PackInfo& p) const;
+    CatalogPack rowsOf(const lib::PackInfo& p, lib::Uids& claimed, lib::PackRecord& record);
+    void fileRows(const lib::PackInfo& p, const lib::FileInfo& f, lib::Uids& claimed, CatalogPack& cp, lib::PackRecord& record);
+    bool putPack(const lib::PackInfo& p, const CatalogPack& cp, const lib::PackRecord& record, std::string& err);
+    bool putFiles(const lib::PackInfo& p, const std::string& was, const std::set<std::string>& paths, lib::Uids& claimed);
+    bool putRecord(const std::string& slug, const lib::PackRecord& record);
+    void readRecords();
+    void tellProblems();
+    std::string seenOf(const lib::PackInfo& p) const;
+    void putUserTags();                           // all of them
+    void putUserTags(const std::set<std::string>& keys);
+    void putUserTags(int64_t first, int64_t past);   // on new items
+    void tagItems(int64_t first, int64_t past);
     bool freshState();
     const lib::PackInfo* packOf(const std::string& slug) const;
     const lib::PackInfo& packAt(const lib::Place& at, std::string& inPack) const;
@@ -276,7 +352,8 @@ struct Library::Core {
     std::string inSource(const lib::PackInfo& p, const std::string& path) const;
     std::vector<lib::Found> find(const std::string& key);
     lib::Found findOne(const std::string& key);   // not-found, ambiguous
-    lib::Found findItem(const Value& item);        // { pack, path }
+    using ItemIds = std::map<std::string, std::unordered_map<std::string, int64_t>>;   // of packs' patches, by their paths
+    lib::Found findItem(const Value& item, ItemIds* read = nullptr);   // { pack, path }; of many, each pack is read once
     std::vector<std::pair<int, std::string>> keysAt(const std::string& slug, const std::string& path);
     bool keyListed(const std::string& key);
     const Adapter* adapterForFile(const std::string& name, const std::vector<uint8_t>& bytes, Adapter::Sniffed* sniffed) const;
@@ -289,9 +366,8 @@ struct Library::Core {
     std::deque<Job> analyses;                     // the requests after it
     std::deque<int64_t> waiting;                  // the items without an answer that waitingQuery finds, until something changes
     std::string waitingQuery;
-    bool openAnalysis(std::string& err);
     void analyse(Job job);
-    void putAnswers(int64_t from, int64_t to);    // those kept, as tags of the items with these ids
+    void putAnswers(int64_t from, int64_t to);    // those kept, as tags of the items with these ids; their words are the caller's
 
     // ---- the state and the journal (library_writes.cpp)
     State state;
@@ -302,9 +378,9 @@ struct Library::Core {
     bool readState(bool always);
     void writeState();
     std::vector<Value> journal;
-    std::string journalStamp;
+    std::string journalText, journalStamp;        // its file, each entry a line, and that file's stamp
     void readJournal(bool always);
-    void writeJournal();
+    void addToJournal(const Value& entry);
     int64_t nextJournalId() const;
     bool undone(int64_t id) const;                // an undo that is not undone itself undid it
     std::string summaryOf(const Value& entry) const;

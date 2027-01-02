@@ -1,4 +1,4 @@
-# synp catalog, schema 7
+# synp catalog, schema 8
 
 The catalog is one SQLite database, `catalog.sqlite`, of every pack's patches and entries. It is made from the packs'
 indexes ([format.md](format.md), section 7.4) and is never edited by hand or committed: delete it and it is made again
@@ -15,7 +15,7 @@ The database needs SQLite with FTS5 and the JSON functions (3.38 or later).
 
 | Table | Holds |
 | --- | --- |
-| `meta` | `schema` (`7`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
+| `meta` | `schema` (`8`) and `builder` (which app and version made it); an implementation MAY keep keys of its own there (FSVR keeps `stamp`), which other readers ignore |
 | `packs` | one row per pack; its manifest as read in `json` |
 | `files` | one row per file of a pack; `hash` is its SHA-256, `content` a patch's content hash (format.md, 3.5) |
 | `items` | one row per patch and per entry |
@@ -27,7 +27,9 @@ The database needs SQLite with FTS5 and the JSON functions (3.38 or later).
 
 **Ids.**
 - A pack's id is its place among the packs, from 1.
-- A file's id and an item's id are the pack's id × 2^24 plus their place in the pack, from 0.
+- A file's id and an item's id are the pack's id × 2^24 plus a number under 2^24 that rises with their place in the
+  pack. A catalog built in one go has the place itself, from 0. One that is kept current MAY leave room between the
+  numbers, for files put in later (2.4).
 
 So the items' ids are the order a list shows them in, and a pack's rows are one range of ids. A pack holds fewer than
 2^24 files and fewer than 2^24 items.
@@ -65,7 +67,7 @@ kind where none of the pack's has one.
 
 ### 2.1 A new catalog
 
-Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '7')` and `('builder', <who>)`. Then put each
+Run `schema.sql` on an empty database, then `meta_put` twice: `('schema', '8')` and `('builder', <who>)`. Then put each
 pack in, in order, at places 1, 2, 3 …
 
 ### 2.2 Putting a pack in
@@ -120,7 +122,29 @@ an index on the columns that name its rows, or it reads a whole table for every 
 every item of the catalog once for each file of the pack. `remove_pack` deletes one row, and reads `files` and
 `items` once to check it.
 
-### 2.4 Finishing
+### 2.4 Changing some files of a pack
+
+A catalog that is kept current MAY put in again only the files of a pack that changed, in one transaction with
+`PRAGMA defer_foreign_keys = ON`, so that a file saved in a pack of 10,000 costs about what it costs in a small one.
+The rows are then those that taking the pack out and putting it in again would give, but for the numbers of their ids:
+
+1. Take out the rows of each file that is gone or changed: 2.3's statements on the range of ids of the file's items,
+   and `remove_files` on the file's.
+2. Put in the rows of each file that is new or changed, as 2.2 does, at ids between those of the files before and after
+   it. Where there is no room for them, take the whole pack out and put it in again, with room between its files.
+3. Work out again the heads of the groups that items left or joined, and the program numbers that follow from the other
+   patches of the pack (section 1).
+4. Give the pack its new `stamp` and its number of `items`.
+
+### 2.5 The user's tags
+
+An item's words hold the user's tags (3.2), so to give an item other ones, in one transaction:
+
+1. `remove_words(id, id + 1)` and `remove_grams(id, id + 1)`;
+2. delete its rows of `tags` with source `user`, and put in the new ones;
+3. `put_words(id, id + 1)` and `put_grams(id, id + 1)`.
+
+### 2.6 Finishing
 
 A builder MAY run `optimize` once all packs are in. A builder that writes a file SHOULD write it under a temporary
 name and rename it into place.
@@ -183,6 +207,11 @@ All conditions must hold:
 | **Tag** | for each tag, the item has a tag of that key with that value (value case ignored), of the source asked for, or of any source |
 | **Plays** | one of the query's `plays` is one of the item's payload types, and its synth, if it names one, is the item's. An item whose `payload` is NULL holds too: it is not known that the app cannot play it |
 | **Keys** | the item's id is among the ids of the keys (3.5) |
+
+**An item's words** are `items_words`: its name, its creators and its group; for a patch, its pack's title and its
+section; its category lines and `category_native`; its tags, the value of a generated one and the key and value of a
+creator's or a user's. So `warm` finds what was measured as `character:Warm`, `pad` a sound of category SynPad, and a
+word of the user's own tags what they put it on.
 
 **The ids a word gives.** A word is a part of the item's words wherever it stands, or the start of one of them when
 it is short:

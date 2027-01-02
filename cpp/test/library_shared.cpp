@@ -156,6 +156,16 @@ int main(int argc, char** argv) {
     lib->callNow(request("{\"op\":\"refresh\"}"));
     check(rows("{}").size() == 3, "three files listed");
 
+    // A write reads the files it changes and no other of their pack
+    {
+        Held held(pack / "b.syx");
+        const Value put = lib->callNow(request("{\"op\":\"put\",\"pack\":\"user/pads\",\"files\":[{\"path\":\"aa.syx\",\"bytes\":\"8H1h9w==\"}]}"));
+        check(codeOf(put).empty() && rows("{}").size() == 4, "a file is put in beside one nobody can read");
+        check(codeOf(lib->callNow(request("{\"op\":\"remove\",\"items\":[{\"pack\":\"user/pads\",\"path\":\"aa.syx\"}]}"))).empty() && rows("{}").size() == 3,
+              "and taken out");
+        check(lib->callNow(request("{\"op\":\"packs\"}")).get("ok")->get("problems")->items.empty(), "and the other was not read");
+    }
+
     // The state held for a while, and for longer than a write waits
     check(codeOf(star(0)).empty(), "a star");
     {
@@ -256,6 +266,15 @@ int main(int argc, char** argv) {
     clear();
     std::this_thread::sleep_for(std::chrono::milliseconds(400));
     check(!told("refresh", "") && !told("state", ""), "and told once");
+
+    // Another's tags are words here too, also when a write of its own reads the state first
+    const auto words = [&](const std::string& text) { return rows("{\"text\":\"" + text + "\"}").size(); };
+    const std::string tagged = rows("{}")[4].get("key")->str();
+    other("{\"op\":\"tag\",\"keys\":[\"" + tagged + "\"],\"add\":[\"sunday\"]}");
+    check(waitFor([&] { return words("sunday") == 1; }), "another's tag is found by its word");
+    other("{\"op\":\"tag\",\"keys\":[\"" + tagged + "\"],\"add\":[\"monday\"],\"remove\":[\"sunday\"]}");
+    star(0);
+    check(waitFor([&] { return words("monday") == 1 && words("sunday") == 0; }), "and after a write of its own");
 
     // A write of its own reads another's star before the library's next look does: that is told still
     clear();

@@ -129,6 +129,7 @@ struct Library::Core::Tx {
     Value meta = Value::array();
     std::set<std::string> slugs;   // packs changed
     State stateBefore;
+    bool stateWritten = false;
     std::map<Place, std::vector<std::pair<int, std::string>>> keysBefore;
     std::vector<std::pair<Place, Place>> carried;
     std::set<std::pair<int, std::string>> histories;   // source, uid
@@ -696,14 +697,49 @@ struct Library::Core::Tx {
         keysBefore.clear();
     }
 
+    // What the write changed since a place in ops: the files and folders, and whether they are files alone.
+    Written written(size_t from, bool& filesAlone) const {
+        Written w;
+        w.slugs = slugs;
+        filesAlone = staged.empty();
+        for (size_t k = from; k < ops.size(); ++k) {
+            const Op& o = ops[k];
+            if (o.op == "same") continue;
+            filesAlone = filesAlone && !o.folder && o.op != "mkdir" && o.op != "rmdir";
+            w.places.insert({o.source, o.path});
+            if (o.op != "move") continue;
+            w.places.insert({o.toSource, o.to});
+            // Only the case of its name changed: on a disk that takes both for one, the old name is there still.
+            if (o.source == o.toSource && lowerAscii(o.path) == lowerAscii(o.to)) filesAlone = false;
+        }
+        return w;
+    }
+
     // The catalog as the files now are, and the state carried.
+    size_t settled = 0;   // the ops the catalog has
     void settle() {
         flushItems();
         if (dry) return;
         writePackFiles();
         closeStaged(true);
-        c.look(false, slugs);
+        bool filesAlone = false;
+        const Written w = written(settled, filesAlone);
+        if (!filesAlone || (!w.places.empty() && !c.follow(w))) c.look(false, w);
+        settled = ops.size();
         if (carry) carryKeys();
+    }
+
+    void putUserTags() {
+        std::set<std::string> tagged;
+        for (auto& s : state.items)
+            if (s.get("member")->str() == "tags") tagged.insert(s.get("key")->str());
+        if (tagged.empty()) return;
+        if (!c.begin()) {
+            c.tagsDue = true;
+            return;
+        }
+        c.putUserTags(tagged);
+        execSql(c.db, "COMMIT");
     }
 
     void rollback() {
@@ -727,7 +763,12 @@ struct Library::Core::Tx {
         closeStaged(false);
         c.state = stateBefore;
         try {
-            c.look(false, slugs);
+            if (stateWritten) c.writeState();
+        } catch (Failure&) {
+        }
+        try {
+            bool filesAlone;
+            c.look(false, written(0, filesAlone));
         } catch (...) {
         }
     }
@@ -832,7 +873,7 @@ struct Library::Core::Tx {
         const bool entry = changed();
         if (!sameValue(Value::string(c.state.text()), Value::string(stateBefore.text()))) {
             c.writeState();
-            c.putUserTags();
+            stateWritten = true;
         }
         pruneTrash();
         if (entry) {
@@ -842,9 +883,9 @@ struct Library::Core::Tx {
             e.set("request", hashedRequest(request));
             e.set("change", changeValue(true, false));
             e.set("undoes", undoes > 0 ? Value::number((double)undoes) : Value());
-            c.journal.push_back(e);
-            c.writeJournal();
+            c.addToJournal(e);
         }
+        putUserTags();
         pruneHistory();
         return changeValue(false, entry);
     }

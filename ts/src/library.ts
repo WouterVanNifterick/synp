@@ -121,7 +121,7 @@ export interface LibraryRequests {
   validate: Write & ({ pack: string } | { keys: Key[] }) & { fix?: boolean };
   dedupe: { pack?: string };
   import: Write & { pack: string; section?: string; files?: { name: string; bytes: Uint8Array }[]; paths?: string[]; as?: 'raw' | 'synp' };
-  export: ({ keys: Key[] } | { pack: string }) & { to: 'synpack' | 'bank'; kind?: string };
+  export: (Targets | { pack: string }) & { to: 'synpack' | 'bank'; kind?: string };
   /** Works out the tags of `limit` items (1) that some analyser has not answered for yet; again until `left` is 0. */
   analyse: { query?: LibraryQuery; limit?: number };
 }

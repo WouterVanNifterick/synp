@@ -129,6 +129,42 @@
   have one category each sees no change. 1 catalog query changed.
 - browse.md: what a click and a double click do, program numbers as the synth shows them, when an empty filter may be
   hidden, and what an app for one synth may leave out (section 11).
+- A write costs about the same in a large pack as in a small one: the library reads and puts in only the files it changed
+  (catalog.md 2.4), and does not look through its sources again. A sound saved in a folder of 1,000 takes 20 ms instead
+  of 140, in one of 10,000 50 ms instead of 2.2 s; 32 saves at 10,000 take 1.6 s instead of 76. The same for a change
+  made outside the library. Ids may leave room between files, in a catalog that is kept current. New: the test
+  `library-same` compares the catalog after random writes with one built afresh, and `synp_library_speed` measures.
+- The user's tags are on every item with the key, where they were on one of them only. 1 library case more.
+- A search word also finds a sound by its categories, the shared ones and the synth's own, by the values of its
+  generated tags (`mono`, `Warm`) and by the user's tags (catalog.md 2.5 and 3.2). `pad` finds what is in SynPad.
+  So the same search finds more than it did, which users will notice: where the app's adapter or analysers give such
+  tags, `dark`, `fast`, `poly` or `formant` lists every sound that has the tag, where it listed those named so.
+  Catalog schema 8: only the view `items_words` changed. 3 catalog queries and 1 library case more.
+- What stands in a library's way no longer stops it (library.md, 2.2 and 5). A write waits 10 seconds at most for another
+  process's lock, and closing does not wait for it at all. A catalog another connection holds does not keep the library
+  from opening (it took 10 seconds and failed), and a damaged one is made again in place. A write that answers `io`
+  because its journal entry cannot be written leaves nothing in `library-state.json`. The library's own looks go on
+  while requests keep coming. New: the test `library-stuck`.
+- `export` takes `items`, as the other requests that act on files do, so that a sound another pack has too can be taken
+  out. 3 library steps more.
+- What another program changed in a pack just before the library wrote to that pack is found by the next look. A change
+  to `pack.json`, `items.json`, an exploded patch or a loose patch at a source's top was missed for good, since a write
+  costs the same in every pack. Tags another version of synp wrote are searched too when a write read them first. A save
+  among 10,000 loose patches takes 45 ms, as it did in a folder, instead of 2.3 s. A step of a library case may say what
+  another program writes before it (`outside`). 2 library cases more; `library-same` mixes such changes with writes.
+- The check for a damaged catalog, about a second in one of 300,000 items, no longer keeps an opening library from
+  answering: it runs beside the reads, a write waits for it, and a catalog it finds damaged is made again at once.
+- A search no longer waits for a look the library makes by itself. Beside a look a second at 10,000 files the slowest
+  took 66 to 77 ms and takes 6 to 8. The look itself takes 18 ms instead of 66: names are made ready for sorting once,
+  not for each comparison (new: `sortKey`), and ASCII names are compared without a copy.
+- Exporting many patches, and looking at a `.synpack` of many, takes time in step with their number, not with its square:
+  10,000 patches are exported in 5 seconds instead of 26 by `keys` and 48 by `items`, and such a pack is put in the
+  catalog in 2 seconds instead of 16.
+- A patch whose place is between two that were saved one after the other goes in alone too. There was no room between
+  them, so its whole pack was put in again: 2.6 seconds at 10,000 patches, now 57 ms.
+- A catalog damaged in the index of its table `meta` is made again too. The library took the table for missing, failed to
+  make it, and did not open.
+- library.md: an app keeps its selection until the next `changed` when a key is not found during a look (section 5).
 - [spec/download.md](spec/download.md), a draft: how a program gets packs and patches from a server, for any app and
   any synth. Nothing implements it yet.
 - Library interface, draft revision 12: a query's `sort` orders `search` and `step` by name, category, creator, kind,

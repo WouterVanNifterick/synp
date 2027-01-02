@@ -1,4 +1,4 @@
--- The catalog's tables, schema 7 (spec/catalog.md). Every implementation runs this file as it is, in one go, on an
+-- The catalog's tables, schema 8 (spec/catalog.md). Every implementation runs this file as it is, in one go, on an
 -- empty database, then puts `schema` and `builder` into `meta` (catalog.sql, meta_put).
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE packs (
@@ -46,7 +46,10 @@ CREATE VIEW items_words AS
   SELECT i.id AS id,
     i.name || ' ' || coalesce(i.creators, '') || ' ' || coalesce(i.grp, '') || ' ' ||
     CASE WHEN i.entry IS NULL THEN p.title || ' ' || f.section ELSE '' END || ' ' ||
-    coalesce((SELECT group_concat(t.key || ' ' || t.value, ' ') FROM tags t WHERE t.item = i.id AND t.source = 'creator'), '') AS words
+    coalesce(i.category, '') || ' ' || coalesce(i.category_native, '') || ' ' ||
+    coalesce((SELECT group_concat(word, ' ') FROM (
+      SELECT CASE t.source WHEN 'generated' THEN t.value ELSE t.key || ' ' || t.value END AS word
+      FROM tags t WHERE t.item = i.id ORDER BY t.source, t.key, t.value)), '') AS words
   FROM items i JOIN packs p ON p.id = i.pack JOIN files f ON f.id = i.file;
 CREATE VIRTUAL TABLE items_fts USING fts5 (
   words, content = '', detail = none, columnsize = 0, tokenize = 'unicode61 remove_diacritics 2');

@@ -141,28 +141,60 @@ void Library::Core::post(Job job) {
     if (job.answer) job.answer(errorAnswer(job.request, "closed", "the library is closed"));
 }
 
-// Reads that came while the first look runs, answered from the catalog as it stands.
+// Reads that came while the library looks, answered from the catalog as it stands: those that wait now, and then none
+// for as long as they took, so that reads that keep coming do not stop the look.
 void Library::Core::serveReads() {
-    if (std::this_thread::get_id() != threadId) return;
-    for (;;) {
+    using Clock = std::chrono::steady_clock;
+    const auto from = Clock::now();
+    if (std::this_thread::get_id() != threadId || from < readsAgain) return;
+    size_t most;
+    {
+        std::lock_guard<std::mutex> lk(m);
+        most = jobs.size();
+    }
+    for (; most > 0; --most) {
         Job job;
         {
             std::lock_guard<std::mutex> lk(m);
-            if (jobs.empty() || quit || !isRead(jobs.front().request)) return;
+            if (jobs.empty() || quit || !isRead(jobs.front().request)) break;
             job = std::move(jobs.front());
             jobs.pop_front();
         }
         Value a = answer(job.request);
         if (job.answer) job.answer(std::move(a));
     }
+    const auto now = Clock::now();
+    readsAgain = now + (now - from);
+}
+
+void Library::Core::giveWay() {
+    stopIfClosing();
+    if (ownLook && ready) serveReads();
+}
+
+// What the first look finds is told with ready.
+void Library::Core::lookAround() {
+    ownLook = true;
+    try {
+        const Value out = look(false, {}, true);
+        const Value* changed = out.get("changed");
+        if (ready && changed && !changed->items.empty()) {
+            Value c = Value::object();
+            c.set("event", Value::string("changed"));
+            c.set("packs", *changed);
+            c.set("keys", Value::array());
+            c.set("why", Value::string("refresh"));
+            send(c);
+        }
+    } catch (...) {
+    }
+    ownLook = false;
 }
 
 void Library::Core::run() {
     threadId = std::this_thread::get_id();
-    try {
-        look(false, {}, true);
-    } catch (...) {
-    }
+    checkCatalog();
+    lookAround();
     // A look the close stopped is not done: nobody is told ready.
     if (!quit) {
         ready = true;
@@ -171,36 +203,31 @@ void Library::Core::run() {
         send(ev);
     }
     std::unique_lock<std::mutex> lk(m);
+    using Clock = std::chrono::steady_clock;
+    const auto watch = std::chrono::milliseconds(config.watch);
+    auto next = Clock::now() + watch;   // the library's own look, which requests that keep coming do not put off
     for (;;) {
         if (quit) break;
+        if (config.watch > 0 && Clock::now() >= next) {
+            lk.unlock();
+            const auto from = Clock::now();
+            lookAround();
+            lk.lock();
+            const auto now = Clock::now();
+            next = now + std::max<Clock::duration>(watch, now - from);   // half the time is for the requests
+            continue;
+        }
         if (jobs.empty()) {
-            if (config.watch > 0) {
-                if (!cv.wait_for(lk, std::chrono::milliseconds(config.watch), [&] { return quit || !jobs.empty(); })) {
-                    lk.unlock();
-                    try {
-                        const Value out = look(false, {}, true);
-                        const Value* changed = out.get("changed");
-                        if (changed && !changed->items.empty()) {
-                            Value c = Value::object();
-                            c.set("event", Value::string("changed"));
-                            c.set("packs", *changed);
-                            c.set("keys", Value::array());
-                            c.set("why", Value::string("refresh"));
-                            send(c);
-                        }
-                    } catch (...) {
-                    }
-                    lk.lock();
-                }
-            } else {
-                cv.wait(lk, [&] { return quit || !jobs.empty(); });
-            }
+            const auto due = [&] { return quit || !jobs.empty(); };
+            if (config.watch > 0) cv.wait_until(lk, next, due);
+            else cv.wait(lk, due);
             continue;
         }
         Job job = std::move(jobs.front());
         jobs.pop_front();
         lk.unlock();
         const Value* op = job.request.get("op");
+        if (!job.then && !isRead(job.request)) mendCatalog();
         if (job.then) {
             job.then();
         } else if (op && op->str() == "analyse") {
@@ -212,6 +239,7 @@ void Library::Core::run() {
         lk.lock();
     }
     lk.unlock();
+    if (checking.joinable()) checking.join();
     if (analysing.joinable()) analysing.join();   // it ends after the item it works on, and its answers are kept
     lk.lock();
     std::deque<Job> rest;

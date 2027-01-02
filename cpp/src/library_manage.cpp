@@ -447,7 +447,7 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
     if (op == "export") {
         const std::string to = needString(r, "to");
         if (to != "synpack" && to != "bank") fail("bad-request", "to is synpack or bank");
-        // The patches: a pack's, or the files the keys name.
+        // The patches: a pack's, or the files named.
         std::vector<Found> files;
         const PackInfo* whole = nullptr;
         if (const Value* pack = r.get("pack"); pack && pack->type != Value::Null) {
@@ -481,10 +481,7 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
                 for (auto& f : whole->files) files.push_back({whole->slug, f.path, -1, 0});
             }
         } else {
-            for (auto& f : named(false)) {
-                if (f.entry >= 0) fail("bad-request", "an entry alone cannot be exported");
-                files.push_back(f);
-            }
+            files = targets(r);
         }
         if (to == "bank") {
             const std::string kind = optString(r, "kind");
@@ -593,8 +590,8 @@ Value Library::Core::manage(const std::string& op, const Value& r, Tx& tx) {
 std::vector<uint8_t> Library::Core::synpackBytes(PackInfo shape, const PackInfo* indexed, const Value& manifest, const std::string& id,
                                                  std::vector<zip::Entry> entries) {
     CatalogPack rows;
-    std::map<std::string, std::string> claimed;
-    Value record = Value::object();
+    Uids claimed;
+    PackRecord record;
     if (indexed) {
         // An index's pack is listed by its index (section 4): its rows go in as the library lists them, which
         // its files alone may not give (no adapter may read them).
@@ -646,18 +643,15 @@ std::vector<uint8_t> Library::Core::synpackBytes(PackInfo shape, const PackInfo*
     int64_t patches = 0;
     for (auto& it : rows.items) patches += it.entry < 0 ? 1 : 0;
     packInfo.set("items", Value::number((double)patches));
+    std::map<std::string, int64_t> under;   // the size of what is in each folder, an exploded patch among them
+    for (auto& e : entries)
+        for (size_t at = e.name.find('/'); at != std::string::npos; at = e.name.find('/', at + 1)) under[e.name.substr(0, at)] += (int64_t)e.data.size();
     Value filesJson = Value::array();
     for (auto& f : rows.files) {
         Value row = Value::array();
         row.items.push_back(Value::string(f.path));
         row.items.push_back(Value::string(f.format));
-        int64_t size = f.size;
-        if (f.format == "synp") {
-            size = 0;
-            for (auto& e : entries)
-                if (e.name.rfind(id + "/" + f.path + "/", 0) == 0) size += (int64_t)e.data.size();
-        }
-        row.items.push_back(Value::number((double)size));
+        row.items.push_back(Value::number((double)(f.format == "synp" ? under[id + "/" + f.path] : f.size)));
         row.items.push_back(f.format == "synp" || f.hash.empty() ? Value() : Value::string(f.hash));
         row.items.push_back(f.content.empty() ? Value() : Value::string(f.content));
         filesJson.items.push_back(row);
