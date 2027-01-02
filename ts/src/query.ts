@@ -8,7 +8,7 @@
  * `creator:`; `tag:<tag>` and `mytag:<tag>`, the creator's tags and the user's; any other `<key>:<value>`, a tag of either.
  */
 
-import { orderKey } from './numbers';
+import { sortKey } from './numbers';
 import { statement } from './sql';
 import type { CatalogRoot, CatalogRow, Sql, SqlValue } from './types';
 
@@ -320,7 +320,7 @@ function sortHits(sql: Sql, hits: number[], sort: readonly string[]): number[] {
     const values = new Map<number, string>();
     for (const row of field ? sql.all(field, [ids]) : sql.all(TAG_SORT, [tag!.toLowerCase(), ids])) {
       const first = split(row.value ?? null)[0];
-      if (first && !values.has(Number(row.id))) values.set(Number(row.id), orderKey(first));
+      if (first && !values.has(Number(row.id))) values.set(Number(row.id), sortKey(first, false));
     }
     return [{ down, values }];
   });

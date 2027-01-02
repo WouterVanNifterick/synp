@@ -109,12 +109,10 @@ int programNumber(const std::string& path);
 // The program numbers of a bank's .synp patches, each given as its path and kind: those of their names or, when none
 // has one, their places among their kind.
 std::vector<int> programNumbers(const std::vector<std::pair<std::string, std::string>>& patches);
-// What any text sorts by, compared by json::compareUtf16: in lower case, each run of digits padded to 20.
-std::string orderKey(const std::string& text);
 // Below, at or above 0 as name a sorts before, with or after b: 2 before 10, either case.
 int compareNames(const std::string& a, const std::string& b);
-// What compareNames compares first, for a sort of many names.
-std::string sortKey(const std::string& name);
+// What compareNames compares first, for a sort of many names; of a text that is no file's name, nothing is an extension.
+std::string sortKey(const std::string& name, bool file = true);
 
 // ---- tags ------------------------------------------------------------------------------------------------
 

@@ -2009,6 +2009,21 @@
       ]
     },
     {
+      "name": "a sort by name takes nothing off after a dot, as it is no file's name",
+      "sources": [{ "id": "user", "root": "user", "writable": true }],
+      "tree": {
+        "user/A.synp/meta.json": { "json": { "format": "synp", "version": 1, "name": "E.Piano 10" } },
+        "user/B.synp/meta.json": { "json": { "format": "synp", "version": 1, "name": "E.Piano 2" } }
+      },
+      "steps": [
+        { "request": { "op": "refresh" }, "expect": { "ok": {} } },
+        {
+          "request": { "op": "search", "query": { "sort": ["name"] } },
+          "expect": { "ok": { "total": 2, "rows": [{ "name": "E.Piano 2" }, { "name": "E.Piano 10" }] } }
+        }
+      ]
+    },
+    {
       "name": "tagWords looks for the text's words in the tags it names",
       "sources": [
         { "id": "lib", "label": "Library", "root": "library", "path": null, "index": ["browse.index.json"] }

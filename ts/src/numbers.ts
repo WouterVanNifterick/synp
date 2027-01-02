@@ -13,14 +13,11 @@ export function programNumber(path: string): number | null {
   return Number(/^(\d{3})(?: |\.synp$)/i.exec(name)?.[1] ?? 0) || null;
 }
 
-/** What any text sorts by: in lower case, each run of digits padded to 20. */
-export const orderKey = (text: string): string =>
-  text
+/** What a name sorts by: without a file's extension, in lower case, each run of digits padded to 20. */
+export const sortKey = (name: string, file = true): string =>
+  (file ? name.replace(/(?<=.)\.[^.]*$/s, '') : name)
     .replace(/[A-Z]+/g, (letters) => letters.toLowerCase())
     .replace(/[0-9]+/g, (digits) => digits.padStart(20, '0'));
-
-/** What a file's name sorts by: without its extension. */
-const sortKey = (name: string): string => orderKey(name.replace(/(?<=.)\.[^.]*$/s, ''));
 
 /** Below, at or above 0 as name `a` sorts before, with or after `b`: 2 before 10, either case. */
 export function compareNames(a: string, b: string): number {

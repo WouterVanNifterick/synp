@@ -605,7 +605,7 @@ void Catalog::sortHits(std::vector<int64_t>& hits, const std::vector<std::string
             Rows r(db_, tag ? kTagSort : kSorts.at(what), params, error_);
             while (r.next()) {
                 const std::string value = r.text(1);
-                if (const std::string first = value.substr(0, value.find('\n')); !first.empty()) values.emplace(r.number(0), orderKey(first));
+                if (const std::string first = value.substr(0, value.find('\n')); !first.empty()) values.emplace(r.number(0), sortKey(first, false));
             }
         }
         const auto before = [](const std::string& a, const std::string& b) { return json::compareUtf16(a, b) < 0; };

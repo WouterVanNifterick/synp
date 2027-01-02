@@ -170,7 +170,7 @@
 - Library interface, draft revision 12: a query's `sort` orders `search` and `step` by name, category, creator, kind,
   synth, pack or a tag (catalog.md 3.3), and its `tagWords` looks for the text's words in the tags it names too (3.2), so
   `flanger hall` finds what is tagged `insertion:Flanger` and `reverb:Hall1`. Those two and `variation` are suggested
-  keys (format.md 5). `orderKey` is what any text sorts by. 22 catalog queries and 2 library cases more.
+  keys (format.md 5). 22 catalog queries and 3 library cases more.
 
 ## Revision 2, 2026-12-10
 
