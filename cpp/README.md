@@ -7,6 +7,29 @@ add_subdirectory(synp/cpp)
 target_link_libraries(my_app PRIVATE synp::synp synp::catalog)   # or synp::library, which brings both
 ```
 
+```cpp
+#include <synp/query.h>
+#include <synp/synp.h>
+
+std::string err;
+
+// Read a patch: what it is, and what the synth loads.
+synp::Patch patch;
+if (synp::read(fileBytes, patch, err)) {
+    std::cout << patch.text("name") << '\n';
+    sendToSynth(synp::sysex(patch));
+}
+
+// Search every pack at once.
+synp::Catalog catalog;
+if (catalog.open("catalog.sqlite", err)) {
+    synp::CatalogQuery query;
+    query.text = "warm pad";
+    for (const synp::CatalogRow& row : catalog.search(query).rows)
+        std::cout << row.name << " · " << row.packTitle << '\n';
+}
+```
+
 Keep the whole repository, not only `cpp/`: CMake reads the catalog's SQL from `../sql/`.
 
 | Header | |

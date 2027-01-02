@@ -8,6 +8,24 @@ runs on any SQLite with FTS5 through the four calls of `Sql` (`src/types.ts`). `
 
 The package is TypeScript source: use it through a bundler (Vite, esbuild) or `tsx`.
 
+```ts
+import { readFile } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
+import { loadsOf, readSynp, search } from '@synp/core';
+import { nodeSql } from '@synp/core/nodeSqlite';
+
+// Read a patch: what it is, and what the synth loads.
+const patch = await readSynp(await readFile('Warm Pad.synp'));
+console.log(patch.meta.name, patch.meta.synth, patch.meta.tags);
+for (const load of loadsOf(patch))
+  for (const { file } of load.files) sendToSynth(patch.entries.get(file)!);
+
+// Search every pack at once.
+const sql = nodeSql(new DatabaseSync('catalog.sqlite'));
+const { rows, total } = search(sql, { text: 'warm pad' });
+for (const row of rows) console.log(row.name, '·', row.packTitle);
+```
+
 | Module | |
 | --- | --- |
 | `synp.ts` | Patches: read (zip, folder, FSVR's XML `.fsvr`), write, content hash, loads |

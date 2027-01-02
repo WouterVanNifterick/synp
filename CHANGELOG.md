@@ -165,6 +165,8 @@
 - A catalog damaged in the index of its table `meta` is made again too. The library took the table for missing, failed to
   make it, and did not open.
 - library.md: an app keeps its selection until the next `changed` when a key is not found during a look (section 5).
+- [spec/download.md](spec/download.md), a draft: how a program gets packs and patches from a server, for any app and
+  any synth. Nothing implements it yet.
 
 ## Revision 2, 2026-12-10
 
